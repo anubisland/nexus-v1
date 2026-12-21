@@ -70,6 +70,13 @@ beforeAll(() => {
   };
 });
 
+// HeroUI / framer-motion load features and schedule state updates asynchronously.
+// If the jsdom environment is torn down first they throw "window is not defined"
+// as unhandled rejections, which fail the whole Vitest run. Let them settle.
+afterAll(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 100));
+});
+
 afterAll(() => {
   console.error = originalError;
   console.warn = originalWarn;
