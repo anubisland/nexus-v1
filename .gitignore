@@ -34,6 +34,7 @@ composer.phar
 !/docs/DOCKER.md
 !/docs/LOCAL_DEV_SETUP.md
 !/docs/HANDOFF_ELWAZIR.md
+!/docs/PLAN.md
 !/docs/database/
 !/docs/database/*.md
 !/docs/AGORIS_MARTIN_RESPONSE_PACK.md

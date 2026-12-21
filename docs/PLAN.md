@@ -1,0 +1,62 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+# Anubisland platform — master plan
+
+**Product:** an Arabic-first time-banking platform for local communities and local
+charities (جمعيات خيرية محلية). Languages: **Arabic (default) and English only.**
+**Hosting:** elwazir.org, self-hosted; Ammar deploys it from
+[HANDOFF_ELWAZIR.md](HANDOFF_ELWAZIR.md).
+
+This file is the single source of truth for what gets done, and in what order. Work
+follows it top to bottom. A task is done only when it is verified (CI green, or
+checked in the running app) and committed.
+
+Status: ✅ done · 🔄 in progress · ⏳ next · 🟡 default chosen (owner can override)
+
+---
+
+## Phase 1 — Run it and cut it loose from upstream
+| # | Task | Status |
+|---|---|---|
+| 1.1 | Runs locally on Docker; seed data fixed | ✅ |
+| 1.2 | Remove upstream domains/servers (CORS, redirects, emails, CI, CLAUDE.md) | ✅ |
+| 1.3 | Handoff document and `.env.production.example` for elwazir.org | ✅ |
+| 1.4 | CI fully working: full test suite (3,720 tests), workflows, i18n gates | ✅ |
+| 1.5 | Security: PHP deps 0 vulnerabilities; production npm deps 0 | ✅ |
+| 1.6 | Project moved out of OneDrive to `C:\dev\anubisland-nexus` | ✅ |
+| 1.7 | CI green on the latest commit | 🔄 |
+
+## Phase 2 — Arabic product for local charities
+| # | Task | Status |
+|---|---|---|
+| 2.1 | Only Arabic and English; Arabic is the default; other 9 languages removed | 🔄 |
+| 2.2 | Translate all user-facing Arabic UI (~7,800 strings still English; the admin panel stays English by design) | 🔄 |
+| 2.3 | 🟡 Default module set for a local charity: **on** = feed, listings, wallet, messages, members, events, groups, volunteering, organisations, blog, help; **off** = federation, marketplace/payments, jobs, ideation, gamification, AI chat | ⏳ |
+| 2.4 | Arabic demo community with realistic Arabic sample data (replaces lorem ipsum) | ⏳ |
+| 2.5 | RTL / visual check of the main screens in Arabic (home, sign-up, listings, wallet, messages, events) and fix layout bugs | ⏳ |
+| 2.6 | Translate Arabic emails and notifications (PHP `lang/ar`) | ⏳ |
+
+## Phase 3 — Quality before launch
+| # | Task | Status |
+|---|---|---|
+| 3.1 | Upgrade vitest (closes the last critical dev-tool vulnerability) | ⏳ |
+| 3.2 | 🟡 User deletion: anonymise the user, keep transaction and audit records (no cascade-delete of financial history) | ⏳ |
+| 3.3 | Tests for the critical paths: sign-up, login, wallet transfer, exchange approval | ⏳ |
+| 3.4 | Independent security review of everything changed since the fork | ⏳ |
+| 3.5 | Update the handoff document with everything above | ⏳ |
+
+## Phase 4 — Launch
+| # | Task | Status |
+|---|---|---|
+| 4.1 | Ammar deploys to elwazir.org following the handoff (server, DNS, TLS, `.env`) | ⏳ Ammar |
+| 4.2 | Set GitHub variables `E2E_BASE_URL` / `PROD_API_URL`; run E2E against the site | ⏳ after 4.1 |
+| 4.3 | Smoke-test the live site: sign-up email, login, listing, transfer | ⏳ after 4.1 |
+| 4.4 | Create the first real charity community and its admin account | ⏳ after 4.1 |
+
+---
+
+## Decisions log
+| Date | Decision |
+|---|---|
+| 2026-12-21 | Target: local communities and local charities, Arabic-first |
+| 2026-12-21 | Languages: Arabic + English only |
+| 2026-12-21 | Hosting: elwazir.org (Ammar) |
