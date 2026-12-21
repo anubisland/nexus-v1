@@ -9,6 +9,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@/test/test-utils';
+import { HelmetProvider } from 'react-helmet-async';
 
 vi.mock('@/lib/api', () => ({
   api: {
@@ -26,6 +27,8 @@ vi.mock('@/contexts', () => ({
     user: { id: 1, first_name: 'Test', last_name: 'User', avatar: null },
   })),
   useTenant: vi.fn(() => ({
+    tenant: { id: 2, name: 'Test Tenant', slug: 'test' },
+    branding: { name: 'Test Tenant', tagline: null },
     tenantPath: (p: string) => `/test${p}`,
   })),
   useToast: vi.fn(() => ({
@@ -46,7 +49,8 @@ vi.mock('@/contexts', () => ({
 
 vi.mock('@/hooks', () => ({ usePageTitle: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logError: vi.fn() }));
-vi.mock('@/lib/helpers', () => ({
+vi.mock('@/lib/helpers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/helpers')>()),
   resolveAvatarUrl: vi.fn((url) => url || '/default-avatar.png'),
   resolveAssetUrl: vi.fn((url) => url || ''),
   formatRelativeTime: vi.fn(() => '2 hours ago'),
@@ -105,6 +109,7 @@ vi.mock('framer-motion', () => ({
     },
   },
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useReducedMotion: () => false,
 }));
 
 import { BlogPostPage } from './BlogPostPage';
@@ -153,7 +158,7 @@ describe('BlogPostPage', () => {
 
   it('shows loading skeleton while fetching post', () => {
     mockApiGet.mockReturnValue(new Promise(() => {}));
-    render(<BlogPostPage />);
+    render(<HelmetProvider><BlogPostPage /></HelmetProvider>);
     // Loading state renders — page does not crash
     expect(document.body).toBeInTheDocument();
   });
@@ -166,7 +171,7 @@ describe('BlogPostPage', () => {
       return Promise.resolve({ success: true, data: mockComments });
     });
 
-    render(<BlogPostPage />);
+    render(<HelmetProvider><BlogPostPage /></HelmetProvider>);
 
     await waitFor(() => {
       expect(screen.getByText('How Timebanking Works')).toBeInTheDocument();
@@ -181,7 +186,7 @@ describe('BlogPostPage', () => {
       return Promise.resolve({ success: true, data: mockComments });
     });
 
-    render(<BlogPostPage />);
+    render(<HelmetProvider><BlogPostPage /></HelmetProvider>);
 
     await waitFor(() => {
       expect(screen.getByText(/Timebanking is a way of exchanging time/i)).toBeInTheDocument();
@@ -196,7 +201,7 @@ describe('BlogPostPage', () => {
       return Promise.resolve({ success: true, data: mockComments });
     });
 
-    render(<BlogPostPage />);
+    render(<HelmetProvider><BlogPostPage /></HelmetProvider>);
 
     await waitFor(() => {
       expect(screen.getByText('Jane Doe')).toBeInTheDocument();
@@ -211,7 +216,7 @@ describe('BlogPostPage', () => {
       return Promise.resolve({ success: true, data: mockComments });
     });
 
-    render(<BlogPostPage />);
+    render(<HelmetProvider><BlogPostPage /></HelmetProvider>);
 
     await waitFor(() => {
       expect(screen.getByText('Great article!')).toBeInTheDocument();
@@ -220,7 +225,7 @@ describe('BlogPostPage', () => {
 
   it('shows error state when post is not found', async () => {
     mockApiGet.mockResolvedValue({ success: false });
-    render(<BlogPostPage />);
+    render(<HelmetProvider><BlogPostPage /></HelmetProvider>);
 
     await waitFor(() => {
       // Error state shows back to blog link and retry button
@@ -231,7 +236,7 @@ describe('BlogPostPage', () => {
 
   it('shows error state when API throws', async () => {
     mockApiGet.mockRejectedValue(new Error('Network error'));
-    render(<BlogPostPage />);
+    render(<HelmetProvider><BlogPostPage /></HelmetProvider>);
 
     await waitFor(() => {
       const buttons = screen.getAllByRole('button');
@@ -248,7 +253,7 @@ describe('BlogPostPage', () => {
     });
     mockApiPost.mockResolvedValue({ success: true });
 
-    render(<BlogPostPage />);
+    render(<HelmetProvider><BlogPostPage /></HelmetProvider>);
 
     await waitFor(() => {
       expect(screen.getByText('How Timebanking Works')).toBeInTheDocument();
@@ -282,7 +287,7 @@ describe('BlogPostPage', () => {
       return Promise.resolve({ success: true, data: { comments: [] } });
     });
 
-    render(<BlogPostPage />);
+    render(<HelmetProvider><BlogPostPage /></HelmetProvider>);
 
     await waitFor(() => {
       expect(screen.getByText('How Timebanking Works')).toBeInTheDocument();

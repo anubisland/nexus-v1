@@ -34,5 +34,14 @@
   },
   "federation": {
     "feature_disabled": "Federation is not enabled for this community"
-  }
+  },
+  "session_expired": "Session expirée",
+  "session_expired_message": "Votre session a expiré en raison d'une inactivité. Veuillez vous reconnecter pour continuer.",
+  "dismiss": "Fermer",
+  "offline_message": "Vous êtes hors ligne. Certaines fonctionnalités peuvent être indisponibles.",
+  "update_available": "Mise à jour disponible",
+  "version_info": "La version {{currentVersion}} est maintenant disponible (vous avez {{clientVersion}})",
+  "whats_new": "Quoi de neuf :",
+  "later": "Plus tard",
+  "download_update": "Télécharger la mise à jour"
 }

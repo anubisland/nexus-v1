@@ -34,5 +34,14 @@
   },
   "federation": {
     "feature_disabled": "Federation is not enabled for this community"
-  }
+  },
+  "session_expired": "セッションの有効期限が切れました",
+  "session_expired_message": "操作がなかったため、セッションの有効期限が切れました。続行するには再度ログインしてください。",
+  "dismiss": "閉じる",
+  "offline_message": "オフラインです。一部の機能が利用できない場合があります。",
+  "update_available": "アップデートが利用可能です",
+  "version_info": "バージョン {{currentVersion}} が利用可能です(現在 {{clientVersion}})",
+  "whats_new": "新着情報:",
+  "later": "後で",
+  "download_update": "アップデートをダウンロード"
 }

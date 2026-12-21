@@ -36,6 +36,9 @@ import { UpdateAvailableBanner } from '../UpdateAvailableBanner';
 describe('UpdateAvailableBanner', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // handleUpdate() records the build it updated from in sessionStorage, which
+    // suppresses the banner in later tests unless cleared.
+    sessionStorage.clear();
     // Reset global flags
     delete (window as NexusWindow).__nexus_updatePending;
     delete (window as NexusWindow).__nexus_updateSW;

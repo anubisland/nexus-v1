@@ -19,6 +19,7 @@ vi.mock('framer-motion', () => ({
 }));
 
 vi.mock('react-i18next', () => ({
+  initReactI18next: { type: '3rdParty', init: () => {} },
   useTranslation: () => ({
     t: (key: string, opts?: Record<string, unknown>) =>
       (opts?.defaultValue as string | undefined) ?? key,
@@ -78,7 +79,15 @@ vi.mock('@/contexts', () => ({
 
 vi.mock('@/hooks', () => ({ usePageTitle: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logError: vi.fn() }));
-vi.mock('@/lib/helpers', () => ({ resolveAvatarUrl: (url: string | null) => url ?? '' }));
+vi.mock('@/lib/helpers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/helpers')>()),
+  resolveAvatarUrl: (url: string | null) => url ?? '',
+}));
+vi.mock('@/components/seo/PageMeta', () => ({ PageMeta: () => null }));
+vi.mock('react-helmet-async', () => ({
+  Helmet: () => null,
+  HelmetProvider: ({ children }: { children: unknown }) => children,
+}));
 
 import OpportunityDetailPage from './OpportunityDetailPage';
 
@@ -98,8 +107,8 @@ const mockOpportunity = {
   shifts: [
     {
       id: 1,
-      start_time: '2026-06-01T09:00:00Z',
-      end_time: '2026-06-01T13:00:00Z',
+      start_time: '2099-06-01T09:00:00Z',
+      end_time: '2099-06-01T13:00:00Z',
       capacity: 10,
       signup_count: 3,
       spots_available: 7,

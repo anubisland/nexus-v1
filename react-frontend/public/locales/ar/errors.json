@@ -34,5 +34,14 @@
   },
   "federation": {
     "feature_disabled": "Federation is not enabled for this community"
-  }
+  },
+  "session_expired": "انتهت الجلسة",
+  "session_expired_message": "انتهت جلستك بسبب عدم النشاط. يرجى تسجيل الدخول مرة أخرى للمتابعة.",
+  "dismiss": "إغلاق",
+  "offline_message": "أنت غير متصل بالإنترنت. قد لا تتوفر بعض الميزات.",
+  "update_available": "تحديث متاح",
+  "version_info": "الإصدار {{currentVersion}} متاح الآن (لديك {{clientVersion}})",
+  "whats_new": "الجديد:",
+  "later": "لاحقًا",
+  "download_update": "تنزيل التحديث"
 }

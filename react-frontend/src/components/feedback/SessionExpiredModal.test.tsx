@@ -7,6 +7,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, act } from '@/test/test-utils';
 import { SessionExpiredModal } from './SessionExpiredModal';
 
+
 vi.mock('framer-motion', () => {
   const handler = {
     get: (_: unknown, tag: string) => {

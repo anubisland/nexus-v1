@@ -115,7 +115,7 @@ describe('RegistrationPolicySettings', () => {
     renderWithProviders(<RegistrationPolicySettings />);
 
     await waitFor(() => {
-      expect(screen.getByText('Registration & Identity Verification')).toBeTruthy();
+      expect(screen.getByText('Registration Policy Settings')).toBeTruthy();
     });
   });
 
@@ -146,7 +146,7 @@ describe('RegistrationPolicySettings', () => {
     renderWithProviders(<RegistrationPolicySettings />);
 
     await waitFor(() => {
-      expect(screen.getByText('Save Registration Policy')).toBeTruthy();
+      expect(screen.getByText('Save Policy')).toBeTruthy();
     });
   });
 
@@ -155,7 +155,7 @@ describe('RegistrationPolicySettings', () => {
     renderWithProviders(<RegistrationPolicySettings />);
 
     await waitFor(() => {
-      expect(screen.getByText('Understanding Registration Modes')).toBeTruthy();
+      expect(screen.getByText('Understanding Modes')).toBeTruthy();
     });
   });
 
@@ -164,7 +164,7 @@ describe('RegistrationPolicySettings', () => {
     renderWithProviders(<RegistrationPolicySettings />);
 
     await waitFor(() => {
-      expect(screen.getByText('Require Email Verification')).toBeTruthy();
+      expect(screen.getByText('Require Email')).toBeTruthy();
     });
   });
 });

@@ -163,7 +163,7 @@ describe('NexusScorePage', () => {
     mockApiGet.mockRejectedValue(new Error('Network error'));
     render(<NexusScorePage />);
     await waitFor(() => {
-      expect(screen.getByText('Try again')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
     });
   });
 

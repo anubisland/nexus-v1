@@ -27,9 +27,11 @@ vi.mock('framer-motion', () => ({
 }));
 
 vi.mock('react-i18next', () => ({
+  initReactI18next: { type: '3rdParty', init: () => {} },
   useTranslation: () => ({
     t: (key: string, opts?: Record<string, unknown>) =>
       (opts?.defaultValue as string | undefined) ?? key,
+    i18n: { language: 'en', changeLanguage: () => Promise.resolve() },
   }),
 }));
 
@@ -161,7 +163,10 @@ describe('FederationMessagesPage', () => {
     vi.mocked(api.get).mockResolvedValue({ success: true, data: [] });
     render(<FederationMessagesPage />);
     await waitFor(() => {
-      expect(api.get).toHaveBeenCalledWith('/v2/federation/messages');
+      expect(api.get).toHaveBeenCalledWith(
+        '/v2/federation/messages',
+        expect.objectContaining({ signal: expect.anything() }),
+      );
     });
   });
 

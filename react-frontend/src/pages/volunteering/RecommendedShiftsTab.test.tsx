@@ -72,6 +72,10 @@ vi.mock("@/components/feedback", () => ({
   ),
 }));
 
+vi.mock("@/contexts", () => ({
+  useTenant: () => ({ tenantPath: (p: string) => `/test${p}` }),
+}));
+
 vi.mock("@/lib/logger", () => ({
   logError: vi.fn(),
 }));

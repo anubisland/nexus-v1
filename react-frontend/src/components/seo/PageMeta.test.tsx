@@ -124,12 +124,12 @@ describe('PageMeta', () => {
     });
   });
 
-  it('sets twitter card to summary when no image provided', async () => {
+  it('still uses summary_large_image twitter card when no image provided (falls back to default OG image)', async () => {
     renderWithHelmet(<PageMeta />);
     await waitFor(() => {
       const twitterCard = document.querySelector('meta[name="twitter:card"]');
       expect(twitterCard).not.toBeNull();
-      expect(twitterCard?.getAttribute('content')).toBe('summary');
+      expect(twitterCard?.getAttribute('content')).toBe('summary_large_image');
     });
   });
 });

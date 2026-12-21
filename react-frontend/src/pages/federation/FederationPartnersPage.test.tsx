@@ -147,9 +147,9 @@ describe('FederationPartnersPage', () => {
     vi.mocked(api.get).mockResolvedValue({ success: true, data: mockPartners });
     render(<FederationPartnersPage />);
     await waitFor(() => {
-      expect(screen.getByText('Social')).toBeInTheDocument();
+      expect(screen.getByText('partners.level_social')).toBeInTheDocument();
     });
-    expect(screen.getByText('Discovery')).toBeInTheDocument();
+    expect(screen.getByText('partners.level_discovery')).toBeInTheDocument();
   });
 
   it('calls the correct API endpoint on mount', async () => {
@@ -158,6 +158,7 @@ describe('FederationPartnersPage', () => {
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith(
         expect.stringContaining('/v2/federation/partners'),
+        expect.objectContaining({ signal: expect.anything() }),
       );
     });
   });

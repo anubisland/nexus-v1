@@ -100,7 +100,7 @@ describe('FederationPartnerDetailPage', () => {
   });
 
   it('renders partner name and description on success', async () => {
-    vi.mocked(api.get).mockResolvedValue({ success: true, data: [mockPartner] });
+    vi.mocked(api.get).mockResolvedValue({ success: true, data: mockPartner });
     render(<FederationPartnerDetailPage />);
     await waitFor(() => {
       expect(screen.getAllByText('Cork Timebank').length).toBeGreaterThanOrEqual(1);
@@ -108,11 +108,8 @@ describe('FederationPartnerDetailPage', () => {
     });
   });
 
-  it('shows not-found error when partner is not in list', async () => {
-    vi.mocked(api.get).mockResolvedValue({
-      success: true,
-      data: [{ ...mockPartner, id: 99 }],
-    });
+  it('shows not-found error when the partner lookup returns no data', async () => {
+    vi.mocked(api.get).mockResolvedValue({ success: false, data: null });
     render(<FederationPartnerDetailPage />);
     await waitFor(() => {
       expect(screen.getByText('partner_detail.not_found_heading')).toBeInTheDocument();
@@ -128,7 +125,7 @@ describe('FederationPartnerDetailPage', () => {
   });
 
   it('shows permission chips for enabled permissions', async () => {
-    vi.mocked(api.get).mockResolvedValue({ success: true, data: [mockPartner] });
+    vi.mocked(api.get).mockResolvedValue({ success: true, data: mockPartner });
     render(<FederationPartnerDetailPage />);
     await waitFor(() => {
       expect(screen.getAllByText('Cork Timebank').length).toBeGreaterThanOrEqual(1);
@@ -138,18 +135,21 @@ describe('FederationPartnerDetailPage', () => {
   });
 
   it('shows member count', async () => {
-    vi.mocked(api.get).mockResolvedValue({ success: true, data: [mockPartner] });
+    vi.mocked(api.get).mockResolvedValue({ success: true, data: mockPartner });
     render(<FederationPartnerDetailPage />);
     await waitFor(() => {
       expect(screen.getByText('partner_detail.member_count')).toBeInTheDocument();
     });
   });
 
-  it('calls the correct API endpoint to load partners list', async () => {
-    vi.mocked(api.get).mockResolvedValue({ success: true, data: [mockPartner] });
+  it('calls the correct API endpoint to load the partner', async () => {
+    vi.mocked(api.get).mockResolvedValue({ success: true, data: mockPartner });
     render(<FederationPartnerDetailPage />);
     await waitFor(() => {
-      expect(api.get).toHaveBeenCalledWith('/v2/federation/partners');
+      expect(api.get).toHaveBeenCalledWith(
+        '/v2/federation/partners/3',
+        expect.objectContaining({ signal: expect.anything() }),
+      );
     });
   });
 });

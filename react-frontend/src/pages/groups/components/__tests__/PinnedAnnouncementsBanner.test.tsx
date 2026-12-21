@@ -46,14 +46,14 @@ describe('PinnedAnnouncementsBanner', () => {
 
   it('renders nothing while loading (before loaded)', () => {
     api.get.mockImplementation(() => new Promise(() => {})); // never resolves
-    render(<PinnedAnnouncementsBanner groupId={1} />);
+    render(<PinnedAnnouncementsBanner groupId={1} isMember />);
     expect(screen.queryByText('Important Community Update')).not.toBeInTheDocument();
     expect(screen.queryByText('Pinned')).not.toBeInTheDocument();
   });
 
   it('renders nothing when API returns empty array', async () => {
     api.get.mockResolvedValue({ success: true, data: [] });
-    render(<PinnedAnnouncementsBanner groupId={1} />);
+    render(<PinnedAnnouncementsBanner groupId={1} isMember />);
     await waitFor(() => {
       expect(screen.queryByText('Important Community Update')).not.toBeInTheDocument();
     });
@@ -61,7 +61,7 @@ describe('PinnedAnnouncementsBanner', () => {
 
   it('renders pinned announcement titles', async () => {
     api.get.mockResolvedValue({ success: true, data: mockPinnedAnnouncements });
-    render(<PinnedAnnouncementsBanner groupId={1} />);
+    render(<PinnedAnnouncementsBanner groupId={1} isMember />);
     await waitFor(() => {
       expect(screen.getByText('Important Community Update')).toBeInTheDocument();
     });
@@ -69,7 +69,7 @@ describe('PinnedAnnouncementsBanner', () => {
 
   it('renders multiple pinned announcements', async () => {
     api.get.mockResolvedValue({ success: true, data: mockPinnedAnnouncements });
-    render(<PinnedAnnouncementsBanner groupId={1} />);
+    render(<PinnedAnnouncementsBanner groupId={1} isMember />);
     await waitFor(() => {
       expect(screen.getByText('Important Community Update')).toBeInTheDocument();
       expect(screen.getByText('Event This Weekend')).toBeInTheDocument();
@@ -78,7 +78,7 @@ describe('PinnedAnnouncementsBanner', () => {
 
   it('renders announcement content', async () => {
     api.get.mockResolvedValue({ success: true, data: mockPinnedAnnouncements });
-    render(<PinnedAnnouncementsBanner groupId={1} />);
+    render(<PinnedAnnouncementsBanner groupId={1} isMember />);
     await waitFor(() => {
       expect(screen.getByText('Please read this important message about upcoming changes.')).toBeInTheDocument();
     });
@@ -86,7 +86,7 @@ describe('PinnedAnnouncementsBanner', () => {
 
   it('renders Pinned chip for each announcement', async () => {
     api.get.mockResolvedValue({ success: true, data: mockPinnedAnnouncements });
-    render(<PinnedAnnouncementsBanner groupId={1} />);
+    render(<PinnedAnnouncementsBanner groupId={1} isMember />);
     await waitFor(() => {
       const pinnedChips = screen.getAllByText('Pinned');
       expect(pinnedChips).toHaveLength(2);
@@ -95,7 +95,7 @@ describe('PinnedAnnouncementsBanner', () => {
 
   it('silently fails when API throws error', async () => {
     api.get.mockRejectedValue(new Error('Network error'));
-    render(<PinnedAnnouncementsBanner groupId={1} />);
+    render(<PinnedAnnouncementsBanner groupId={1} isMember />);
     await waitFor(() => {
       // After load fails, loaded becomes true but pinned is empty — nothing rendered
       expect(screen.queryByText('Important Community Update')).not.toBeInTheDocument();
@@ -104,7 +104,7 @@ describe('PinnedAnnouncementsBanner', () => {
 
   it('calls API with correct group ID', async () => {
     api.get.mockResolvedValue({ success: true, data: [] });
-    render(<PinnedAnnouncementsBanner groupId={7} />);
+    render(<PinnedAnnouncementsBanner groupId={7} isMember />);
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith('/v2/groups/7/announcements?pinned=1');
     });
@@ -115,9 +115,17 @@ describe('PinnedAnnouncementsBanner', () => {
       success: true,
       data: { announcements: mockPinnedAnnouncements },
     });
-    render(<PinnedAnnouncementsBanner groupId={1} />);
+    render(<PinnedAnnouncementsBanner groupId={1} isMember />);
     await waitFor(() => {
       expect(screen.getByText('Important Community Update')).toBeInTheDocument();
     });
+  });
+
+  it('does not fetch announcements for non-members', async () => {
+    render(<PinnedAnnouncementsBanner groupId={1} isMember={false} />);
+    await waitFor(() => {
+      expect(screen.queryByText('Pinned')).not.toBeInTheDocument();
+    });
+    expect(api.get).not.toHaveBeenCalled();
   });
 });

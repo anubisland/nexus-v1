@@ -9,6 +9,12 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@/test/test-utils';
+
+vi.mock('@/components/seo/PageMeta', () => ({ PageMeta: () => null }));
+vi.mock('react-helmet-async', () => ({
+  Helmet: () => null,
+  HelmetProvider: ({ children }: { children: unknown }) => children as never,
+}));
 import { framerMotionMock } from '@/test/mocks';
 
 vi.mock('framer-motion', () => framerMotionMock);
@@ -126,7 +132,9 @@ const mockArticle = {
   content: '<p>This is a comprehensive guide to timebanking.</p>',
   excerpt: 'A guide to get started.',
   category: 'Guides',
+  category_name: 'Guides',
   parent_id: null as number | null,
+  parent_article_id: null as number | null,
   parent_title: null as string | null,
   is_published: true,
   view_count: 150,
@@ -199,6 +207,7 @@ describe('KBArticlePage', () => {
     const articleWithParent = {
       ...mockArticle,
       parent_id: 10,
+      parent_article_id: 10,
       parent_title: 'Tutorials',
     };
     vi.mocked(api.get).mockResolvedValue({ success: true, data: articleWithParent });
@@ -239,8 +248,8 @@ describe('KBArticlePage', () => {
     await waitFor(() => {
       expect(screen.getByText('feedback.question')).toBeInTheDocument();
     });
-    // t('feedback.yes', { count: 20 }) returns 'feedback.yes'
-    const yesButton = screen.getAllByRole('button').find((btn) => btn.textContent?.includes('feedback.yes'));
+    // t('feedback.yes', 'Yes') returns the 'Yes' fallback
+    const yesButton = screen.getAllByRole('button').find((btn) => btn.textContent?.startsWith('Yes'));
     expect(yesButton).toBeTruthy();
     fireEvent.click(yesButton!);
     await waitFor(() => {

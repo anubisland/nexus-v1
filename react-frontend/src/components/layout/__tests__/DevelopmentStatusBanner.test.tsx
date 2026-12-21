@@ -29,7 +29,7 @@ describe('DevelopmentStatusBanner', () => {
 
   it('renders the stage summary text', () => {
     renderBanner();
-    expect(screen.getByText(/preview mode/i)).toBeTruthy();
+    expect(screen.getByText(/improving fast/i)).toBeTruthy();
   });
 
   it('renders a "Read more" link', () => {

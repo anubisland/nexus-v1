@@ -3,7 +3,7 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { render, screen } from '@/test/test-utils';
+import { render, screen, fireEvent } from '@/test/test-utils';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { PrivacyTab } from './PrivacyTab';
 import type { PrivacySettings } from './PrivacyTab';
@@ -80,14 +80,12 @@ describe('PrivacyTab', () => {
   });
 
   it('calls onOpenGdprModal with correct type when GDPR buttons clicked', async () => {
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
     render(<PrivacyTab {...defaultProps} />);
 
-    await user.click(screen.getByText('Download My Data'));
+    fireEvent.click(screen.getByText('Download My Data'));
     expect(defaultProps.onOpenGdprModal).toHaveBeenCalledWith('download');
 
-    await user.click(screen.getByText('Request Data Deletion'));
+    fireEvent.click(screen.getByText('Request Data Deletion'));
     expect(defaultProps.onOpenGdprModal).toHaveBeenCalledWith('deletion');
   });
 
@@ -97,10 +95,8 @@ describe('PrivacyTab', () => {
   });
 
   it('calls onSavePrivacy when save button clicked', async () => {
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
     render(<PrivacyTab {...defaultProps} />);
-    await user.click(screen.getByText('Save Privacy Settings'));
+    fireEvent.click(screen.getByText('Save Privacy Settings'));
     expect(defaultProps.onSavePrivacy).toHaveBeenCalled();
   });
 
@@ -146,7 +142,7 @@ describe('PrivacyTab', () => {
     const publicLiabilityElements = screen.getAllByText('Public Liability');
     expect(publicLiabilityElements.length).toBeGreaterThan(0);
     expect(screen.getByText(/Aviva/)).toBeDefined();
-    expect(screen.getByText('verified')).toBeDefined();
+    expect(screen.getByText(/^verified$/i)).toBeDefined();
   });
 
   it('renders search indexing toggle', () => {

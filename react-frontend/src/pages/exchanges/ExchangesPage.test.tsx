@@ -29,18 +29,22 @@ vi.mock('@/lib/api', () => ({
   tokenManager: { getTenantId: vi.fn() },
 }));
 
+const mockTenant = vi.hoisted(() => ({
+  tenant: { id: 2, name: 'Test Tenant', slug: 'test' },
+  tenantPath: (p: string) => `/test${p}`,
+  hasFeature: () => true,
+  hasModule: () => true,
+}));
+
 // Mock contexts
 vi.mock('@/contexts', () => ({
   useAuth: vi.fn(() => ({
     user: { id: 1, first_name: 'Test', name: 'Test User' },
     isAuthenticated: true,
   })),
-  useTenant: vi.fn(() => ({
-    tenant: { id: 2, name: 'Test Tenant', slug: 'test' },
-    tenantPath: (p: string) => `/test${p}`,
-    hasFeature: vi.fn(() => true),
-    hasModule: vi.fn(() => true),
-  })),
+  // Stable object: ExchangesPage lists `hasFeature` as an effect dependency, so a
+  // new function identity on every render would abort and refetch forever.
+  useTenant: vi.fn(() => mockTenant),
   useToast: vi.fn(() => ({
     success: vi.fn(),
     error: vi.fn(),

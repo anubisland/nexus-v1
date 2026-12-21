@@ -14,13 +14,8 @@ import { HeroUIProvider } from '@heroui/react';
 
 // ─── Mocks ──────────────────────────────────────────────────────────────────
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, fallback?: string) => fallback ?? key,
-    i18n: { language: 'en', changeLanguage: vi.fn() },
-  }),
-  initReactI18next: { type: '3rdParty', init: () => {} },
-}));
+// react-i18next is NOT mocked: src/test/setup.ts initialises i18next with the
+// real English locale files, so assertions use the translated copy.
 
 const mockToast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
 
@@ -54,7 +49,8 @@ vi.mock('@/lib/api', () => ({
   },
 }));
 
-vi.mock('@/lib/helpers', () => ({
+vi.mock('@/lib/helpers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/helpers')>()),
   resolveAvatarUrl: (url: string | null | undefined) => url || '/default-avatar.png',
 }));
 

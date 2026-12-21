@@ -118,23 +118,35 @@ describe('VerificationBadgeRow', () => {
     vi.clearAllMocks();
   });
 
-  it('renders nothing when no badges and no userId', () => {
+  it('renders only the "Not ID Verified" chip when badges prop is empty', () => {
     render(<VerificationBadgeRow badges={[]} />);
+    const row = screen.getByLabelText('Verification badges');
+    expect(row).toBeInTheDocument();
+    expect(screen.getByText('Not ID Verified')).toBeInTheDocument();
+  });
+
+  it('renders nothing when no badges prop and no userId', () => {
+    render(<VerificationBadgeRow />);
     expect(screen.queryByLabelText('Verification badges')).not.toBeInTheDocument();
+    expect(api.get).not.toHaveBeenCalled();
   });
 
-  it('renders badges when passed via prop', () => {
+  it('renders labeled chips for badges passed via prop', () => {
     render(<VerificationBadgeRow badges={[emailBadge, phoneBadge]} />);
-    expect(screen.getByRole('img', { name: 'Email Verified' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Phone Verified' })).toBeInTheDocument();
+    expect(screen.getByText('Email Verified')).toBeInTheDocument();
+    expect(screen.getByText('Phone Verified')).toBeInTheDocument();
+    expect(screen.getByText('Not ID Verified')).toBeInTheDocument();
   });
 
-  it('renders only verified badges when badges prop is provided', () => {
-    // Component renders all passed badges without filtering when using the badges prop directly.
-    // Pass only verified badges to control what is rendered.
-    render(<VerificationBadgeRow badges={[emailBadge]} />);
-    expect(screen.queryByRole('img', { name: 'ID Verified' })).not.toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Email Verified' })).toBeInTheDocument();
+  it('omits the "Not ID Verified" chip when an id_verified badge is present', () => {
+    render(<VerificationBadgeRow badges={[emailBadge, { ...unverifiedBadge, verified: true }]} />);
+    expect(screen.getByText('ID Verified')).toBeInTheDocument();
+    expect(screen.queryByText('Not ID Verified')).not.toBeInTheDocument();
+  });
+
+  it('renders Chip components for md size', () => {
+    render(<VerificationBadgeRow badges={[emailBadge]} size="md" />);
+    expect(screen.getByText('Email Verified')).toBeInTheDocument();
   });
 
   it('fetches badges by userId when no badges prop provided', async () => {
@@ -157,17 +169,29 @@ describe('VerificationBadgeRow', () => {
 
     render(<VerificationBadgeRow userId={5} />);
     await waitFor(() => {
-      expect(screen.getByRole('img', { name: 'Email Verified' })).toBeInTheDocument();
-      expect(screen.getByRole('img', { name: 'Phone Verified' })).toBeInTheDocument();
+      expect(screen.getByText('Email Verified')).toBeInTheDocument();
+      expect(screen.getByText('Phone Verified')).toBeInTheDocument();
     });
   });
 
-  it('renders nothing when API returns empty array', async () => {
+  it('normalizes badge_type from API responses', async () => {
+    vi.mocked(api.get).mockResolvedValueOnce({
+      success: true,
+      data: [{ type: '', badge_type: 'phone_verified', label: 'Phone Verified', verified: true }],
+    });
+
+    render(<VerificationBadgeRow userId={5} />);
+    await waitFor(() => {
+      expect(screen.getByText('Phone Verified')).toBeInTheDocument();
+    });
+  });
+
+  it('shows only the "Not ID Verified" chip when API returns empty array', async () => {
     vi.mocked(api.get).mockResolvedValueOnce({ success: true, data: [] });
 
     render(<VerificationBadgeRow userId={5} />);
     await waitFor(() => {
-      expect(screen.queryByLabelText('Verification badges')).not.toBeInTheDocument();
+      expect(screen.getByText('Not ID Verified')).toBeInTheDocument();
     });
   });
 
@@ -189,10 +213,10 @@ describe('VerificationBadgeSummary', () => {
   it('renders nothing during loading', () => {
     vi.mocked(api.get).mockReturnValueOnce(new Promise(() => {}));
     render(<VerificationBadgeSummary userId={1} />);
-    expect(screen.queryByText('Verification')).not.toBeInTheDocument();
+    expect(screen.queryByText('Verification Status')).not.toBeInTheDocument();
   });
 
-  it('renders "Verification" heading after successful load with verified badges', async () => {
+  it('renders "Verification Status" heading after successful load', async () => {
     vi.mocked(api.get).mockResolvedValueOnce({
       success: true,
       data: [emailBadge, phoneBadge],
@@ -200,11 +224,11 @@ describe('VerificationBadgeSummary', () => {
 
     render(<VerificationBadgeSummary userId={1} />);
     await waitFor(() => {
-      expect(screen.getByText('Verification')).toBeInTheDocument();
+      expect(screen.getByText('Verification Status')).toBeInTheDocument();
     });
   });
 
-  it('renders verification chips for verified badges', async () => {
+  it('renders verification chips for badges', async () => {
     vi.mocked(api.get).mockResolvedValueOnce({
       success: true,
       data: [emailBadge],
@@ -216,24 +240,21 @@ describe('VerificationBadgeSummary', () => {
     });
   });
 
-  it('renders nothing when no verified badges', async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({
-      success: true,
-      data: [unverifiedBadge],
-    });
+  it('shows "Identity not verified" when no badges are returned', async () => {
+    vi.mocked(api.get).mockResolvedValueOnce({ success: true, data: [] });
 
     render(<VerificationBadgeSummary userId={1} />);
     await waitFor(() => {
-      expect(screen.queryByText('Verification')).not.toBeInTheDocument();
+      expect(screen.getByText('Identity not verified')).toBeInTheDocument();
     });
   });
 
-  it('renders nothing when API call fails', async () => {
+  it('shows "Identity not verified" when API call fails', async () => {
     vi.mocked(api.get).mockRejectedValueOnce(new Error('Network error'));
 
     render(<VerificationBadgeSummary userId={1} />);
     await waitFor(() => {
-      expect(screen.queryByText('Verification')).not.toBeInTheDocument();
+      expect(screen.getByText('Identity not verified')).toBeInTheDocument();
     });
   });
 });

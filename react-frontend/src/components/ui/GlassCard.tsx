@@ -74,6 +74,8 @@ export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(
         classNames={{ base: combinedClassName }}
         shadow="none"
         radius="none"
+        // HeroUI Card ignores onClick unless isPressable is set
+        isPressable={Boolean(rest.onClick)}
         {...(rest as object)}
       >
         {children}

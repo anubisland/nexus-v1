@@ -34,5 +34,14 @@
   },
   "federation": {
     "feature_disabled": "Federation is not enabled for this community"
-  }
+  },
+  "session_expired": "Seisiún Imithe in Éag",
+  "session_expired_message": "Tá do sheisiún imithe in éag mar gheall ar neamhghníomhaíocht. Logáil isteach arís le leanúint ar aghaidh.",
+  "dismiss": "Díbhe",
+  "offline_message": "Tá tú as líne. D'fhéadfadh roinnt gnéithe a bheith neamhfháil.",
+  "update_available": "Nuashonrú ar Fáil",
+  "version_info": "Tá leagan {{currentVersion}} ar fáil anois (tá {{clientVersion}} agat)",
+  "whats_new": "Cad atá nua:",
+  "later": "Níos Déanaí",
+  "download_update": "Íoslódáil Nuashonrú"
 }

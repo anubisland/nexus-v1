@@ -195,6 +195,7 @@ describe('FederationListingsPage', () => {
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith(
         expect.stringContaining('/v2/federation/listings'),
+        expect.objectContaining({ signal: expect.anything() }),
       );
     });
     expect(api.get).toHaveBeenCalledWith(

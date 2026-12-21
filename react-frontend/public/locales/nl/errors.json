@@ -34,5 +34,14 @@
   },
   "federation": {
     "feature_disabled": "Federation is not enabled for this community"
-  }
+  },
+  "session_expired": "Sessie verlopen",
+  "session_expired_message": "Uw sessie is verlopen wegens inactiviteit. Log opnieuw in om door te gaan.",
+  "dismiss": "Sluiten",
+  "offline_message": "U bent offline. Sommige functies zijn mogelijk niet beschikbaar.",
+  "update_available": "Update beschikbaar",
+  "version_info": "Versie {{currentVersion}} is nu beschikbaar (u heeft {{clientVersion}})",
+  "whats_new": "Wat is er nieuw:",
+  "later": "Later",
+  "download_update": "Update downloaden"
 }

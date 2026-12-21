@@ -5,8 +5,7 @@
 
 /**
  * Tests for admin modules batch 2:
- * - BrokerDashboard, BrokerConfiguration, ExchangeManagement, ExchangeDetail
- * - MessageReview, UserMonitoring, RiskTags, VettingRecords
+ * - (Broker module tests removed: admin broker-controls retired in bb72feeb3)
  * - MatchApprovals, MatchDetail, MatchingConfig, MatchingAnalytics, SmartMatchingOverview
  * - TimebankingDashboard, FraudAlerts, OrgWallets, UserReport
  * - GamificationHub, GamificationAnalytics, CampaignList, CampaignForm, CustomBadges, CreateBadge
@@ -131,61 +130,6 @@ function W({ children, path = '/test/admin' }: { children: React.ReactNode; path
   );
 }
 
-// ── Broker ───────────────────────────────────────────────────────────────────
-
-import { BrokerDashboard } from '../modules/broker/BrokerDashboard';
-
-describe('BrokerDashboard', () => {
-  it('renders without crashing', async () => {
-    const { container } = render(<W><BrokerDashboard /></W>);
-    expect(container.querySelector('div')).toBeTruthy();
-  });
-});
-
-import { ExchangeManagement } from '../modules/broker/ExchangeManagement';
-
-describe('ExchangeManagement', () => {
-  it('renders without crashing', () => {
-    render(<W><ExchangeManagement /></W>);
-    expect(screen.getByText('Exchange Management')).toBeInTheDocument();
-  });
-});
-
-import { RiskTagsPage } from '../modules/broker/RiskTags';
-
-describe('RiskTags', () => {
-  it('renders without crashing', async () => {
-    const { container } = render(<W><RiskTagsPage /></W>);
-    expect(container.querySelector('div')).toBeTruthy();
-  });
-});
-
-import { MessageReview } from '../modules/broker/MessageReview';
-
-describe('MessageReview', () => {
-  it('renders without crashing', () => {
-    render(<W><MessageReview /></W>);
-    expect(screen.getByText('Message Review')).toBeInTheDocument();
-  });
-});
-
-import { UserMonitoring } from '../modules/broker/UserMonitoring';
-
-describe('UserMonitoring', () => {
-  it('renders without crashing', () => {
-    render(<W><UserMonitoring /></W>);
-    expect(screen.getByText('User Monitoring')).toBeInTheDocument();
-  });
-});
-
-import { VettingRecords } from '../modules/broker/VettingRecords';
-
-describe('VettingRecords', () => {
-  it('renders without crashing', () => {
-    render(<W><VettingRecords /></W>);
-    expect(screen.getByText('Vetting Records')).toBeInTheDocument();
-  });
-});
 
 // ── Matching ─────────────────────────────────────────────────────────────────
 
@@ -194,7 +138,7 @@ import { MatchingConfig } from '../modules/matching/MatchingConfig';
 describe('MatchingConfig', () => {
   it('renders without crashing', () => {
     render(<W><MatchingConfig /></W>);
-    expect(screen.getByText('Matching Configuration')).toBeInTheDocument();
+    expect(screen.getByText('Matching Config')).toBeInTheDocument();
   });
 });
 
@@ -241,7 +185,7 @@ import { OrgWallets } from '../modules/timebanking/OrgWallets';
 describe('OrgWallets', () => {
   it('renders without crashing', () => {
     render(<W><OrgWallets /></W>);
-    expect(screen.getByText('Organization Wallets')).toBeInTheDocument();
+    expect(screen.getByText('Org Wallets')).toBeInTheDocument();
   });
 });
 
@@ -270,6 +214,6 @@ import { CampaignList } from '../modules/gamification/CampaignList';
 describe('CampaignList', () => {
   it('renders without crashing', () => {
     render(<W><CampaignList /></W>);
-    expect(screen.getByText('Campaigns')).toBeInTheDocument();
+    expect(screen.getByText('Campaign List')).toBeInTheDocument();
   });
 });

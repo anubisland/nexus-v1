@@ -10,6 +10,7 @@ import type { MessageBubbleProps } from './MessageBubble';
 import type { Message } from '@/types/api';
 
 vi.mock('react-i18next', () => ({
+  initReactI18next: { type: '3rdParty', init: () => {} },
   useTranslation: () => ({
     t: (key: string) => key,
     i18n: { changeLanguage: vi.fn() },
@@ -30,6 +31,10 @@ vi.mock('framer-motion', () => ({
 
 vi.mock('@/lib/helpers', () => ({
   resolveAvatarUrl: (url: string | null) => url ?? '',
+}));
+
+vi.mock('@/contexts/TenantContext', () => ({
+  useTenant: () => ({ hasFeature: () => false }),
 }));
 
 vi.mock('./VoiceMessagePlayer', () => ({

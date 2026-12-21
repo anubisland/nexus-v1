@@ -27,6 +27,7 @@ vi.mock('@/contexts', () => ({
   useTenant: vi.fn(() => ({
     tenant: { id: 2, slug: 'test' },
     tenantPath: (p: string) => `/test${p}`,
+    listingConfig: {},
     hasFeature: vi.fn(() => true),
     hasModule: vi.fn(() => true),
   })),
@@ -153,8 +154,10 @@ describe('CreateListingPage', () => {
     render(<CreateListingPage />);
     await waitFor(() => screen.getByText(/Create New Listing/i));
 
+    // Inputs are natively `required`, so a click is blocked by jsdom's
+    // constraint validation; submit the form directly to reach validateForm().
     const submitButton = screen.getByText('Create Listing');
-    fireEvent.click(submitButton);
+    fireEvent.submit(submitButton.closest('form')!);
 
     await waitFor(() => {
       expect(screen.getByText('Title is required')).toBeInTheDocument();
@@ -169,8 +172,10 @@ describe('CreateListingPage', () => {
     const titleInput = screen.getByRole('textbox', { name: /title/i });
     fireEvent.change(titleInput, { target: { value: 'Valid title here' } });
 
+    // Inputs are natively `required`, so a click is blocked by jsdom's
+    // constraint validation; submit the form directly to reach validateForm().
     const submitButton = screen.getByText('Create Listing');
-    fireEvent.click(submitButton);
+    fireEvent.submit(submitButton.closest('form')!);
 
     await waitFor(() => {
       expect(screen.getByText('Description is required')).toBeInTheDocument();

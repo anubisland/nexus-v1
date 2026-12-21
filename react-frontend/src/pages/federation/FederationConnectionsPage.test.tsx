@@ -156,6 +156,7 @@ describe('FederationConnectionsPage', () => {
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith(
         expect.stringContaining('/v2/federation/connections?status=accepted'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
     });
   });

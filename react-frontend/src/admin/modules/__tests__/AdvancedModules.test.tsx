@@ -71,6 +71,8 @@ vi.mock('@/components/seo', () => ({
 vi.mock('../../api/adminApi', () => ({
   adminSettings: {
     get: vi.fn().mockResolvedValue({ success: true, data: {} }),
+    getSitemapStats: vi.fn().mockResolvedValue({ success: true, data: null }),
+    clearSitemapCache: vi.fn().mockResolvedValue({ success: true }),
     update: vi.fn().mockResolvedValue({ success: true }),
     getAiConfig: vi.fn().mockResolvedValue({ success: true, data: {} }),
     updateAiConfig: vi.fn().mockResolvedValue({ success: true }),

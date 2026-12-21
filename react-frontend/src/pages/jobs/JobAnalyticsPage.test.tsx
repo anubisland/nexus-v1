@@ -140,10 +140,22 @@ function makeAnalytics(overrides: Record<string, unknown> = {}) {
   };
 }
 
+// The page also fetches /predictions; return "no predictions" for it so the
+// analytics payload is not rendered as a predictions object.
+function mockAnalyticsResponse(data: ReturnType<typeof makeAnalytics>) {
+  vi.mocked(api.get).mockImplementation((url: string) =>
+    Promise.resolve(
+      url.endsWith('/predictions')
+        ? { success: false, data: null, meta: {} }
+        : { success: true, data, meta: {} },
+    ) as never,
+  );
+}
+
 describe('JobAnalyticsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(api.get).mockResolvedValue({ success: true, data: makeAnalytics(), meta: {} });
+    mockAnalyticsResponse(makeAnalytics());
   });
 
   it('renders loading state initially when API is pending', () => {
@@ -202,9 +214,7 @@ describe('JobAnalyticsPage', () => {
   });
 
   it('does NOT show time_to_fill when null', async () => {
-    vi.mocked(api.get).mockResolvedValue({
-      success: true, data: makeAnalytics({ time_to_fill_days: null }), meta: {},
-    });
+    mockAnalyticsResponse(makeAnalytics({ time_to_fill_days: null }));
     render(<JobAnalyticsPage />);
     await waitFor(() => {
       expect(screen.getByText('analytics.total_views')).toBeInTheDocument();

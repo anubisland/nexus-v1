@@ -9,7 +9,6 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@/test/test-utils';
-import userEvent from '@testing-library/user-event';
 
 const mockToast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() };
 
@@ -44,8 +43,54 @@ vi.mock('@/lib/logger', () => ({
   logError: vi.fn(),
 }));
 
+// The share trigger opens a HeroUI Dropdown whose popover does not open reliably in
+// jsdom. Render the menu items inline as plain buttons that call onAction(key).
+vi.mock('@heroui/react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@heroui/react')>();
+  const React = await import('react');
+  return {
+    ...actual,
+    Dropdown: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    DropdownTrigger: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+    DropdownMenu: ({ children, onAction }: { children: React.ReactNode; onAction?: (key: string) => void }) => (
+      <div role="menu">
+        {React.Children.toArray(children).filter(React.isValidElement).map((child) => {
+          const key = String(child.key ?? '').replace(/^\.\$/, '');
+          return (
+            <button key={key} type="button" data-testid={`menu-${key}`} onClick={() => onAction?.(key)}>
+              {(child.props as { children?: React.ReactNode }).children}
+            </button>
+          );
+        })}
+      </div>
+    ),
+    DropdownItem: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  };
+});
+
+// Share modals are not under test here.
+vi.mock('./QuotePostModal', () => ({ QuotePostModal: () => null }));
+vi.mock('./ExternalShareModal', () => ({ ExternalShareModal: () => null }));
+vi.mock('./ShareViaDMModal', () => ({ ShareViaDMModal: () => null }));
+
 import { ShareButton, SharedByAttribution } from './ShareButton';
+import type { FeedItem } from './types';
 import { api } from '@/lib/api';
+import { fireEvent } from '@testing-library/react';
+
+const mockPost = {
+  id: 1,
+  content: 'Hello world',
+  author: { id: 7, name: 'Author' },
+  created_at: '2026-01-01T00:00:00Z',
+  type: 'post',
+  likes_count: 0,
+  comments_count: 0,
+  is_liked: false,
+} as unknown as FeedItem;
+
+const trigger = () => screen.getAllByRole('button')[0];
+const clickRepost = () => fireEvent.click(screen.getByTestId('menu-repost'));
 
 describe('ShareButton', () => {
   const defaultProps = {
@@ -53,6 +98,7 @@ describe('ShareButton', () => {
     shareCount: 5,
     isShared: false,
     isAuthenticated: true,
+    post: mockPost,
     onShareChange: vi.fn(),
   };
 
@@ -62,35 +108,24 @@ describe('ShareButton', () => {
 
   it('renders without crashing', () => {
     render(<ShareButton {...defaultProps} />);
-    // Should show the count in the button text
-    expect(screen.getByRole('button')).toBeInTheDocument();
+    expect(trigger()).toBeInTheDocument();
+    expect(screen.getByTestId('menu-repost')).toBeInTheDocument();
   });
 
   it('displays share count when greater than 0', () => {
     render(<ShareButton {...defaultProps} shareCount={3} />);
-    const btn = screen.getByRole('button');
-    // The translation mock returns the key with interpolation
-    expect(btn).toBeInTheDocument();
+    expect(trigger()).toBeInTheDocument();
   });
 
   it('disables button when not authenticated', () => {
     render(<ShareButton {...defaultProps} isAuthenticated={false} />);
-    const btn = screen.getByRole('button');
-    expect(btn).toBeDisabled();
+    expect(trigger()).toBeDisabled();
   });
 
   it('calls api.post when sharing an unshared post', async () => {
-    const user = userEvent.setup();
     const onShareChange = vi.fn();
-    render(
-      <ShareButton
-        {...defaultProps}
-        isShared={false}
-        onShareChange={onShareChange}
-      />
-    );
-    const btn = screen.getByRole('button');
-    await user.click(btn);
+    render(<ShareButton {...defaultProps} isShared={false} onShareChange={onShareChange} />);
+    clickRepost();
 
     await waitFor(() => {
       // Polymorphic endpoint — ShareButton always POSTs to /v2/shares.
@@ -100,10 +135,8 @@ describe('ShareButton', () => {
   });
 
   it('calls api.post (toggle endpoint) when unsharing a shared post', async () => {
-    const user = userEvent.setup();
     render(<ShareButton {...defaultProps} isShared={true} />);
-    const btn = screen.getByRole('button');
-    await user.click(btn);
+    clickRepost();
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/v2/shares', { type: 'post', id: 1 });
@@ -111,10 +144,8 @@ describe('ShareButton', () => {
   });
 
   it('shows success toast after sharing', async () => {
-    const user = userEvent.setup();
     render(<ShareButton {...defaultProps} isShared={false} />);
-    const btn = screen.getByRole('button');
-    await user.click(btn);
+    clickRepost();
 
     await waitFor(() => {
       expect(mockToast.success).toHaveBeenCalled();
@@ -122,10 +153,8 @@ describe('ShareButton', () => {
   });
 
   it('shows info toast after unsharing', async () => {
-    const user = userEvent.setup();
     render(<ShareButton {...defaultProps} isShared={true} />);
-    const btn = screen.getByRole('button');
-    await user.click(btn);
+    clickRepost();
 
     await waitFor(() => {
       expect(mockToast.info).toHaveBeenCalled();
@@ -134,10 +163,8 @@ describe('ShareButton', () => {
 
   it('reverts on API failure when sharing', async () => {
     vi.mocked(api.post).mockResolvedValueOnce({ success: false, error: 'Server error' });
-    const user = userEvent.setup();
     render(<ShareButton {...defaultProps} isShared={false} />);
-    const btn = screen.getByRole('button');
-    await user.click(btn);
+    clickRepost();
 
     await waitFor(() => {
       expect(mockToast.error).toHaveBeenCalledWith('Server error');
@@ -145,18 +172,9 @@ describe('ShareButton', () => {
   });
 
   it('calls onShareChange on successful share', async () => {
-    const user = userEvent.setup();
     const onShareChange = vi.fn();
-    render(
-      <ShareButton
-        {...defaultProps}
-        isShared={false}
-        shareCount={2}
-        onShareChange={onShareChange}
-      />
-    );
-    const btn = screen.getByRole('button');
-    await user.click(btn);
+    render(<ShareButton {...defaultProps} isShared={false} shareCount={2} onShareChange={onShareChange} />);
+    clickRepost();
 
     await waitFor(() => {
       expect(onShareChange).toHaveBeenCalledWith(3, true);
@@ -166,12 +184,12 @@ describe('ShareButton', () => {
 
 describe('SharedByAttribution', () => {
   it('renders the sharer name', () => {
-    render(<SharedByAttribution sharerName="Alice" />);
+    render(<SharedByAttribution user={{ id: 3, name: 'Alice' }} />);
     expect(screen.getByText(/Alice/)).toBeInTheDocument();
   });
 
   it('renders the repeat icon', () => {
-    const { container } = render(<SharedByAttribution sharerName="Bob" />);
+    const { container } = render(<SharedByAttribution user={{ id: 4, name: 'Bob' }} />);
     // Lucide Repeat2 renders an SVG
     const svg = container.querySelector('svg');
     expect(svg).toBeInTheDocument();

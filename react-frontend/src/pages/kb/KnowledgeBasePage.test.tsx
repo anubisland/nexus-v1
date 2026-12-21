@@ -9,6 +9,12 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@/test/test-utils';
+
+vi.mock('@/components/seo/PageMeta', () => ({ PageMeta: () => null }));
+vi.mock('react-helmet-async', () => ({
+  Helmet: () => null,
+  HelmetProvider: ({ children }: { children: unknown }) => children as never,
+}));
 import { framerMotionMock } from '@/test/mocks';
 
 vi.mock('framer-motion', () => framerMotionMock);
@@ -118,7 +124,9 @@ const mockArticle = {
   title: 'How to Create a Listing',
   slug: 'how-to-create-listing',
   excerpt: 'Step-by-step guide to creating listings.',
+  content_preview: 'Step-by-step guide to creating listings.',
   category: 'Getting Started',
+  category_name: 'Getting Started',
   parent_id: null,
   is_published: true,
   view_count: 50,
@@ -135,6 +143,7 @@ const mockArticle2 = {
   slug: 'understanding-time-credits',
   excerpt: null,
   category: 'Wallet',
+  category_name: 'Wallet',
   parent_id: null,
   is_published: true,
   view_count: 0,
@@ -190,8 +199,9 @@ describe('KnowledgeBasePage', () => {
       expect(screen.getByText('How to Create a Listing')).toBeInTheDocument();
     });
     expect(screen.getByText('Understanding Time Credits')).toBeInTheDocument();
-    expect(screen.getByText('Getting Started')).toBeInTheDocument();
-    expect(screen.getByText('Wallet')).toBeInTheDocument();
+    // Category names appear in both the category tabs and the group headings
+    expect(screen.getAllByText('Getting Started').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Wallet').length).toBeGreaterThan(0);
   });
 
   it('displays article excerpts when present', async () => {

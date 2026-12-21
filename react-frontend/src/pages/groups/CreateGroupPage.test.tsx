@@ -113,6 +113,7 @@ import { CreateGroupPage } from './CreateGroupPage';
 describe('CreateGroupPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    api.get.mockResolvedValue({ success: true, data: [] });
     api.post.mockResolvedValue({ success: true, data: { id: 10 } });
     api.put.mockResolvedValue({ success: true });
   });
@@ -153,8 +154,10 @@ describe('CreateGroupPage', () => {
   it('shows validation error for empty name on submit', async () => {
     render(<CreateGroupPage />);
 
+    // Inputs are `isRequired`, so jsdom's native constraint validation blocks a
+    // button-click submit; submit the form directly to exercise validateForm().
     const submitButton = screen.getByText('Create Group');
-    fireEvent.click(submitButton);
+    fireEvent.submit(submitButton.closest('form')!);
 
     await waitFor(() => {
       expect(screen.getByText('Group name is required')).toBeInTheDocument();

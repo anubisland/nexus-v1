@@ -9,18 +9,20 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@/test/test-utils';
+import { HelmetProvider } from 'react-helmet-async';
 
 vi.mock('@/lib/api', () => ({
   api: {
     get: vi.fn().mockResolvedValue({ success: true, data: [], meta: {} }),
     post: vi.fn().mockResolvedValue({ success: true }),
   },
-  tokenManager: { getTenantId: vi.fn() },
+  tokenManager: { getTenantId: vi.fn(), hasAccessToken: vi.fn(() => false), hasRefreshToken: vi.fn(() => false), getTenantSlug: vi.fn(), setTenantSlug: vi.fn() },
 }));
 
 vi.mock('@/contexts', () => ({
   useTenant: vi.fn(() => ({
     tenant: { id: 2, name: 'Test Tenant', slug: 'test' },
+    branding: { name: 'Test Tenant', tagline: null },
     tenantPath: (p: string) => `/test${p}`,
     hasFeature: vi.fn(() => true),
     hasModule: vi.fn(() => true),
@@ -41,7 +43,8 @@ vi.mock('@/contexts', () => ({
 
 vi.mock('@/hooks', () => ({ usePageTitle: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logError: vi.fn() }));
-vi.mock('@/lib/helpers', () => ({
+vi.mock('@/lib/helpers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/helpers')>()),
   resolveAvatarUrl: vi.fn((url) => url || '/default-avatar.png'),
   resolveAssetUrl: vi.fn((url) => url || ''),
   formatRelativeTime: vi.fn(() => '2 hours ago'),
@@ -49,7 +52,7 @@ vi.mock('@/lib/helpers', () => ({
 vi.mock('@/components/feedback', () => ({
   EmptyState: ({ title }: { title: string }) => <div data-testid="empty-state">{title}</div>,
 }));
-vi.mock('framer-motion', () => {  const motionProps = new Set(['variants', 'initial', 'animate', 'layout', 'transition', 'exit', 'whileHover', 'whileTap', 'whileInView', 'viewport']);  const filterMotion = (props: Record<string, unknown>) => {    const filtered: Record<string, unknown> = {};    for (const [k, v] of Object.entries(props)) {      if (!motionProps.has(k)) filtered[k] = v;    }    return filtered;  };  return {    motion: {      div: ({ children, ...props }: Record<string, unknown>) => <div {...filterMotion(props)}>{children}</div>,    },    AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,  };});
+vi.mock('framer-motion', () => {  const motionProps = new Set(['variants', 'initial', 'animate', 'layout', 'transition', 'exit', 'whileHover', 'whileTap', 'whileInView', 'viewport']);  const filterMotion = (props: Record<string, unknown>) => {    const filtered: Record<string, unknown> = {};    for (const [k, v] of Object.entries(props)) {      if (!motionProps.has(k)) filtered[k] = v;    }    return filtered;  };  return {    motion: {      div: ({ children, ...props }: Record<string, unknown>) => <div {...filterMotion(props)}>{children}</div>,    },    AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,    useReducedMotion: () => false,  };});
 
 import { BlogPage } from './BlogPage';
 
@@ -57,12 +60,12 @@ describe('BlogPage', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
   it('renders without crashing', () => {
-    render(<BlogPage />);
+    render(<HelmetProvider><BlogPage /></HelmetProvider>);
     expect(screen.getByText(/Blog/i)).toBeInTheDocument();
   });
 
   it('shows search input', () => {
-    render(<BlogPage />);
+    render(<HelmetProvider><BlogPage /></HelmetProvider>);
     expect(screen.getByPlaceholderText(/Search/i)).toBeInTheDocument();
   });
 });

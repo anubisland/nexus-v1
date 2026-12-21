@@ -8,8 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@/test/test-utils';
-import userEvent from '@testing-library/user-event';
+import { render, screen, waitFor, fireEvent } from '@/test/test-utils';
 
 const mockGet = vi.fn().mockResolvedValue({ success: true, data: [], meta: {} });
 const mockPost = vi.fn().mockResolvedValue({ success: true, data: { id: 1 } });
@@ -126,8 +125,8 @@ describe('ComposeHub', () => {
 
   it('renders without crashing when open', () => {
     render(<ComposeHub {...defaultProps} />);
-    // Default tab is 'listing', so header shows "Create Listing" (also in submit button)
-    expect(screen.getAllByText(/Create Listing/).length).toBeGreaterThanOrEqual(1);
+    // Default tab is 'post', so header shows "Create Post"
+    expect(screen.getAllByText(/Create Post/).length).toBeGreaterThanOrEqual(1);
   });
 
   it('shows all 5 tab labels when all features enabled', () => {
@@ -168,9 +167,9 @@ describe('ComposeHub', () => {
     expect(screen.queryAllByText('Goal').length).toBe(0);
   });
 
-  it('defaults to Listing tab header', () => {
+  it('defaults to Post tab header', () => {
     render(<ComposeHub {...defaultProps} />);
-    expect(screen.getAllByText(/Create Listing/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Create Post/).length).toBeGreaterThanOrEqual(1);
   });
 
   it('opens to specified defaultTab', () => {
@@ -180,18 +179,16 @@ describe('ComposeHub', () => {
   });
 
   it('switches tabs when clicking a tab', async () => {
-    const user = userEvent.setup();
     render(<ComposeHub {...defaultProps} />);
 
-    // Default is Listing tab
-    expect(screen.getAllByText(/Create Listing/).length).toBeGreaterThanOrEqual(1);
+    // Default is Post tab
+    expect(screen.getAllByText(/Create Post/).length).toBeGreaterThanOrEqual(1);
 
-    // Click the Post tab
-    const postTabs = screen.getAllByText('Post');
-    await user.click(postTabs[0]);
+    // Click the Listing tab
+    fireEvent.click(screen.getByRole('tab', { name: /Listing/ }));
 
     await waitFor(() => {
-      expect(screen.getAllByText(/Create Post/).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/Create Listing/).length).toBeGreaterThanOrEqual(1);
     });
   });
 
@@ -214,11 +211,9 @@ describe('ComposeHub', () => {
   });
 
   it('shows Goal tab content when selected', async () => {
-    const user = userEvent.setup();
     render(<ComposeHub {...defaultProps} />);
 
-    const goalTabs = screen.getAllByText('Goal');
-    await user.click(goalTabs[0]);
+    fireEvent.click(screen.getByRole('tab', { name: /Goal/ }));
 
     await waitFor(() => {
       // "Create Goal" appears in both header and submit button
@@ -227,11 +222,9 @@ describe('ComposeHub', () => {
   });
 
   it('shows Event tab content when selected', async () => {
-    const user = userEvent.setup();
     render(<ComposeHub {...defaultProps} />);
 
-    const eventTabs = screen.getAllByText('Event');
-    await user.click(eventTabs[0]);
+    fireEvent.click(screen.getByRole('tab', { name: /Event/ }));
 
     await waitFor(() => {
       // "Create Event" appears in both header and submit button

@@ -72,6 +72,7 @@ vi.mock('@/components/ui', () => ({
 
   GlassButton: ({ children }: Record<string, unknown>) => children as never,
   GlassInput: () => null,
+  ConfettiCelebration: () => null,
   BackToTop: () => null,
   AlgorithmLabel: () => null,
   ImagePlaceholder: () => null,

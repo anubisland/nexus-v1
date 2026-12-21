@@ -8,6 +8,13 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('@/components/seo/PageMeta', () => ({ PageMeta: () => null }));
+vi.mock('@/components/seo', () => ({ PageMeta: () => null }));
+vi.mock('react-helmet-async', () => ({
+  Helmet: () => null,
+  HelmetProvider: ({ children }: { children: unknown }) => children,
+}));
 import { render } from '@/test/test-utils';
 import React from 'react';
 
@@ -43,7 +50,6 @@ vi.mock('@/contexts', () => ({
 }));
 
 vi.mock('@/hooks', () => ({ usePageTitle: vi.fn() }));
-vi.mock('@/components/seo', () => ({ PageMeta: () => null }));
 vi.mock('framer-motion', () => {
   const proxy = new Proxy({}, {
     get: (_t: object, prop: string | symbol) => {

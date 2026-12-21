@@ -7,6 +7,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@/test/test-utils';
 import { AppUpdateModal } from './AppUpdateModal';
 
+
 vi.mock('framer-motion', () => {
   const handler = {
     get: (_: unknown, tag: string) => {

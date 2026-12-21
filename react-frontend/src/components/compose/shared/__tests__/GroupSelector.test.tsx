@@ -86,7 +86,7 @@ describe('GroupSelector', () => {
 
     render(<GroupSelector value={null} onChange={vi.fn()} />);
     await waitFor(() => {
-      expect(api.get).toHaveBeenCalledWith('/v2/groups?user_id=1&limit=50');
+      expect(api.get).toHaveBeenCalledWith('/v2/groups?member=me&limit=50');
     });
   });
 

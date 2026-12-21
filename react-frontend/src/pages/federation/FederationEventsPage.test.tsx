@@ -195,6 +195,7 @@ describe('FederationEventsPage', () => {
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith(
         expect.stringContaining('/v2/federation/events'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
     });
     expect(api.get).toHaveBeenCalledWith(

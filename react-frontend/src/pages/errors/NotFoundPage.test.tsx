@@ -9,9 +9,12 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@/test/test-utils';
+import { HelmetProvider } from 'react-helmet-async';
 
 vi.mock('@/contexts', () => ({
   useTenant: vi.fn(() => ({
+    tenant: { id: 2, name: 'Test Tenant', slug: 'test' },
+    branding: { name: 'Test Tenant', tagline: null },
     tenantPath: (p: string) => `/test${p}`,
   })),
 
@@ -40,6 +43,7 @@ vi.mock('framer-motion', () => ({
     },
   },
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useReducedMotion: () => false,
 }));
 
 vi.mock('@/components/ui', () => ({
@@ -75,17 +79,17 @@ describe('NotFoundPage', () => {
   });
 
   it('renders the 404 text', () => {
-    render(<NotFoundPage />);
+    render(<HelmetProvider><NotFoundPage /></HelmetProvider>);
     expect(screen.getByText('404')).toBeInTheDocument();
   });
 
   it('renders a page heading', () => {
-    render(<NotFoundPage />);
+    render(<HelmetProvider><NotFoundPage /></HelmetProvider>);
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
   });
 
   it('renders a link to go home', () => {
-    render(<NotFoundPage />);
+    render(<HelmetProvider><NotFoundPage /></HelmetProvider>);
     const homeLink = screen.getAllByRole('link').find(link =>
       link.getAttribute('href')?.includes('/')
     );
@@ -93,7 +97,7 @@ describe('NotFoundPage', () => {
   });
 
   it('renders a link to the search page', () => {
-    render(<NotFoundPage />);
+    render(<HelmetProvider><NotFoundPage /></HelmetProvider>);
     const searchLink = screen.getAllByRole('link').find(link =>
       link.getAttribute('href')?.includes('/search')
     );
@@ -103,7 +107,7 @@ describe('NotFoundPage', () => {
   it('renders a go back button', () => {
     // window.history.back spy
     const historyBackSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {});
-    render(<NotFoundPage />);
+    render(<HelmetProvider><NotFoundPage /></HelmetProvider>);
     // The go back button is a HeroUI Button (role=button) with aria label or text
     const buttons = screen.getAllByRole('button');
     expect(buttons.length).toBeGreaterThan(0);
@@ -112,7 +116,7 @@ describe('NotFoundPage', () => {
 
   it('calls window.history.back when the go-back button is clicked', () => {
     const historyBackSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {});
-    render(<NotFoundPage />);
+    render(<HelmetProvider><NotFoundPage /></HelmetProvider>);
     // Find the back button by text content
     const backButtons = screen.getAllByRole('button');
     // Click the last button (go back)

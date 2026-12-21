@@ -34,5 +34,14 @@
   },
   "federation": {
     "feature_disabled": "Föderation ist für diese Gemeinschaft nicht aktiviert"
-  }
+  },
+  "session_expired": "Sitzung abgelaufen",
+  "session_expired_message": "Ihre Sitzung ist aufgrund von Inaktivität abgelaufen. Bitte melden Sie sich erneut an, um fortzufahren.",
+  "dismiss": "Schließen",
+  "offline_message": "Sie sind offline. Einige Funktionen sind möglicherweise nicht verfügbar.",
+  "update_available": "Update verfügbar",
+  "version_info": "Version {{currentVersion}} ist jetzt verfügbar (Sie haben {{clientVersion}})",
+  "whats_new": "Was ist neu:",
+  "later": "Später",
+  "download_update": "Update herunterladen"
 }

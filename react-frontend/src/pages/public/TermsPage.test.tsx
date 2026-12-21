@@ -8,6 +8,13 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('@/components/seo/PageMeta', () => ({ PageMeta: () => null }));
+vi.mock('@/components/seo', () => ({ PageMeta: () => null }));
+vi.mock('react-helmet-async', () => ({
+  Helmet: () => null,
+  HelmetProvider: ({ children }: { children: unknown }) => children,
+}));
 import { render, screen } from '@/test/test-utils';
 import React from 'react';
 
@@ -41,7 +48,6 @@ vi.mock('@/hooks', () => ({ usePageTitle: vi.fn() }));
 vi.mock('@/hooks/useLegalDocument', () => ({
   useLegalDocument: vi.fn(() => ({ document: null, loading: false })),
 }));
-vi.mock('@/components/seo', () => ({ PageMeta: () => null }));
 vi.mock('@/components/legal/CustomLegalDocument', () => ({
   default: () => <div data-testid="custom-legal">Custom Legal Doc</div>,
   CustomLegalDocument: () => <div data-testid="custom-legal">Custom Legal Doc</div>,

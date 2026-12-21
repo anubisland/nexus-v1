@@ -10,6 +10,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@/test/test-utils';
+import { HelmetProvider } from 'react-helmet-async';
 
 vi.mock('@/lib/api', () => ({
   api: {
@@ -53,7 +54,9 @@ vi.mock('@/contexts/ToastContext', () => ({
 
 vi.mock('@/hooks', () => ({ usePageTitle: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logError: vi.fn() }));
-vi.mock('@/lib/helpers', () => ({
+vi.mock('@/components/seo/PageMeta', () => ({ PageMeta: () => null }));
+vi.mock('@/lib/helpers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/helpers')>()),
   resolveAvatarUrl: vi.fn((url) => url || '/default-avatar.png'),
   resolveAssetUrl: vi.fn((url) => url || null),
 }));
@@ -152,26 +155,26 @@ describe('EventDetailPage', () => {
 
   it('shows loading screen initially', () => {
     api.get.mockImplementation(() => new Promise(() => {}));
-    render(<EventDetailPage />);
+    render(<HelmetProvider><EventDetailPage /></HelmetProvider>);
     expect(screen.getByTestId('loading-screen')).toBeInTheDocument();
   });
 
   it('renders event title after load', async () => {
-    render(<EventDetailPage />);
+    render(<HelmetProvider><EventDetailPage /></HelmetProvider>);
     await waitFor(() => {
       expect(screen.getAllByText('Community Garden Day').length).toBeGreaterThanOrEqual(1);
     });
   });
 
   it('renders event description', async () => {
-    render(<EventDetailPage />);
+    render(<HelmetProvider><EventDetailPage /></HelmetProvider>);
     await waitFor(() => {
       expect(screen.getByText('Join us for a community garden event')).toBeInTheDocument();
     });
   });
 
   it('renders event location', async () => {
-    render(<EventDetailPage />);
+    render(<HelmetProvider><EventDetailPage /></HelmetProvider>);
     await waitFor(() => {
       expect(screen.getByText('Dublin Park')).toBeInTheDocument();
     });
@@ -179,7 +182,7 @@ describe('EventDetailPage', () => {
 
   it('shows error state on API error', async () => {
     api.get.mockRejectedValue(new Error('Network error'));
-    render(<EventDetailPage />);
+    render(<HelmetProvider><EventDetailPage /></HelmetProvider>);
     await waitFor(() => {
       expect(screen.getAllByText(/Unable to Load Event/i).length).toBeGreaterThanOrEqual(1);
     });
@@ -187,7 +190,7 @@ describe('EventDetailPage', () => {
 
   it('shows error state when event not found', async () => {
     api.get.mockResolvedValue({ success: false, data: null });
-    render(<EventDetailPage />);
+    render(<HelmetProvider><EventDetailPage /></HelmetProvider>);
     await waitFor(() => {
       // Component shows error message when success: false
       expect(screen.getByText('The event you are looking for does not exist')).toBeInTheDocument();
@@ -195,7 +198,7 @@ describe('EventDetailPage', () => {
   });
 
   it('renders RSVP buttons for authenticated non-organizer', async () => {
-    render(<EventDetailPage />);
+    render(<HelmetProvider><EventDetailPage /></HelmetProvider>);
     await waitFor(() => {
       expect(screen.getAllByText('Community Garden Day').length).toBeGreaterThanOrEqual(1);
     });

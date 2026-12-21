@@ -171,7 +171,10 @@ describe('FederationMemberProfilePage', () => {
     setupMocks();
     render(<FederationMemberProfilePage />);
     await waitFor(() => {
-      expect(api.get).toHaveBeenCalledWith('/v2/federation/members/20');
+      expect(api.get).toHaveBeenCalledWith(
+        '/v2/federation/members/20',
+        expect.objectContaining({ signal: expect.anything() }),
+      );
     });
   });
 });

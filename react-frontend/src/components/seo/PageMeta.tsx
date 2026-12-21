@@ -139,18 +139,15 @@ export function PageMeta({
       {noIndex && <meta name="robots" content="noindex, nofollow" />}
 
       {/* Open Graph / Facebook (respects admin toggle) */}
-      {enableOpenGraph && (
-        <>
-          <meta property="og:type" content={type} />
-          <meta property="og:site_name" content={siteName} />
-          <meta property="og:title" content={fullTitle} />
-          <meta property="og:description" content={metaDescription} />
-          {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
-          <meta property="og:image" content={ogImage} />
-          <meta property="og:image:width" content="1200" />
-          <meta property="og:image:height" content="630" />
-        </>
-      )}
+      {/* Flat elements, not a fragment: react-helmet-async drops metas nested in fragments */}
+      {enableOpenGraph && <meta property="og:type" content={type} />}
+      {enableOpenGraph && <meta property="og:site_name" content={siteName} />}
+      {enableOpenGraph && <meta property="og:title" content={fullTitle} />}
+      {enableOpenGraph && <meta property="og:description" content={metaDescription} />}
+      {enableOpenGraph && canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+      {enableOpenGraph && <meta property="og:image" content={ogImage} />}
+      {enableOpenGraph && <meta property="og:image:width" content="1200" />}
+      {enableOpenGraph && <meta property="og:image:height" content="630" />}
 
       {/* Article-specific OG tags */}
       {enableOpenGraph && type === 'article' && publishedTime && (
@@ -161,14 +158,10 @@ export function PageMeta({
       )}
 
       {/* Twitter Card (respects admin toggle) */}
-      {enableTwitterCards && (
-        <>
-          <meta name="twitter:card" content="summary_large_image" />
-          <meta name="twitter:title" content={fullTitle} />
-          <meta name="twitter:description" content={metaDescription} />
-          <meta name="twitter:image" content={ogImage} />
-        </>
-      )}
+      {enableTwitterCards && <meta name="twitter:card" content="summary_large_image" />}
+      {enableTwitterCards && <meta name="twitter:title" content={fullTitle} />}
+      {enableTwitterCards && <meta name="twitter:description" content={metaDescription} />}
+      {enableTwitterCards && <meta name="twitter:image" content={ogImage} />}
     </Helmet>
   );
 }

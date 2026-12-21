@@ -186,7 +186,8 @@ describe('ExpensesTab', () => {
 
   it('retries loading when Try Again is clicked', async () => {
     let callCount = 0;
-    vi.mocked(api.get).mockImplementation(() => {
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url !== '/v2/volunteering/expenses') return Promise.resolve({ success: true, data: [] });
       callCount++;
       if (callCount === 1) return Promise.resolve({ success: false, data: null });
       return Promise.resolve({ success: true, data: { items: [], has_more: false } });

@@ -6,6 +6,22 @@
 import { render, screen, waitFor } from '@/test/test-utils';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
+// Hook return values must be referentially stable: the page lists them as
+// effect/callback dependencies, and fresh objects each render cause a refetch loop.
+const stable = vi.hoisted(() => ({
+  user: { id: 1, name: 'Alice' },
+  toast: { showToast: () => {}, success: () => {}, error: () => {}, info: () => {}, warning: () => {} },
+  tenant: {
+    tenantPath: (p: string) => `/t/test${p}`,
+    hasFeature: () => true,
+    hasModule: () => true,
+  },
+  t: (key: string) => key,
+  i18n: { changeLanguage: () => Promise.resolve(), language: 'en' },
+  navigate: () => {},
+  searchParams: [new URLSearchParams(), () => {}] as const,
+}));
+
 vi.mock('@/lib/api', () => ({
   api: {
     get: vi.fn(),
@@ -23,12 +39,9 @@ vi.mock('@/lib/helpers', () => ({
 }));
 
 vi.mock('@/contexts', () => ({
-  useAuth: () => ({ user: { id: 1, name: 'Alice' }, isAuthenticated: true }),
-  useToast: () => ({ showToast: vi.fn() }),
-  useTenant: () => ({
-    tenantPath: (p: string) => `/t/test${p}`,
-    hasFeature: vi.fn().mockReturnValue(true),
-  }),
+  useAuth: () => ({ user: stable.user, isAuthenticated: true }),
+  useToast: () => stable.toast,
+  useTenant: () => stable.tenant,
   usePusherOptional: () => null,
 
   useTheme: () => ({ resolvedTheme: 'light', toggleTheme: vi.fn(), theme: 'system', setTheme: vi.fn() }),
@@ -44,10 +57,8 @@ vi.mock('@/contexts', () => ({
 vi.mock('@/hooks', () => ({ usePageTitle: vi.fn() }));
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => key,
-    i18n: { changeLanguage: vi.fn() },
-  }),
+  initReactI18next: { type: '3rdParty', init: () => {} },
+  useTranslation: () => ({ t: stable.t, i18n: stable.i18n }),
 }));
 
 vi.mock('framer-motion', () => ({
@@ -108,8 +119,8 @@ vi.mock('react-router-dom', async () => {
   return {
     ...actual,
     useParams: () => ({ id: '42' }),
-    useSearchParams: () => [new URLSearchParams(), vi.fn()],
-    useNavigate: () => vi.fn(),
+    useSearchParams: () => stable.searchParams,
+    useNavigate: () => stable.navigate,
   };
 });
 

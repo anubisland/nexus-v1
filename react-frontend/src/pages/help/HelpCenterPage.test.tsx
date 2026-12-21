@@ -39,6 +39,7 @@ vi.mock('@/contexts', () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }),
 }));
 
+vi.mock('@/components/seo/PageMeta', () => ({ PageMeta: () => null }));
 vi.mock('@/hooks', () => ({ usePageTitle: vi.fn() }));
 
 vi.mock('framer-motion', () => ({

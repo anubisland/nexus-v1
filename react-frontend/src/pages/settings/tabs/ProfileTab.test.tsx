@@ -3,7 +3,7 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { render, screen } from '@/test/test-utils';
+import { render, screen, fireEvent } from '@/test/test-utils';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { ProfileTab } from './ProfileTab';
 import type { ProfileFormData } from './ProfileTab';
@@ -106,10 +106,8 @@ describe('ProfileTab', () => {
   });
 
   it('calls onSave when Save Changes is clicked', async () => {
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
-    render(<ProfileTab {...defaultProps} />);
-    await user.click(screen.getByText('save_changes'));
+    render(<ProfileTab {...defaultProps} isDirty />);
+    fireEvent.click(screen.getByText('save_changes'));
     expect(defaultProps.onSave).toHaveBeenCalled();
   });
 

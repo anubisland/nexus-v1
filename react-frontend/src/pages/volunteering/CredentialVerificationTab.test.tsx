@@ -14,8 +14,10 @@ import { framerMotionMock } from '@/test/mocks';
 vi.mock('framer-motion', () => framerMotionMock);
 
 // Stable t function reference to avoid useCallback/useEffect re-trigger loops
-const stableT = (_key: string, fallback: string, _opts?: object) => fallback ?? _key;
+const stableT = (_key: string, fallback?: string | { defaultValue?: string }, _opts?: object) =>
+  (typeof fallback === 'string' ? fallback : fallback?.defaultValue) ?? _key;
 vi.mock('react-i18next', () => ({
+  initReactI18next: { type: '3rdParty', init: () => {} },
   useTranslation: () => ({
     t: stableT,
   }),

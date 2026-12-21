@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@/test/test-utils';
+import { render, screen, fireEvent } from '@/test/test-utils';
 import { GlassCard } from './GlassCard';
 
 // Mock framer-motion to strip animation props and render as regular elements
@@ -63,7 +63,7 @@ describe('GlassCard', () => {
   it('handles onClick', () => {
     const handleClick = vi.fn();
     render(<GlassCard onClick={handleClick}>Clickable</GlassCard>);
-    screen.getByText('Clickable').click();
+    fireEvent.click(screen.getByText('Clickable'));
     expect(handleClick).toHaveBeenCalledTimes(1);
   });
 

@@ -41,7 +41,8 @@ vi.mock('@/lib/logger', () => ({
   logError: vi.fn(),
 }));
 
-vi.mock('@/lib/helpers', () => ({
+vi.mock('@/lib/helpers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/helpers')>()),
   resolveAvatarUrl: vi.fn((url: string | null) => url || ''),
 }));
 
@@ -61,6 +62,8 @@ const defaultProps = {
 describe('TransferModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Modal fetches /v2/wallet/config on open
+    vi.mocked(api.get).mockResolvedValue({ success: true, data: {} });
   });
 
   it('renders when isOpen is true', () => {

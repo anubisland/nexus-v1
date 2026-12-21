@@ -8,6 +8,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('@/components/seo/PageMeta', () => ({ PageMeta: () => null }));
 import { render, screen, waitFor } from '@/test/test-utils';
 
 vi.mock('@/lib/api', () => ({
@@ -29,6 +31,7 @@ vi.mock('@/contexts', () => ({
     tenantPath: (p: string) => `/test${p}`,
     hasFeature: vi.fn(() => true),
     hasModule: vi.fn(() => true),
+    volunteeringConfig: {},
   })),
   useToast: vi.fn(() => ({
     success: vi.fn(),
@@ -130,9 +133,9 @@ vi.mock("react-i18next", () => ({
         "volunteering.applied_on": "Applied",
       };
       if (typeof fallbackOrOpts === "string") {
-        return translations[key] ?? fallbackOrOpts;
+        return translations[key] ?? translations[`volunteering.${key}`] ?? fallbackOrOpts;
       }
-      return translations[key] ?? key;
+      return translations[key] ?? translations[`volunteering.${key}`] ?? key;
     },
     i18n: { language: "en", changeLanguage: vi.fn() },
   }),
