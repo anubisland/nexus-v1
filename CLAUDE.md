@@ -1,5 +1,12 @@
 # Project NEXUS - AI Assistant Guide
 
+> **🔴 FORK NOTICE (anubisland, 2026-12):** this repo is the anubisland fork, self-hosted on **elwazir.org**
+> (`app.elwazir.org` / `api.elwazir.org`). The upstream's Azure server, SSH key and Cloudflare setup are
+> **not ours — never connect to them**. Deployment steps are in [docs/HANDOFF_ELWAZIR.md](docs/HANDOFF_ELWAZIR.md);
+> `<ELWAZIR_SERVER>` / `<ELWAZIR_SSH_USER>` below are placeholders Ammar fills in locally. The deploy path on
+> our server may differ from `/opt/nexus-php`. Scripts in `scripts/` that target the upstream host must be
+> adapted before use.
+
 ## 🔴 PRIORITIZE PUBLIC REPOSITORIES & SHARED COMPONENTS
 When upgrading this platform, ALWAYS look through public repositories for the best available shared components before writing custom code. **Your 1st priority must ALWAYS be using HeroUI and Tailwind CSS shared components.** It is highly preferable to use established, working components rather than building custom variations from scratch.
 
@@ -41,7 +48,7 @@ This project uses **Claude Opus 4.6 Agent Teams** (swarm mode) for large, multi-
 
 This is a **multi-tenant Laravel + React/TypeScript application**. The backend uses Laravel with tenant scoping. The frontend is TypeScript React. Always check tenant context when debugging issues. Always use TypeScript for new frontend files. The primary language stack is TypeScript (React/RN), PHP (Laravel), with JSON configs and Markdown docs.
 
-**Infrastructure:** The web server is **Apache** (not nginx) running on Plesk/Azure. Do not assume nginx for any server configuration tasks.
+**Infrastructure:** The web server is **Apache** (not nginx) behind the host reverse proxy on the elwazir.org server. Do not assume nginx for any server configuration tasks.
 
 ---
 
@@ -105,15 +112,15 @@ When debugging, do NOT go in circles. If an approach fails twice, stop and reass
 |------|-------|
 | **Project** | Project NEXUS - Timebanking Platform |
 | **License** | AGPL-3.0-or-later (open source) |
-| **GitHub Repo** | <https://github.com/jasperfordesq-ai/nexus-v1> |
+| **GitHub Repo** | <https://github.com/anubisland/nexus-v1> (fork of jasperfordesq-ai/nexus-v1) |
 | **Frontend Stack** | React 18 + TypeScript + HeroUI + Tailwind CSS 4 |
 | **PHP Version** | 8.2+ (API backend only) |
 | **Database** | MariaDB 10.11 (MySQL compatible) |
 | **Cache** | Redis 7+ |
-| **Production Server** | Azure VM `20.224.171.253` |
-| **React Frontend URL** | <https://app.project-nexus.ie> |
-| **PHP API URL** | <https://api.project-nexus.ie> |
-| **Sales Site URL** | <https://project-nexus.ie> |
+| **Production Server** | elwazir.org server (address in Ammar's handoff, not in this public repo) |
+| **React Frontend URL** | <https://app.elwazir.org> |
+| **PHP API URL** | <https://api.elwazir.org> |
+| **Sales Site URL** | not deployed yet |
 | **Test Tenant** | `hour-timebank` (tenant 2) |
 
 ### Local Development (Docker)
@@ -136,8 +143,8 @@ See [docs/LOCAL_DEV_SETUP.md](docs/LOCAL_DEV_SETUP.md) for full setup guide.
 
 ### WebAuthn / Passkeys — Windows Dev Environment
 
-**RP ID:** `project-nexus.ie` (covers both `app.project-nexus.ie` and `api.project-nexus.ie`)
-- Production/Azure: set `WEBAUTHN_RP_ID=project-nexus.ie` in `.env`
+**RP ID:** `elwazir.org` (covers both `app.elwazir.org` and `api.elwazir.org`)
+- Production: set `WEBAUTHN_RP_ID=elwazir.org` in `.env`
 - Local dev: set `WEBAUTHN_RP_ID=localhost`
 - Production Docker env (`compose.prod.yml`) derives it correctly from HTTP_ORIGIN fallback
 
@@ -402,8 +409,8 @@ Full deployment guide: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
 | Item | Value |
 |------|-------|
-| **Host** | `20.224.171.253` (Azure VM) |
-| **SSH** | `ssh -i "C:\ssh-keys\project-nexus.pem" azureuser@20.224.171.253` |
+| **Host** | `<ELWAZIR_SERVER>` (self-hosted, see docs/HANDOFF_ELWAZIR.md) |
+| **SSH** | `ssh <ELWAZIR_SSH_USER>@<ELWAZIR_SERVER>` |
 | **Deploy Path** | `/opt/nexus-php/` |
 | **Deploy Script** | `scripts/safe-deploy.sh` (bash — run on server via SSH) |
 | **Method** | Git pull + Docker rebuild (`compose.prod.yml`) |
@@ -413,11 +420,11 @@ Full deployment guide: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 git push origin main
 
 # Step 2: Deploy (--detach runs in background, survives SSH disconnect)
-ssh -i "C:\ssh-keys\project-nexus.pem" -o RequestTTY=force azureuser@20.224.171.253 \
+ssh -o RequestTTY=force <ELWAZIR_SSH_USER>@<ELWAZIR_SERVER> \
   "cd /opt/nexus-php && sudo bash scripts/safe-deploy.sh full --detach"
 
 # Step 3: Check progress (run as many times as needed)
-ssh -i "C:\ssh-keys\project-nexus.pem" -o RequestTTY=force azureuser@20.224.171.253 \
+ssh -o RequestTTY=force <ELWAZIR_SSH_USER>@<ELWAZIR_SERVER> \
   "cd /opt/nexus-php && sudo bash scripts/safe-deploy.sh logs"
 
 # Other modes
@@ -499,11 +506,11 @@ If a deploy fails, **maintenance mode stays ON**. Recovery:
 When the user says **"deploy"** (or any variation), **ALWAYS use `auto --detach`**:
 ```bash
 # Launch deploy — auto detects quick vs full from git diff, runs in background
-ssh -i "C:\ssh-keys\project-nexus.pem" -o RequestTTY=force azureuser@20.224.171.253 \
+ssh -o RequestTTY=force <ELWAZIR_SSH_USER>@<ELWAZIR_SERVER> \
   "cd /opt/nexus-php && sudo bash scripts/safe-deploy.sh auto --detach"
 
 # Poll for completion (run every 30-60 seconds until done)
-ssh -i "C:\ssh-keys\project-nexus.pem" -o RequestTTY=force azureuser@20.224.171.253 \
+ssh -o RequestTTY=force <ELWAZIR_SSH_USER>@<ELWAZIR_SERVER> \
   "cd /opt/nexus-php && sudo bash scripts/safe-deploy.sh logs"
 ```
 
@@ -515,13 +522,13 @@ ssh -i "C:\ssh-keys\project-nexus.pem" -o RequestTTY=force azureuser@20.224.171.
 
 When the user says **"maintenance mode on"**, run:
 ```bash
-ssh -i "C:\ssh-keys\project-nexus.pem" -o RequestTTY=force azureuser@20.224.171.253 \
+ssh -o RequestTTY=force <ELWAZIR_SSH_USER>@<ELWAZIR_SERVER> \
   "sudo bash /opt/nexus-php/scripts/maintenance.sh on"
 ```
 
 When the user says **"maintenance mode off"**, run:
 ```bash
-ssh -i "C:\ssh-keys\project-nexus.pem" -o RequestTTY=force azureuser@20.224.171.253 \
+ssh -o RequestTTY=force <ELWAZIR_SSH_USER>@<ELWAZIR_SERVER> \
   "sudo bash /opt/nexus-php/scripts/maintenance.sh off"
 ```
 
@@ -567,18 +574,18 @@ Located in `/migrations/` with timestamp naming. These are tracked in the `migra
 
 **Laravel migrations (preferred):**
 ```bash
-ssh -i "C:\ssh-keys\project-nexus.pem" -o RequestTTY=force azureuser@20.224.171.253 \
+ssh -o RequestTTY=force <ELWAZIR_SSH_USER>@<ELWAZIR_SERVER> \
     "sudo docker exec nexus-php-app php artisan migrate --force"
 ```
 
 **Legacy SQL migrations (if needed):**
 ```bash
 # Step 1 — SCP the file to the server (from local machine)
-scp -i "C:\ssh-keys\project-nexus.pem" migrations/your_file.sql \
-    azureuser@20.224.171.253:/opt/nexus-php/migrations/
+scp migrations/your_file.sql \
+    <ELWAZIR_SSH_USER>@<ELWAZIR_SERVER>:/opt/nexus-php/migrations/
 
 # Step 2 — Run it (from local machine, one-liner)
-ssh -i "C:\ssh-keys\project-nexus.pem" -o RequestTTY=force azureuser@20.224.171.253 \
+ssh -o RequestTTY=force <ELWAZIR_SSH_USER>@<ELWAZIR_SERVER> \
     "sudo docker exec -i nexus-php-db mysql -u nexus -pYOUR_DB_PASS nexus \
     < /opt/nexus-php/migrations/your_file.sql; echo EXIT:\$?"
 ```
@@ -696,12 +703,12 @@ docker exec nexus-php-app php artisan migrate  # Run migrations (local)
 bash scripts/refresh-schema-dump.sh            # Refresh schema dump after migrations
 php scripts/backup_database.php                # Backup
 
-# Maintenance Mode (run on Azure VM via SSH)
+# Maintenance Mode (run on the elwazir.org server via SSH)
 sudo bash scripts/maintenance.sh on         # Enable (all tenants, immediate)
 sudo bash scripts/maintenance.sh off        # Disable (platform goes live)
 sudo bash scripts/maintenance.sh status     # Check current status
 
-# Deploy (run on Azure VM via SSH) — ALWAYS use --detach to survive SSH disconnects
+# Deploy (run on the elwazir.org server via SSH) — ALWAYS use --detach to survive SSH disconnects
 sudo bash scripts/safe-deploy.sh full --detach    # Full deploy (background, SSH-safe)
 sudo bash scripts/safe-deploy.sh quick --detach   # Quick deploy (background, SSH-safe)
 sudo bash scripts/safe-deploy.sh rollback --detach # Rollback (background, SSH-safe)
@@ -713,7 +720,7 @@ bash scripts/purge-cloudflare-cache.sh             # Cache purge only
 # Meilisearch — re-sync search index (run from LOCAL machine via SSH)
 # scripts/ is NOT volume-mounted in the PHP container, so must docker cp before exec
 # Run after: bulk listing imports, data migrations, or any Meilisearch data loss
-ssh -i "C:\ssh-keys\project-nexus.pem" -o RequestTTY=force azureuser@20.224.171.253 \
+ssh -o RequestTTY=force <ELWAZIR_SSH_USER>@<ELWAZIR_SERVER> \
   "sudo docker exec nexus-php-app mkdir -p /var/www/html/scripts && \
    sudo docker cp /opt/nexus-php/scripts/sync_search_index.php \
      nexus-php-app:/var/www/html/scripts/sync_search_index.php && \
