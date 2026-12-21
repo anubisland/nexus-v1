@@ -101,11 +101,11 @@
     "fallback_federation_member": "عضو من شبكة المجتمعات",
     "fallback_partner_community": "مجتمع شريك",
     "fallback_federation_level": "المستوى {{level}}",
-    "or_separator": "or",
+    "or_separator": "أو",
     "fallback_job": "وظيفة",
     "fallback_manager": "المدير",
     "fallback_organization": "المنظمة",
-    "signoff": "Thanks,\n{{app}}"
+    "signoff": "شكرًا،\n{{app}}"
   },
   "footer": {
     "unsubscribe": "إلغاء الاشتراك في هذه الرسائل",
@@ -179,7 +179,7 @@
     "label_community": "المجتمع",
     "label_amount": "المبلغ",
     "label_description": "الوصف",
-    "label_to": "To",
+    "label_to": "إلى",
     "label_new_balance": "الرصيد الجديد",
     "label_from_community": "من مجتمع",
     "label_requested_level": "المستوى المطلوب",
@@ -509,45 +509,45 @@
   "dispute_resolved_hours_label": "الساعات النهائية المتفق عليها",
   "dispute_resolved_cta": "عرض التبادل",
   "billing_upgrade_request": {
-    "subject": "Plan Upgrade Request — :tenant",
-    "body": "Upgrade request from tenant: :tenant (ID: :tenant_id)\n\nRequested by: :email\n\nMessage: :message",
-    "unknown_email": "unknown",
-    "no_message": "(none)"
+    "subject": "طلب ترقية الخطة — :tenant",
+    "body": "طلب ترقية من المجتمع: :tenant (المعرّف: :tenant_id)\n\nمقدّم الطلب: :email\n\nالرسالة: :message",
+    "unknown_email": "غير معروف",
+    "no_message": "(لا يوجد)"
   },
   "verein_federation": {
-    "invitation_received_title": "You have a new club invitation",
-    "invitation_received_preview": "You've been invited to join {target}",
-    "invitation_received_subject": "Invitation to join {target}",
-    "invitation_received_body": "A member of {source} has invited you to also join {target}. The two clubs are part of the same municipal network.",
+    "invitation_received_title": "لديك دعوة جديدة للانضمام إلى نادٍ",
+    "invitation_received_preview": "تمت دعوتك للانضمام إلى {target}",
+    "invitation_received_subject": "دعوة للانضمام إلى {target}",
+    "invitation_received_body": "دعاك أحد أعضاء {source} للانضمام أيضًا إلى {target}. النادِيان جزء من نفس الشبكة المحلية.",
     "message_label": "رسالة شخصية",
-    "cta_respond": "Review invitation",
-    "invitation_accepted_title": "Your club invitation was accepted",
-    "invitation_accepted_preview": "Good news — they accepted!",
-    "invitation_accepted_subject": "Your invitation was accepted",
-    "invitation_accepted_body": "{name} has accepted your invitation to join {target}. You can now connect with them in the new club."
+    "cta_respond": "مراجعة الدعوة",
+    "invitation_accepted_title": "تم قبول دعوتك للنادي",
+    "invitation_accepted_preview": "أخبار سارة — تم قبول الدعوة!",
+    "invitation_accepted_subject": "تم قبول دعوتك",
+    "invitation_accepted_body": "قبل {name} دعوتك للانضمام إلى {target}. يمكنك الآن التواصل معه في النادي الجديد."
   },
   "verein_dues": {
-    "generated_subject": "Your {organization} membership dues for {year}",
-    "generated_title": "Membership dues for {year}",
-    "generated_body": "Your annual {organization} membership dues of {amount} for {year} are now ready to pay. You can pay securely online via card or bank transfer.",
-    "reminder_subject": "Reminder: {organization} membership dues for {year}",
-    "reminder_title": "Your {organization} membership is overdue",
-    "reminder_body": "Your {organization} membership dues of {amount} for {year} were due on {due_date} and are now overdue. Please pay as soon as possible to keep your membership active.",
-    "paid_subject": "Receipt: {organization} membership {year}",
-    "paid_title": "Thank you for your payment",
-    "paid_body": "We've received your {organization} membership dues of {amount} for {year}. Your membership is now active.",
-    "cta_pay": "Pay membership dues",
-    "cta_view": "View my dues",
-    "cta_receipt": "View Stripe receipt"
+    "generated_subject": "رسوم عضويتك في {organization} لعام {year}",
+    "generated_title": "رسوم العضوية لعام {year}",
+    "generated_body": "رسوم عضويتك السنوية في {organization} بقيمة {amount} لعام {year} جاهزة الآن للدفع. يمكنك الدفع بأمان عبر الإنترنت بالبطاقة أو بالتحويل البنكي.",
+    "reminder_subject": "تذكير: رسوم العضوية في {organization} لعام {year}",
+    "reminder_title": "عضويتك في {organization} متأخرة السداد",
+    "reminder_body": "كانت رسوم عضويتك في {organization} بقيمة {amount} لعام {year} مستحقة في {due_date} وهي الآن متأخرة. يرجى الدفع في أقرب وقت للحفاظ على عضويتك نشطة.",
+    "paid_subject": "إيصال: عضوية {organization} لعام {year}",
+    "paid_title": "شكرًا على دفعك",
+    "paid_body": "استلمنا رسوم عضويتك في {organization} بقيمة {amount} لعام {year}. عضويتك نشطة الآن.",
+    "cta_pay": "دفع رسوم العضوية",
+    "cta_view": "عرض رسومي",
+    "cta_receipt": "عرض إيصال Stripe"
   },
   "appreciation": {
-    "subject": "{{sender}} sent you a thank-you",
-    "preview": "{{sender}} appreciates what you did",
-    "title": "You received a thank-you",
-    "body": "{{sender}} just sent you a thank-you note. Your contribution was noticed and appreciated.",
+    "subject": "أرسل لك {{sender}} رسالة شكر",
+    "preview": "{{sender}} يقدّر ما قمت به",
+    "title": "لقد تلقيت رسالة شكر",
+    "body": "أرسل لك {{sender}} للتو رسالة شكر. لقد لوحظت مساهمتك وهي محل تقدير.",
     "message_label": "رسالته",
-    "public_note": "This appreciation is public — others can see it on your profile.",
-    "private_note": "This appreciation is private — only you can see it.",
-    "cta_view": "View on your profile"
+    "public_note": "هذا التقدير عام — يمكن للآخرين رؤيته في ملفك الشخصي.",
+    "private_note": "هذا التقدير خاص — يمكنك أنت فقط رؤيته.",
+    "cta_view": "عرض في ملفك الشخصي"
   }
 }

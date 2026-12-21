@@ -191,7 +191,7 @@
     "disabled_successfully": "تم تعطيل شبكة المجتمعات بنجاح.",
     "signature_verified": "تم التحقق من التوقيع بنجاح",
     "settings_updated": "تم تحديث الإعدادات بنجاح.",
-    "webhook_service_unavailable": "Service temporarily unavailable"
+    "webhook_service_unavailable": "الخدمة غير متاحة مؤقتًا"
   },
   "federation_v2": {
     "receiver_id_required": "الحقل receiver_id مطلوب.",

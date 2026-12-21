@@ -1,22 +1,22 @@
 {
   "welcome": {
-    "subject": "Your community {name} is ready",
-    "title": "Welcome to Project NEXUS",
-    "preview": "Your community {name} is ready to launch",
-    "body": "Great news — your community {name} has been provisioned and is ready for you to set up. Use the credentials below to log in for the first time.",
-    "tenant_url_label": "Community URL",
-    "login_url_label": "Admin login",
-    "admin_email_label": "Admin email",
-    "temp_password_label": "Temporary password",
-    "next_steps": "First steps: change your temporary password, invite your coordinators, customise your community branding, and review the default settings under Admin → Settings.",
-    "cta": "Open your admin panel"
+    "subject": "مجتمعك {name} جاهز",
+    "title": "مرحبًا بك في Project NEXUS",
+    "preview": "مجتمعك {name} جاهز للانطلاق",
+    "body": "أخبار رائعة — تم تجهيز مجتمعك {name} وهو جاهز لتقوم بإعداده. استخدم بيانات الدخول أدناه لتسجيل الدخول لأول مرة.",
+    "tenant_url_label": "رابط المجتمع",
+    "login_url_label": "دخول المسؤول",
+    "admin_email_label": "بريد المسؤول",
+    "temp_password_label": "كلمة المرور المؤقتة",
+    "next_steps": "الخطوات الأولى: غيّر كلمة المرور المؤقتة، وادعُ المنسّقين، وخصّص هوية مجتمعك، وراجع الإعدادات الافتراضية من الإدارة ← الإعدادات.",
+    "cta": "افتح لوحة الإدارة"
   },
   "rejection": {
-    "subject": "Update on your Project NEXUS application",
-    "title": "Application update",
-    "preview": "An update on your community application",
-    "body": "Thank you for your interest in setting up {org} on Project NEXUS. After review, we are unable to proceed with provisioning at this time.",
+    "subject": "تحديث بشأن طلبك في Project NEXUS",
+    "title": "تحديث الطلب",
+    "preview": "تحديث بشأن طلب إنشاء مجتمعك",
+    "body": "شكرًا لاهتمامك بإنشاء {org} على Project NEXUS. بعد المراجعة، لا يمكننا المتابعة في التجهيز في الوقت الحالي.",
     "reason_label": "السبب",
-    "followup": "If you would like to discuss this further or re-apply with a different scope, please reply to this email and our team will be in touch."
+    "followup": "إذا أردت مناقشة الأمر أكثر أو إعادة التقديم بنطاق مختلف، يرجى الرد على هذا البريد وسيتواصل معك فريقنا."
   }
 }

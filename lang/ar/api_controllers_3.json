@@ -62,7 +62,7 @@
     "monitoring_lifted": "تم رفع القيود عن مراسلاتك.",
     "account_suspended": "تم تعليق حسابك. تواصل مع الدعم إذا كنت تعتقد أن هذا خطأ.",
     "account_banned": "تم حظر حسابك. تواصل مع الدعم إذا كنت تعتقد أن هذا خطأ.",
-    "account_reactivated": "Your account has been reactivated. Welcome back to {{community}}!",
+    "account_reactivated": "تمت إعادة تفعيل حسابك. مرحبًا بعودتك إلى {{community}}!",
     "super_admin_granted": "تم منحك صلاحيات المسؤول الأعلى للمجتمع.",
     "super_admin_revoked": "تمت إزالة صلاحيات المسؤول الأعلى للمجتمع منك."
   },

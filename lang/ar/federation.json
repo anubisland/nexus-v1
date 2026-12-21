@@ -1,5 +1,5 @@
 {
-  "relay_no_remote_node": "Cannot determine remote node for account: :account",
-  "relay_no_route_to_node": "No route to node: :node",
+  "relay_no_remote_node": "تعذر تحديد العقدة البعيدة للحساب: :account",
+  "relay_no_route_to_node": "لا يوجد مسار إلى العقدة: :node",
   "relay_url_blocked": "تم حظر عنوان URL الهدف بواسطة مرشّح الأمان"
 }
