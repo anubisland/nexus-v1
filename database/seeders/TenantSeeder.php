@@ -24,7 +24,7 @@ class TenantSeeder extends Seeder
         DB::table('tenants')->updateOrInsert(
             ['id' => $tenantId],
             [
-                'name'       => 'Hour Timebank',
+                'name'       => 'بنك الوقت المجتمعي',
                 'slug'       => 'hour-timebank',
                 'domain'     => null, // no custom domain: tenants.domain is trusted for CORS/redirects
                 'is_active'  => 1,
@@ -33,24 +33,32 @@ class TenantSeeder extends Seeder
             ],
         );
 
-        // Seed default categories
+        // Seed default categories (Arabic names, stable ASCII slugs).
+        // Older seeds stored English names; rename those rows in place so
+        // listings keep their category_id.
         $categories = [
-            'Home & Garden',
-            'Technology',
-            'Education & Tutoring',
-            'Health & Wellness',
-            'Transport',
-            'Creative & Arts',
-            'Professional Services',
-            'Community',
+            'home-garden'           => ['Home & Garden', 'المنزل والحديقة'],
+            'technology'            => ['Technology', 'التقنية والأجهزة'],
+            'education-tutoring'    => ['Education & Tutoring', 'التعليم والدروس'],
+            'health-wellness'       => ['Health & Wellness', 'الصحة والرعاية'],
+            'transport'             => ['Transport', 'النقل والتوصيل'],
+            'creative-arts'         => ['Creative & Arts', 'الحرف والفنون'],
+            'professional-services' => ['Professional Services', 'خدمات مهنية'],
+            'community'             => ['Community', 'العمل المجتمعي'],
         ];
 
-        foreach ($categories as $sort => $name) {
+        $sort = 0;
+        foreach ($categories as $slug => [$legacyName, $name]) {
+            DB::table('categories')
+                ->where('tenant_id', $tenantId)
+                ->where('name', $legacyName)
+                ->update(['name' => $name]);
+
             DB::table('categories')->updateOrInsert(
                 ['tenant_id' => $tenantId, 'name' => $name],
                 [
-                    'slug'       => str($name)->slug()->toString(),
-                    'sort_order' => $sort,
+                    'slug'       => $slug,
+                    'sort_order' => $sort++,
                     'is_active'  => 1,
                     'created_at' => now(),
                     'updated_at' => now(),
@@ -60,9 +68,9 @@ class TenantSeeder extends Seeder
 
         // Seed tenant settings
         $settings = [
-            'site_name'          => 'Hour Timebank',
-            'currency_name'      => 'Hours',
-            'currency_symbol'    => 'hr',
+            'site_name'          => 'بنك الوقت المجتمعي',
+            'currency_name'      => 'ساعات',
+            'currency_symbol'    => 'س',
             'default_balance'    => '5.00',
             'registration_mode'  => 'open',
             'theme'              => 'default',
@@ -91,9 +99,9 @@ class TenantSeeder extends Seeder
                 ->admin()
                 ->forTenant($tenantId)
                 ->create([
-                    'first_name'    => 'Admin',
-                    'last_name'     => 'User',
-                    'name'          => 'Admin User',
+                    'first_name'    => 'مدير',
+                    'last_name'     => 'المجتمع',
+                    'name'          => 'مدير المجتمع',
                     'email'         => 'admin@hour-timebank.test',
                 ]);
         }

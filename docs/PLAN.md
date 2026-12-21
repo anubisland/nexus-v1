@@ -31,9 +31,9 @@ Status: ✅ done · 🔄 in progress · ⏳ next · 🟡 default chosen (owner c
 | 2.1 | Only Arabic and English; Arabic is the default; other 9 languages removed | ✅ |
 | 2.2 | Translate all user-facing Arabic UI (~7,800 strings still English; the admin panel stays English by design) | ✅ |
 | 2.3 | 🟡 Default module set for a local charity: **on** = feed, listings, wallet, messages, members, events, groups, volunteering, organisations, blog, help; **off** = federation, marketplace/payments, jobs, ideation, gamification, AI chat, paid message translation | ✅ |
-| 2.4 | Arabic demo community with realistic Arabic sample data (replaces lorem ipsum) | 🔄 |
-| 2.5 | RTL / visual check of the main screens in Arabic (home, sign-up, listings, wallet, messages, events) and fix layout bugs | ⏳ |
-| 2.6 | Translate Arabic emails and notifications (PHP `lang/ar`) | ⏳ |
+| 2.4 | Arabic demo community with realistic Arabic sample data (replaces lorem ipsum) | ✅ |
+| 2.5 | RTL / visual check of the main screens in Arabic (home, sign-up, listings, wallet, messages, events) and fix layout bugs | 🔄 |
+| 2.6 | Translate Arabic emails and notifications (PHP `lang/ar`) | 🔄 |
 
 ## Phase 3 — Quality before launch
 | # | Task | Status |
