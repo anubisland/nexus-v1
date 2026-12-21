@@ -498,7 +498,10 @@ class UsersController extends BaseApiController
         $data = $this->getAllInput();
         $language = $data['language'] ?? null;
 
-        $validLanguages = TenantContext::getSetting('supported_languages', ['en', 'ga']);
+        $validLanguages = array_values(array_intersect(
+            ['ar', 'en'],
+            (array) TenantContext::getSetting('supported_languages', ['ar', 'en'])
+        ));
         if (!$language || !in_array($language, $validLanguages, true)) {
             return $this->respondWithError(
                 'VALIDATION_ERROR',

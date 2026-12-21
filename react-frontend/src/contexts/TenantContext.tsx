@@ -65,9 +65,9 @@ interface TenantContextValue extends TenantState {
   tenantSlug: string | null;
   /** Build a path with the tenant slug prefix (if present). */
   tenantPath: (path: string) => string;
-  /** Language codes supported by this tenant (e.g. ['en', 'ga'] or ['de', 'fr', 'it', 'en']) */
+  /** Language codes supported by this tenant (e.g. ['ar', 'en']) */
   supportedLanguages: string[];
-  /** Default language for this tenant (e.g. 'de' for Swiss tenants) */
+  /** Default language for this tenant (e.g. 'ar') */
   defaultLanguage: string;
 }
 
@@ -546,12 +546,12 @@ export function TenantProvider({ children, tenantSlug }: TenantProviderProps) {
   }, [effectiveTenantSlug, usePathBasedSlug]);
 
   const supportedLanguages = useMemo<string[]>(
-    () => state.tenant?.supported_languages ?? ['en', 'ga', 'de', 'fr', 'it', 'pt', 'es', 'nl', 'pl', 'ja', 'ar'],
+    () => state.tenant?.supported_languages ?? ['ar', 'en'],
     [state.tenant]
   );
 
   const defaultLanguage = useMemo<string>(
-    () => state.tenant?.default_language ?? 'en',
+    () => state.tenant?.default_language ?? 'ar',
     [state.tenant]
   );
 
@@ -564,7 +564,7 @@ export function TenantProvider({ children, tenantSlug }: TenantProviderProps) {
   useEffect(() => {
     if (!state.tenant) return;
 
-    const tenantDefault = state.tenant.default_language ?? 'en';
+    const tenantDefault = state.tenant.default_language ?? 'ar';
     const userExplicitlyChose = localStorage.getItem('nexus_language_user_chosen');
 
     if (!userExplicitlyChose && i18n.language !== tenantDefault) {

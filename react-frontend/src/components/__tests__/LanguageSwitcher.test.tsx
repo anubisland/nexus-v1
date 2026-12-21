@@ -25,7 +25,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 vi.mock('@/contexts/TenantContext', () => ({
-  useTenantLanguages: vi.fn(() => ['en', 'ga', 'de', 'fr']),
+  useTenantLanguages: vi.fn(() => ['ar', 'en']),
 }));
 
 vi.mock('@/contexts', () => ({

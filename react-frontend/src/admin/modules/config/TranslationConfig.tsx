@@ -48,17 +48,8 @@ const ENGINE_OPTIONS = [
 ];
 
 const LANGUAGES = [
-  { code: 'en', label: 'English' },
-  { code: 'fr', label: 'Fran\u00e7ais' },
-  { code: 'de', label: 'Deutsch' },
-  { code: 'es', label: 'Espa\u00f1ol' },
-  { code: 'it', label: 'Italiano' },
-  { code: 'pt', label: 'Portugu\u00eas' },
-  { code: 'ga', label: 'Gaeilge' },
-  { code: 'nl', label: 'Nederlands' },
-  { code: 'pl', label: 'Polski' },
-  { code: 'ja', label: '\u65E5\u672C\u8A9E' },
   { code: 'ar', label: '\u0627\u0644\u0639\u0631\u0628\u064A\u0629' },
+  { code: 'en', label: 'English' },
 ];
 
 const CONFIG_KEYS: Record<string, { labelKey: string; descKey: string }> = {

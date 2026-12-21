@@ -11,7 +11,7 @@ namespace App\I18n;
  *
  * Usage:
  *   Translator::init('/path/to/lang');
- *   Translator::setLocale('ga');
+ *   Translator::setLocale('ar');
  *   echo Translator::get('admin_dashboard.title');
  *   // Or via global helper: __('admin_dashboard.title')
  *
@@ -34,7 +34,7 @@ class Translator
     }
 
     /**
-     * Set the active locale (e.g. 'en', 'ga').
+     * Set the active locale (e.g. 'ar', 'en').
      */
     public static function setLocale(string $locale): void
     {

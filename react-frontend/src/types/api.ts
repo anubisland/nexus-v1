@@ -1209,9 +1209,9 @@ export interface TenantConfig {
   job_config?: JobConfig;
   /** Group tab visibility — which tabs are enabled for group detail view */
   group_tabs?: GroupTabConfig;
-  /** Language codes supported by this tenant (e.g. ['en', 'ga'] or ['de', 'fr', 'it', 'en']) */
+  /** Language codes supported by this tenant (e.g. ['ar', 'en']) */
   supported_languages?: string[];
-  /** Default language for this tenant (e.g. 'de' for Swiss tenants) */
+  /** Default language for this tenant (e.g. 'ar') */
   default_language?: string;
   /** Per-tenant landing page configuration (sections, content, ordering) */
   landing_page_config?: import('./landing-page').LandingPageConfig;

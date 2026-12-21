@@ -11,7 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LOCALES_DIR = path.resolve(__dirname, '../react-frontend/public/locales');
 const BASELINE_PATH = path.resolve(__dirname, '../.github/i18n-gap-baseline.json');
 
-const SUPPORTED_LANGUAGES = ['de', 'fr', 'it', 'pt', 'es', 'nl', 'pl', 'ja', 'ar', 'ga'];
+const SUPPORTED_LANGUAGES = ['ar'];
 
 const SKIP_NAMESPACES = new Set([
   'admin.json',

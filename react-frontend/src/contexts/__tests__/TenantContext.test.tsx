@@ -133,7 +133,7 @@ const mockTenantConfig = {
     primaryColor: '#4f46e5',
     secondaryColor: '#7c3aed',
   },
-  supported_languages: ['en', 'ga'],
+  supported_languages: ['ar', 'en'],
   default_language: 'en',
 };
 
@@ -438,17 +438,17 @@ describe('TenantContext', () => {
       const { result } = renderHook(() => useTenant(), { wrapper: tenantWrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-      expect(result.current.supportedLanguages).toEqual(['en', 'ga']);
+      expect(result.current.supportedLanguages).toEqual(['ar', 'en']);
     });
 
-    it('falls back to all 11 languages when no supported_languages in tenant data', async () => {
+    it('falls back to ar and en when no supported_languages in tenant data', async () => {
       const tenantNoLangs = { ...mockTenantConfig, supported_languages: undefined };
       mockApiGet.mockResolvedValue({ success: true, data: tenantNoLangs });
 
       const { result } = renderHook(() => useTenant(), { wrapper: tenantWrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-      expect(result.current.supportedLanguages).toEqual(['en', 'ga', 'de', 'fr', 'it', 'pt', 'es', 'nl', 'pl', 'ja', 'ar']);
+      expect(result.current.supportedLanguages).toEqual(['ar', 'en']);
     });
 
     it('exposes defaultLanguage from tenant data', async () => {

@@ -22,17 +22,17 @@ class LocaleContextTest extends TestCase
     public function test_string_locale_switches_active_locale_inside_callback(): void
     {
         $observed = null;
-        LocaleContext::withLocale('ga', function () use (&$observed) {
+        LocaleContext::withLocale('ar', function () use (&$observed) {
             $observed = App::getLocale();
         });
 
-        $this->assertSame('ga', $observed);
+        $this->assertSame('ar', $observed);
     }
 
     public function test_locale_is_restored_after_callback_returns(): void
     {
         App::setLocale('en');
-        LocaleContext::withLocale('fr', fn () => null);
+        LocaleContext::withLocale('ar', fn () => null);
 
         $this->assertSame('en', App::getLocale());
     }
@@ -41,7 +41,7 @@ class LocaleContextTest extends TestCase
     {
         App::setLocale('en');
         try {
-            LocaleContext::withLocale('de', function () {
+            LocaleContext::withLocale('ar', function () {
                 throw new RuntimeException('boom');
             });
             $this->fail('Expected RuntimeException was not thrown');
@@ -54,7 +54,7 @@ class LocaleContextTest extends TestCase
 
     public function test_callback_return_value_is_propagated(): void
     {
-        $result = LocaleContext::withLocale('ga', fn () => 'payload');
+        $result = LocaleContext::withLocale('ar', fn () => 'payload');
         $this->assertSame('payload', $result);
     }
 
@@ -82,13 +82,13 @@ class LocaleContextTest extends TestCase
 
     public function test_object_with_preferred_language_switches_locale(): void
     {
-        $user = (object) ['preferred_language' => 'ga'];
+        $user = (object) ['preferred_language' => 'ar'];
         $observed = null;
         LocaleContext::withLocale($user, function () use (&$observed) {
             $observed = App::getLocale();
         });
 
-        $this->assertSame('ga', $observed);
+        $this->assertSame('ar', $observed);
     }
 
     public function test_object_without_preferred_language_does_not_switch_locale(): void
@@ -120,35 +120,35 @@ class LocaleContextTest extends TestCase
         App::setLocale('en');
 
         $checkpoints = [];
-        LocaleContext::withLocale('ga', function () use (&$checkpoints) {
-            $checkpoints[] = App::getLocale(); // expect 'ga'
-            LocaleContext::withLocale('de', function () use (&$checkpoints) {
-                $checkpoints[] = App::getLocale(); // expect 'de'
+        LocaleContext::withLocale('ar', function () use (&$checkpoints) {
+            $checkpoints[] = App::getLocale(); // expect 'ar'
+            LocaleContext::withLocale('en', function () use (&$checkpoints) {
+                $checkpoints[] = App::getLocale(); // expect 'en'
             });
-            $checkpoints[] = App::getLocale(); // expect 'ga' (restored from nested)
+            $checkpoints[] = App::getLocale(); // expect 'ar' (restored from nested)
         });
         $checkpoints[] = App::getLocale(); // expect 'en' (restored from outer)
 
-        $this->assertSame(['ga', 'de', 'ga', 'en'], $checkpoints);
+        $this->assertSame(['ar', 'en', 'ar', 'en'], $checkpoints);
     }
 
     public function test_switching_to_same_locale_is_a_noop(): void
     {
-        App::setLocale('ga');
+        App::setLocale('ar');
         $observed = null;
-        LocaleContext::withLocale('ga', function () use (&$observed) {
+        LocaleContext::withLocale('ar', function () use (&$observed) {
             $observed = App::getLocale();
         });
 
-        $this->assertSame('ga', $observed);
-        $this->assertSame('ga', App::getLocale());
+        $this->assertSame('ar', $observed);
+        $this->assertSame('ar', App::getLocale());
     }
 
     public function test_switching_to_same_locale_restores_correctly_on_throw(): void
     {
-        App::setLocale('ga');
+        App::setLocale('ar');
         try {
-            LocaleContext::withLocale('ga', function () {
+            LocaleContext::withLocale('ar', function () {
                 throw new RuntimeException('boom');
             });
             $this->fail('Expected RuntimeException was not thrown');
@@ -156,22 +156,34 @@ class LocaleContextTest extends TestCase
             // expected
         }
 
-        $this->assertSame('ga', App::getLocale());
+        $this->assertSame('ar', App::getLocale());
     }
 
     public function test_integration_with_laravel_translator_resolves_against_switched_locale(): void
     {
         // This test verifies the helper integrates with Laravel's __() helper — the whole
-        // point of the class. We pick a well-known key that exists in both en and ga
+        // point of the class. We pick a well-known key that exists in both en and ar
         // lang/*/emails.json files. If the fixtures have drifted this test will need an
         // update, but the shape (value differs between locales) is what matters.
         $enValue = LocaleContext::withLocale('en', fn () => __('emails.common.greeting', ['name' => 'Alice']));
-        $gaValue = LocaleContext::withLocale('ga', fn () => __('emails.common.greeting', ['name' => 'Alice']));
+        $arValue = LocaleContext::withLocale('ar', fn () => __('emails.common.greeting', ['name' => 'Alice']));
 
         $this->assertIsString($enValue);
-        $this->assertIsString($gaValue);
+        $this->assertIsString($arValue);
         // Sanity: both should contain the interpolated name
         $this->assertStringContainsString('Alice', $enValue);
-        $this->assertStringContainsString('Alice', $gaValue);
+        $this->assertStringContainsString('Alice', $arValue);
+    }
+
+    public function test_removed_locale_falls_back_to_arabic(): void
+    {
+        App::setLocale('en');
+        $observed = null;
+        LocaleContext::withLocale((object) ['preferred_language' => 'fr'], function () use (&$observed) {
+            $observed = App::getLocale();
+        });
+
+        $this->assertSame('ar', $observed);
+        $this->assertSame('en', App::getLocale());
     }
 }

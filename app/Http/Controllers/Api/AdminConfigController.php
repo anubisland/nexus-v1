@@ -135,7 +135,7 @@ class AdminConfigController extends BaseApiController
 
     private const NATIVE_APP_SENSITIVE_KEYS = ['native_app_fcm_server_key', 'native_app_apns_key_id'];
 
-    private const VALID_LANGUAGES = ['en', 'ga', 'de', 'fr', 'it', 'pt', 'es', 'nl', 'pl', 'ja', 'ar'];
+    private const VALID_LANGUAGES = ['ar', 'en'];
 
     // =========================================================================
     // Config (already native)
@@ -1642,8 +1642,8 @@ class AdminConfigController extends BaseApiController
         }
 
         return $this->respondWithData([
-            'default_language' => $config['default_language'] ?? 'en',
-            'supported_languages' => $config['supported_languages'] ?? ['en'],
+            'default_language' => $config['default_language'] ?? 'ar',
+            'supported_languages' => $config['supported_languages'] ?? ['ar', 'en'],
         ]);
     }
 
@@ -1685,9 +1685,9 @@ class AdminConfigController extends BaseApiController
         }
 
         if (isset($input['default_language'])) {
-            $supported = $config['supported_languages'] ?? ['en'];
+            $supported = $config['supported_languages'] ?? ['ar', 'en'];
             if (!in_array($input['default_language'], $supported, true)) {
-                $config['default_language'] = 'en';
+                $config['default_language'] = $supported[0] ?? 'ar';
             } else {
                 $config['default_language'] = $input['default_language'];
             }
@@ -1697,8 +1697,8 @@ class AdminConfigController extends BaseApiController
         $this->redisCache->delete('tenant_bootstrap', $tenantId);
 
         return $this->respondWithData([
-            'default_language' => $config['default_language'] ?? 'en',
-            'supported_languages' => $config['supported_languages'] ?? ['en'],
+            'default_language' => $config['default_language'] ?? 'ar',
+            'supported_languages' => $config['supported_languages'] ?? ['ar', 'en'],
         ]);
     }
 

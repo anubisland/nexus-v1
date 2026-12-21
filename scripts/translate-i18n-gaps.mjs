@@ -82,7 +82,7 @@ const LANG_MAP = {
   ar: 'AR',
 };
 
-const SUPPORTED_LANGUAGES = ['de', 'fr', 'it', 'pt', 'es', 'nl', 'pl', 'ja', 'ar', 'ga'];
+const SUPPORTED_LANGUAGES = ['ar'];
 
 // Admin-only namespaces — intentionally English-only, skip translation
 const SKIP_NAMESPACES = new Set([

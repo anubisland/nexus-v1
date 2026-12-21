@@ -31,17 +31,8 @@ import type { TenantConfig, CacheStats, BackgroundJob } from '../../api/types';
 import { useTranslation } from 'react-i18next';
 
 const PLATFORM_LANGUAGES = [
-  { code: 'en', label: 'English', short: 'EN' },
-  { code: 'ga', label: 'Gaeilge', short: 'GA' },
-  { code: 'de', label: 'Deutsch', short: 'DE' },
-  { code: 'fr', label: 'Français', short: 'FR' },
-  { code: 'it', label: 'Italiano', short: 'IT' },
-  { code: 'pt', label: 'Português', short: 'PT' },
-  { code: 'es', label: 'Español', short: 'ES' },
-  { code: 'nl', label: 'Nederlands', short: 'NL' },
-  { code: 'pl', label: 'Polski', short: 'PL' },
-  { code: 'ja', label: '日本語', short: 'JA' },
   { code: 'ar', label: 'العربية', short: 'AR' },
+  { code: 'en', label: 'English', short: 'EN' },
 ];
 
 export function TenantFeatures() {

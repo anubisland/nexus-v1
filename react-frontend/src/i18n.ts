@@ -11,19 +11,7 @@ import HttpBackend from 'i18next-http-backend';
 import LocalStorageBackend from 'i18next-localstorage-backend';
 import { captureMessage } from '@sentry/react';
 
-export const SUPPORTED_LOCALE_CODES = [
-  'ar',
-  'de',
-  'en',
-  'es',
-  'fr',
-  'ga',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-] as const;
+export const SUPPORTED_LOCALE_CODES = ['ar', 'en'] as const;
 
 const DEV_MISSING_KEY_PREFIX = '[missing]';
 const loggedMissingKeys = new Set<string>();
@@ -118,7 +106,7 @@ i18n
         {
           // Dev: expirationTime=0 forces a fresh fetch every session so newly-added
           // keys are picked up without having to clear localStorage manually.
-          // Prod: 1-hour cache avoids re-fetching 52 namespaces × 11 languages per view.
+          // Prod: 1-hour cache avoids re-fetching 52 namespaces × 2 languages per view.
           expirationTime: import.meta.env.DEV ? 0 : 60 * 60 * 1000,
           // Namespacing the localStorage cache by build commit means every
           // deploy gets a fresh cache. Without this, users who load the app
@@ -136,8 +124,8 @@ i18n
     },
 
     detection: {
-      // Check localStorage first, then browser language, then <html lang>
-      order: ['localStorage', 'navigator', 'htmlTag'],
+      // Check localStorage first, then <html lang> (Arabic by default; tenant default applied in TenantContext)
+      order: ['localStorage', 'htmlTag'],
       caches: ['localStorage'],
       lookupLocalStorage: 'nexus_language',
     },
@@ -155,6 +143,6 @@ const applyLangAttributes = (lng: string) => {
 i18n.on('languageChanged', applyLangAttributes);
 
 // Apply on initial load so first paint is correct (before any languageChanged fires)
-i18n.on('initialized', () => applyLangAttributes(i18n.language || 'en'));
+i18n.on('initialized', () => applyLangAttributes(i18n.language || 'ar'));
 
 export default i18n;

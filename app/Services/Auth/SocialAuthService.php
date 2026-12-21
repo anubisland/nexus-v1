@@ -451,7 +451,7 @@ class SocialAuthService
 
     private function detectLanguage(): string
     {
-        $supported = ['en', 'ga', 'de', 'fr', 'it', 'pt', 'es', 'nl', 'pl', 'ja', 'ar'];
+        $supported = ['ar', 'en'];
         $header = request()->header('Accept-Language', '');
         if ($header) {
             foreach (explode(',', (string) $header) as $part) {

@@ -29,13 +29,15 @@ use Illuminate\Support\Facades\App;
  * The locale is restored in a `finally` block even if the callable throws, so the
  * caller's locale is never leaked.
  *
- * Accepts a string locale code ('en', 'ga', etc.), a User-like object exposing
+ * Accepts a string locale code ('ar', 'en'), a User-like object exposing
  * `->preferred_language`, or null (treated as the app default 'en').
  *
  * Nested invocations are safe — each level saves and restores its own snapshot.
  */
 final class LocaleContext
 {
+    private const SUPPORTED_LOCALES = ['ar', 'en'];
+
     /**
      * Run a callable with the active Laravel locale temporarily switched.
      *
@@ -81,16 +83,17 @@ final class LocaleContext
         if ($input === null) {
             return null;
         }
-        if (is_string($input)) {
-            $trimmed = trim($input);
-            return $trimmed === '' ? null : $trimmed;
-        }
         // Object path — look for preferred_language property
-        $lang = $input->preferred_language ?? null;
-        if (is_string($lang)) {
-            $trimmed = trim($lang);
-            return $trimmed === '' ? null : $trimmed;
+        $lang = is_string($input) ? $input : ($input->preferred_language ?? null);
+        if (!is_string($lang)) {
+            return null;
         }
-        return null;
+        $trimmed = trim($lang);
+        if ($trimmed === '') {
+            return null;
+        }
+        // Users may still hold a locale the platform no longer ships
+        // (only ar/en remain) — fall back to the Arabic default.
+        return in_array($trimmed, self::SUPPORTED_LOCALES, true) ? $trimmed : 'ar';
     }
 }

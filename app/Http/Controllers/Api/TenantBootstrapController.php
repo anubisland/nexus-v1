@@ -335,8 +335,15 @@ class TenantBootstrapController extends BaseApiController
         }
         $data['group_tabs'] = $groupTabs;
 
-        $data['supported_languages'] = $config['supported_languages'] ?? ['en', 'ga', 'de', 'fr', 'it', 'pt', 'es', 'nl', 'pl', 'ja', 'ar'];
-        $data['default_language'] = $config['default_language'] ?? 'en';
+        // Platform ships only Arabic (default) and English; drop any legacy codes
+        // still stored in tenant config so removed locales fall back cleanly.
+        $platformLanguages = ['ar', 'en'];
+        $supported = array_values(array_intersect($platformLanguages, (array) ($config['supported_languages'] ?? [])));
+        $data['supported_languages'] = $supported !== [] ? $supported : $platformLanguages;
+        $default = $config['default_language'] ?? 'ar';
+        $data['default_language'] = in_array($default, $data['supported_languages'], true)
+            ? $default
+            : $data['supported_languages'][0];
 
         $menuPages = $this->buildMenuPages((int) $tenant['id']);
         if (!empty($menuPages)) {

@@ -41,7 +41,7 @@ class TenantProvisioningMailer
             return;
         }
 
-        $locale = $request['default_language'] ?? 'en';
+        $locale = $request['default_language'] ?? 'ar';
         LocaleContext::withLocale($locale, function () use ($request, $tenant, $applicantEmail, $tempPassword) {
             try {
                 $name      = $request['applicant_name'] ?? '';
@@ -90,7 +90,7 @@ class TenantProvisioningMailer
             return;
         }
 
-        $locale = $request['default_language'] ?? 'en';
+        $locale = $request['default_language'] ?? 'ar';
         LocaleContext::withLocale($locale, function () use ($request, $reason, $applicantEmail) {
             try {
                 $name = $request['applicant_name'] ?? '';

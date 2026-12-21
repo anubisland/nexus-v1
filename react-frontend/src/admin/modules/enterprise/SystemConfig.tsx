@@ -76,7 +76,7 @@ interface ConfigGroup {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Supported platform language codes — names resolved via i18n inside the component
-const SUPPORTED_LOCALE_CODES = ['en', 'ga', 'de', 'fr', 'it', 'pt', 'es', 'nl', 'pl', 'ja', 'ar'] as const;
+const SUPPORTED_LOCALE_CODES = ['ar', 'en'] as const;
 
 /** Build the config schema with translated labels/descriptions. Called inside the component so t() is available. */
 function buildConfigSchema(t: (key: string) => string): ConfigGroup[] {

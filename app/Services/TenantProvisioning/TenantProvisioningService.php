@@ -149,19 +149,24 @@ class TenantProvisioningService
             $bucket = null;
         }
 
-        $languages = $data['languages'] ?? ['en'];
+        $languages = $data['languages'] ?? ['ar', 'en'];
         if (is_string($languages)) {
             $decoded = json_decode($languages, true);
-            $languages = is_array($decoded) ? $decoded : ['en'];
+            $languages = is_array($decoded) ? $decoded : ['ar', 'en'];
         }
         $languages = array_values(array_filter(array_map(static fn ($l) => is_string($l) ? substr(trim($l), 0, 5) : null, (array) $languages)));
+        // Only Arabic and English are supported platform-wide.
+        $languages = array_values(array_intersect(['ar', 'en'], $languages));
         if ($languages === []) {
-            $languages = ['en'];
+            $languages = ['ar', 'en'];
         }
 
         $defaultLanguage = isset($data['default_language']) && is_string($data['default_language'])
             ? substr(trim($data['default_language']), 0, 5)
-            : ($languages[0] ?? 'en');
+            : ($languages[0] ?? 'ar');
+        if (! in_array($defaultLanguage, $languages, true)) {
+            $defaultLanguage = $languages[0];
+        }
 
         $subdomain = isset($data['requested_subdomain']) && $data['requested_subdomain'] !== ''
             ? strtolower(trim((string) $data['requested_subdomain']))
@@ -377,8 +382,8 @@ class TenantProvisioningService
                 'volunteering' => true,
                 'resources'    => true,
             ],
-            'supported_languages' => json_decode((string) ($request['languages'] ?? '["en"]'), true) ?: ['en'],
-            'default_language'    => $request['default_language'] ?? 'en',
+            'supported_languages' => json_decode((string) ($request['languages'] ?? '["ar","en"]'), true) ?: ['ar', 'en'],
+            'default_language'    => $request['default_language'] ?? 'ar',
         ];
 
         $now = now();

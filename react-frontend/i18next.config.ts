@@ -5,7 +5,7 @@
 
 import { defineConfig } from 'i18next-cli';
 
-const locales = ['ar', 'de', 'en', 'es', 'fr', 'ga', 'it', 'ja', 'nl', 'pl', 'pt'];
+const locales = ['ar', 'en'];
 const secondaryLanguages = locales.filter((locale) => locale !== 'en');
 
 export default defineConfig({

@@ -20,7 +20,7 @@ import { GlassCard } from '@/components/ui';
 import { useToast } from '@/contexts';
 import { api } from '@/lib/api';
 
-const SUPPORTED_LOCALES = ['en', 'ga', 'de', 'fr', 'it', 'pt', 'es', 'nl', 'pl', 'ja', 'ar'] as const;
+const SUPPORTED_LOCALES = ['ar', 'en'] as const;
 type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
 interface PreferencesPayload {
