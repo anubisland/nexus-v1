@@ -17,11 +17,11 @@
         "description": "تبادل المهارات باستخدام الوقت كعملة"
       },
       "1": {
-        "title": "Community",
+        "title": "المجتمع",
         "description": "تواصل مع مقدمي الخدمات المحليين"
       },
       "2": {
-        "title": "Instant",
+        "title": "فوري",
         "description": "معاملات سريعة وسلسة"
       }
     },
@@ -29,7 +29,7 @@
       "active_members": "أعضاء نشطون",
       "hours_exchanged": "الساعات المتبادلة",
       "active_listings": "قوائم نشطة",
-      "communities": "Communities"
+      "communities": "المجتمعات"
     },
     "scroll_down": "قم بالتمرير لأسفل",
     "how_it_works": {
@@ -110,11 +110,11 @@
       "subtitle": "المبادئ التي توجه كل ما نقوم به في {{name}}.",
       "items": {
         "0": {
-          "title": "Equality",
+          "title": "المساواة",
           "description": "وقت كل شخص له قيمة متساوية. ساعة واحدة من البستنة تساوي نفس قيمة ساعة واحدة من التدريس."
         },
         "1": {
-          "title": "Community",
+          "title": "المجتمع",
           "description": "نؤمن ببناء روابط محلية قوية. كل تبادل يقوي نسيج حيّك."
         },
         "2": {
@@ -122,26 +122,26 @@
           "description": "المراجعات والتقييمات وإشراف الوسطاء تضمن بيئة آمنة لجميع الأعضاء للمشاركة."
         },
         "3": {
-          "title": "Sustainability",
+          "title": "الاستدامة",
           "description": "من خلال مشاركة المهارات محليًا، نقلل من الهدر، وندعم الاقتصاد الدائري، ونعزز المرونة المحلية."
         }
       }
     },
     "stats": {
-      "members": "Members",
+      "members": "الأعضاء",
       "hours_exchanged": "الساعات المتبادلة",
       "active_listings": "القوائم النشطة",
-      "communities": "Communities"
+      "communities": "المجتمعات"
     },
     "credits": {
       "title": "مدعوم من مشروع NEXUS",
       "subtitle": "منصة مجتمعية مفتوحة المصدر أنشأها جاسبر فورد. مرخصة بموجب AGPL v3.",
-      "creator": "Creator",
+      "creator": "المُنشئ",
       "founders_heading": "مؤسسو hOUR Timebank CLG",
-      "contributors": "Contributors",
+      "contributors": "المساهمون",
       "research_heading": "مؤسسة البحث",
       "research_description": "مستند إلى دراسة تأثير اجتماعي تم تكليفها من قبل {{name}}.",
-      "acknowledgements": "Acknowledgements",
+      "acknowledgements": "شكر وتقدير",
       "open_source": "مفتوح المصدر",
       "license_text": "مرخص بموجب رخصة جنو العامة التشاركية v3 (AGPL-3.0).",
       "v1_source": "شفرة المصدر V1 (PHP + React)",
@@ -165,20 +165,20 @@
     "back_to_help": "العودة إلى مركز المساعدة",
     "error_fallback": "فشل في إرسال الرسالة. يرجى المحاولة مرة أخرى.",
     "form": {
-      "name_label": "Name",
+      "name_label": "الاسم",
       "name_placeholder": "اسمك",
-      "email_label": "Email",
+      "email_label": "البريد الإلكتروني",
       "email_placeholder": "you@example.com",
-      "subject_label": "Subject",
+      "subject_label": "الموضوع",
       "subject_placeholder": "ما هو هذا الموضوع؟",
       "subjects": {
         "general": "استفسار عام",
         "account": "مساعدة الحساب",
         "technical": "مشكلة تقنية",
         "feedback": "ملاحظات / اقتراحات",
-        "other": "Other"
+        "other": "أخرى"
       },
-      "message_label": "Message",
+      "message_label": "الرسالة",
       "message_placeholder": "كيف يمكننا مساعدتك؟",
       "submit": "إرسال رسالة",
       "login_prompt_before": "هل لديك حساب بالفعل؟",
@@ -187,8 +187,8 @@
     }
   },
   "faq": {
-    "page_title": "Frequently Asked Questions",
-    "meta_description": "Find answers to common questions about timebanking, exchanges, and community features.",
+    "page_title": "الأسئلة الشائعة",
+    "meta_description": "اعثر على إجابات للأسئلة الشائعة حول تبادل الوقت والتبادلات وميزات المجتمع.",
     "title": "الأسئلة الشائعة",
     "subtitle_before_link": "لا تستطيع العثور على ما تبحث عنه؟ قم بزيارة",
     "help_center_link": "مركز المساعدة",
@@ -263,7 +263,7 @@
           "option1": "نقل الرصيد إلى أي عضو آخر",
           "option2": "التبرع لصندوق المجتمع (يساعد الأعضاء الذين يحتاجون إلى دعم إضافي)",
           "answer_link_before": "اذهب إلى ",
-          "wallet_link": "Wallet",
+          "wallet_link": "المحفظة",
           "answer_link_after": " لإرسال الرصيد."
         },
         "q4": {
@@ -320,11 +320,11 @@
           "answer_intro": "نظام الألعاب لدينا يكافئ المشاركة المجتمعية:",
           "item1_bold": "نقاط الخبرة (XP)",
           "item1_text": "تُكتسب من أنشطة متنوعة، مما يساعدك على الارتقاء",
-          "item2_bold": "Badges",
+          "item2_bold": "الشارات",
           "item2_text": "إنجازات للوصول إلى معالم (60+ لجمعها!)",
-          "item3_bold": "Levels",
+          "item3_bold": "المستويات",
           "item3_text": "التقدم من مبتدئ إلى أسطورة الوقت",
-          "item4_bold": "Streaks",
+          "item4_bold": "الأيام المتتالية",
           "item4_text": "مكافآت للمشاركة اليومية"
         },
         "q2": {
@@ -341,7 +341,7 @@
         "q3": {
           "question": "هل يمكنني الانسحاب من لوحات المتصدرين؟",
           "answer_before_link": "نعم! إذا كنت تفضل الخصوصية، يمكنك الانسحاب من الظهور على لوحات المتصدرين العامة في ",
-          "settings_link": "Settings",
+          "settings_link": "الإعدادات",
           "answer_after_link": ". ستظل تكسب نقاط الخبرة والشارات، لكنها لن تكون مرئية للآخرين في الترتيب."
         }
       },
@@ -350,7 +350,7 @@
         "q1": {
           "question": "كيف أغير كلمة المرور الخاصة بي؟",
           "answer_before_link": "اذهب إلى ",
-          "settings_link": "Settings",
+          "settings_link": "الإعدادات",
           "answer_after_link": " > الأمان لتغيير كلمة المرور الخاصة بك. ستحتاج إلى إدخال كلمة المرور الحالية أولاً. إذا كنت قد نسيت كلمة المرور الخاصة بك، استخدم رابط \"نسيت كلمة المرور\" في صفحة تسجيل الدخول."
         },
         "q2": {
@@ -360,7 +360,7 @@
           "item2": "ما إذا كنت تظهر في لوحات المتصدرين",
           "item3": "رؤية موقعك العام",
           "answer_link_before": "قم بتعديل هذه في ",
-          "settings_link": "Settings",
+          "settings_link": "الإعدادات",
           "answer_link_after": "."
         },
         "q3": {
@@ -502,7 +502,7 @@
       "title": "حالة التطوير"
     },
     "maintenance": {
-      "title": "Maintenance"
+      "title": "الصيانة"
     }
   }
 }

@@ -1,11 +1,11 @@
 {
-  "page_title": "Notifications",
-  "title": "Notifications",
+  "page_title": "الإشعارات",
+  "title": "الإشعارات",
   "subtitle": "ابقَ على اطلاع بنشاطك",
   "unread_badge": "{{count}} جديد",
   "mark_all_read": "علامة الكل كمقروء",
   "settings_aria": "إعدادات الإشعارات",
-  "filter_all": "All",
+  "filter_all": "الكل",
   "filter_unread": "غير مقروء ({{count}})",
   "empty_title": "لا توجد إشعارات",
   "empty_desc": "سترى إشعارات جديدة هنا",
@@ -18,31 +18,31 @@
   "error_load": "حدث خطأ أثناء تحميل إشعاراتك",
   "try_again": "حاول مرة أخرى",
   "flyout": {
-    "bell_aria": "Notifications",
+    "bell_aria": "الإشعارات",
     "bell_unread_aria": "الإشعارات، {{count}} غير مقروءة",
-    "unread_count": "unread",
+    "unread_count": "غير مقروءة",
     "empty": "لا توجد إشعارات بعد",
     "view_all": "عرض جميع الإشعارات",
-    "unread_dot_aria": "Unread"
+    "unread_dot_aria": "غير مقروء"
   },
   "type": {
-    "message": "Message",
-    "listing": "Listing",
-    "transaction": "Transaction",
-    "connection": "Connection",
-    "event": "Event",
-    "group": "Group",
-    "achievement": "Achievement",
-    "system": "System",
-    "default": "Notification"
+    "message": "رسالة",
+    "listing": "إعلان",
+    "transaction": "معاملة",
+    "connection": "اتصال",
+    "event": "فعالية",
+    "group": "مجموعة",
+    "achievement": "إنجاز",
+    "system": "النظام",
+    "default": "إشعار"
   },
   "toast": {
     "mark_read_failed": "فشل في وضع علامة على الإشعار كمقروء",
     "all_read": "تم وضع علامة على جميع الإشعارات كمقروءة",
     "mark_all_failed": "فشل في وضع علامة على الكل كمقروء",
     "delete_failed": "فشل في حذف الإشعار",
-    "deleted": "Notification deleted",
-    "undo_hint": "Click Undo to restore"
+    "deleted": "تم حذف الإشعار",
+    "undo_hint": "انقر على تراجع للاستعادة"
   },
   "realtime": {
     "new_message": "رسالة جديدة",
@@ -51,7 +51,7 @@
     "transaction_amount": "{{sign}}{{amount}} رصيد زمني",
     "toast_message": "رسالة جديدة",
     "toast_listing": "تحديث القائمة",
-    "toast_transaction": "Transaction",
+    "toast_transaction": "معاملة",
     "toast_connection": "طلب اتصال",
     "toast_event": "تحديث الحدث",
     "toast_group": "إشعار المجموعة",
@@ -67,11 +67,11 @@
     "toast_vol_hours_approved": "الساعات المعتمدة",
     "toast_vol_hours_declined": "الساعات المرفوضة",
     "toast_vol_opportunity_closed": "تم إغلاق الفرصة",
-    "toast_default": "Notification"
+    "toast_default": "إشعار"
   },
   "page_meta": {
-    "title": "Notifications"
+    "title": "الإشعارات"
   },
-  "load_more": "Load more",
-  "undo": "Undo"
+  "load_more": "تحميل المزيد",
+  "undo": "تراجع"
 }

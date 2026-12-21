@@ -1,24 +1,24 @@
 {
   "legal_update": {
-    "subject": "Important: Updated {{doc_type}} — {{community}}",
-    "title": "Policy Update",
-    "preview": "{{community}} has updated its {{doc_type}}",
-    "body": "{{community}} has published an updated {{doc_type}}. Please review and accept the updated terms to continue using the platform.",
-    "action_required": "Your continued use of the platform requires acceptance of the latest terms.",
-    "cta": "Review & Accept"
+    "subject": "مهم: تحديث {{doc_type}} — {{community}}",
+    "title": "تحديث السياسة",
+    "preview": "حدّث {{community}} {{doc_type}}",
+    "body": "نشر {{community}} نسخة محدّثة من {{doc_type}}. يرجى مراجعة الشروط المحدّثة وقبولها لمواصلة استخدام المنصة.",
+    "action_required": "يتطلب استمرار استخدامك للمنصة قبول أحدث الشروط.",
+    "cta": "المراجعة والقبول"
   },
   "kb_published": {
-    "subject": "Your article is live: {{title}} — {{community}}",
-    "title": "Article Published!",
-    "preview": "Your knowledge base article \"{{title}}\" is now live",
-    "body": "Your article has been published to the {{community}} knowledge base and is now visible to all members.",
-    "cta": "View Article"
+    "subject": "مقالك منشور الآن: {{title}} — {{community}}",
+    "title": "تم نشر المقال!",
+    "preview": "مقالك في قاعدة المعرفة \"{{title}}\" منشور الآن",
+    "body": "تم نشر مقالك في قاعدة معرفة {{community}} وأصبح ظاهرًا لجميع الأعضاء.",
+    "cta": "عرض المقال"
   },
   "kb_updated": {
-    "subject": "Article updated: {{title}} — {{community}}",
-    "title": "Article Updated",
-    "preview": "Your knowledge base article has been updated",
-    "body": "A new version of your article <strong>\"{{title}}\"</strong> has been published to the {{community}} knowledge base.",
-    "cta": "View Article"
+    "subject": "تم تحديث المقال: {{title}} — {{community}}",
+    "title": "تم تحديث المقال",
+    "preview": "تم تحديث مقالك في قاعدة المعرفة",
+    "body": "تم نشر نسخة جديدة من مقالك <strong>\"{{title}}\"</strong> في قاعدة معرفة {{community}}.",
+    "cta": "عرض المقال"
   }
 }

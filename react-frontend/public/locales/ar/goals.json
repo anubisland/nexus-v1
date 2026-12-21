@@ -10,23 +10,23 @@
     "aria_progress_percentage": "نسبة التقدم",
     "title": "تسجيل الدخول",
     "new_checkin": "تسجيل دخول جديد",
-    "history": "History",
+    "history": "السجل",
     "no_checkins": "لا توجد تسجيلات دخول حتى الآن. سجل أول واحدة لك!",
-    "progress_label": "Progress",
+    "progress_label": "التقدم",
     "mood_label": "كيف تشعر؟",
     "note_label": "ملاحظة (اختياري)",
     "note_placeholder": "كيف تسير الأمور؟ هل لديك أي انتصارات أو تحديات؟",
-    "cancel": "Cancel",
+    "cancel": "إلغاء",
     "submit": "سجل تسجيل الدخول",
     "check_in_button": "تسجيل الدخول"
   },
   "mood": {
-    "great": "Great",
-    "good": "Good",
-    "okay": "Okay",
-    "struggling": "Struggling",
-    "motivated": "Motivated",
-    "grateful": "Grateful"
+    "great": "رائع",
+    "good": "جيد",
+    "okay": "لا بأس",
+    "struggling": "أواجه صعوبة",
+    "motivated": "متحمس",
+    "grateful": "ممتن"
   },
   "reminder": {
     "active": "التذكير نشط",
@@ -38,26 +38,26 @@
     "reminder_set_success": "تم ضبط التذكير: {{frequency}}"
   },
   "frequency": {
-    "daily": "Daily",
-    "weekly": "Weekly",
+    "daily": "يوميًا",
+    "weekly": "أسبوعيًا",
     "biweekly": "كل أسبوعين",
-    "monthly": "Monthly"
+    "monthly": "شهريًا"
   },
   "template": {
     "title": "ابدأ من القالب",
     "loading_error": "فشل في تحميل القوالب. يرجى المحاولة مرة أخرى.",
     "try_again": "حاول مرة أخرى",
     "no_templates": "لا توجد قوالب متاحة بعد.",
-    "all_categories": "All",
+    "all_categories": "الكل",
     "no_in_category": "لا توجد قوالب في هذه الفئة.",
     "target_label": "الهدف: {{value}}",
     "duration_days": "{{days}}د",
     "use_template_aria": "استخدم القالب: {{title}}",
-    "cancel": "Cancel"
+    "cancel": "إلغاء"
   },
   "history": {
     "load_failed": "فشل في تحميل السجل.",
-    "retry": "Retry",
+    "retry": "إعادة المحاولة",
     "no_activity": "لا توجد أنشطة مسجلة بعد.",
     "progress_aria": "التقدم: {{percent}}%"
   },

@@ -1,124 +1,124 @@
 {
   "federation_webhooks": {
-    "test_message": "This is a test webhook delivery from Project NEXUS."
+    "test_message": "هذا إرسال تجريبي لـ webhook من Project NEXUS."
   },
   "group_media": {
-    "media_deleted": "Media deleted"
+    "media_deleted": "تم حذف الوسائط"
   },
   "group_notification_pref": {
-    "preferences_updated": "Preferences updated"
+    "preferences_updated": "تم تحديث التفضيلات"
   },
   "group_qa": {
-    "answer_accepted": "Answer accepted",
-    "vote_recorded": "Vote recorded",
-    "failed_accept_answer": "Failed to accept answer",
-    "failed_record_vote": "Failed to record vote",
-    "title_required": "Title is required",
-    "body_required": "Body is required",
-    "failed_create_question": "Failed to create question",
-    "question_not_found": "Question not found",
-    "failed_post_answer": "Failed to post answer",
-    "type_must_be_question_or_answer": "Type must be \"question\" or \"answer\"",
-    "valid_target_id_required": "A valid target_id is required",
-    "vote_must_be_up_down": "Vote must be \"up\"/\"down\" or 1/-1"
+    "answer_accepted": "تم قبول الإجابة",
+    "vote_recorded": "تم تسجيل التصويت",
+    "failed_accept_answer": "تعذّر قبول الإجابة",
+    "failed_record_vote": "تعذّر تسجيل التصويت",
+    "title_required": "العنوان مطلوب",
+    "body_required": "النص مطلوب",
+    "failed_create_question": "تعذّر إنشاء السؤال",
+    "question_not_found": "السؤال غير موجود",
+    "failed_post_answer": "تعذّر نشر الإجابة",
+    "type_must_be_question_or_answer": "يجب أن يكون النوع \"question\" أو \"answer\"",
+    "valid_target_id_required": "مطلوب target_id صالح",
+    "vote_must_be_up_down": "يجب أن يكون التصويت \"up\"/\"down\" أو 1/-1"
   },
   "group_scheduled_post": {
-    "cancelled": "Cancelled",
-    "not_found_or_published": "Not found or already published"
+    "cancelled": "تم الإلغاء",
+    "not_found_or_published": "غير موجود أو تم نشره بالفعل"
   },
   "group_webhook": {
-    "webhook_deleted": "Webhook deleted",
-    "webhook_not_found": "Webhook not found"
+    "webhook_deleted": "تم حذف الـ webhook",
+    "webhook_not_found": "الـ webhook غير موجود"
   },
   "group_wiki": {
-    "wiki_page_deleted": "Wiki page deleted"
+    "wiki_page_deleted": "تم حذف صفحة الويكي"
   },
   "listings": {
-    "listing_saved_notification": ":saver_name saved your listing \":title\""
+    "listing_saved_notification": "حفظ :saver_name إعلانك \":title\""
   },
   "admin_bells": {
-    "comment_hidden": "Your comment has been hidden by a moderator.",
-    "comment_removed": "Your comment has been removed by a moderator.",
-    "post_hidden": "Your post has been hidden by a moderator.",
-    "post_removed": "Your post has been removed by a moderator.",
-    "review_hidden": "Your review has been hidden by a moderator.",
-    "review_removed": "Your review has been removed by a moderator.",
-    "event_approved": "Your event has been approved!",
-    "group_member_approved": "You've been approved to join {{group}}",
-    "group_member_rejected": "Your request to join {{group}} was declined",
-    "group_approved": "Your group has been approved!",
-    "group_member_removed": "You have been removed from {{group}}",
-    "insurance_verified": "Your insurance certificate has been verified!",
-    "insurance_rejected": "Your insurance certificate was not approved. Please contact support for details.",
-    "report_resolved": "Your report has been reviewed and resolved.",
-    "report_reviewed": "Your report has been reviewed.",
-    "vetting_approved": "Your verification has been approved!",
-    "vetting_rejected": "Your verification could not be completed. Please contact support.",
-    "vetting_removed": "Your verification record has been removed.",
-    "volunteer_approved": "Your volunteer application has been approved!",
-    "volunteer_declined": "Your volunteer application was not accepted.",
-    "monitoring_restricted": "Your messaging has been temporarily restricted by your timebank coordinator.",
-    "monitoring_under_review": "Your account has been placed under review by your timebank coordinator.",
-    "monitoring_lifted": "Your messaging restrictions have been lifted.",
-    "account_suspended": "Your account has been suspended. Contact support if you believe this is an error.",
-    "account_banned": "Your account has been banned. Contact support if you believe this is an error.",
-    "super_admin_granted": "You have been granted Tenant Super Admin privileges.",
-    "super_admin_revoked": "Your Tenant Super Admin privileges have been removed."
+    "comment_hidden": "قام أحد المشرفين بإخفاء تعليقك.",
+    "comment_removed": "قام أحد المشرفين بحذف تعليقك.",
+    "post_hidden": "قام أحد المشرفين بإخفاء منشورك.",
+    "post_removed": "قام أحد المشرفين بحذف منشورك.",
+    "review_hidden": "قام أحد المشرفين بإخفاء تقييمك.",
+    "review_removed": "قام أحد المشرفين بحذف تقييمك.",
+    "event_approved": "تمت الموافقة على فعاليتك!",
+    "group_member_approved": "تمت الموافقة على انضمامك إلى {{group}}",
+    "group_member_rejected": "تم رفض طلب انضمامك إلى {{group}}",
+    "group_approved": "تمت الموافقة على مجموعتك!",
+    "group_member_removed": "تمت إزالتك من {{group}}",
+    "insurance_verified": "تم التحقق من شهادة التأمين الخاصة بك!",
+    "insurance_rejected": "لم تتم الموافقة على شهادة التأمين الخاصة بك. يرجى التواصل مع الدعم لمعرفة التفاصيل.",
+    "report_resolved": "تمت مراجعة بلاغك وحله.",
+    "report_reviewed": "تمت مراجعة بلاغك.",
+    "vetting_approved": "تمت الموافقة على التحقق الخاص بك!",
+    "vetting_rejected": "تعذّر إكمال التحقق الخاص بك. يرجى التواصل مع الدعم.",
+    "vetting_removed": "تم حذف سجل التحقق الخاص بك.",
+    "volunteer_approved": "تمت الموافقة على طلب التطوع الخاص بك!",
+    "volunteer_declined": "لم يتم قبول طلب التطوع الخاص بك.",
+    "monitoring_restricted": "قام منسق بنك الوقت بتقييد مراسلاتك مؤقتًا.",
+    "monitoring_under_review": "وضع منسق بنك الوقت حسابك قيد المراجعة.",
+    "monitoring_lifted": "تم رفع القيود عن مراسلاتك.",
+    "account_suspended": "تم تعليق حسابك. تواصل مع الدعم إذا كنت تعتقد أن هذا خطأ.",
+    "account_banned": "تم حظر حسابك. تواصل مع الدعم إذا كنت تعتقد أن هذا خطأ.",
+    "super_admin_granted": "تم منحك صلاحيات المسؤول الأعلى للمجتمع.",
+    "super_admin_revoked": "تمت إزالة صلاحيات المسؤول الأعلى للمجتمع منك."
   },
   "deliverable": {
-    "assigned": "You've been assigned a deliverable: \"{{title}}\"",
-    "reassigned": "You've been assigned to deliverable: \"{{title}}\""
+    "assigned": "تم إسناد مُخرَج إليك: \"{{title}}\"",
+    "reassigned": "تم إسنادك إلى المُخرَج: \"{{title}}\""
   },
   "deliverable_comment": {
-    "posted": "{{name}} commented on your deliverable \"{{title}}\""
+    "posted": "علّق {{name}} على المُخرَج الخاص بك \"{{title}}\""
   },
   "wallet_admin": {
-    "grant_received": "You received {{amount}} {{unit}} from your timebank coordinator",
-    "balance_adjusted_added": "Your balance was adjusted: +{{amount}} {{unit}} added by coordinator",
-    "balance_adjusted_removed": "Your balance was adjusted: -{{amount}} {{unit}} removed by coordinator"
+    "grant_received": "استلمت {{amount}} {{unit}} من منسق بنك الوقت",
+    "balance_adjusted_added": "تم تعديل رصيدك: أضاف المنسق +{{amount}} {{unit}}",
+    "balance_adjusted_removed": "تم تعديل رصيدك: خصم المنسق -{{amount}} {{unit}}"
   },
   "comments": {
-    "reaction": "{{name}} reacted to your comment"
+    "reaction": "تفاعل {{name}} مع تعليقك"
   },
   "federation": {
-    "review_received": "{{name}} left you a {{rating}}-star review"
+    "review_received": "ترك لك {{name}} تقييمًا بـ {{rating}} نجوم"
   },
   "federation_credit": {
-    "action_taken": "{{tenant}} has {{action}} your federation credit agreement."
+    "action_taken": "قام {{tenant}} بـ{{action}} اتفاقية الرصيد في شبكة المجتمعات الخاصة بك."
   },
   "volunteer": {
-    "shift_signup_confirmed": "You're signed up for a volunteer shift on {{date}}",
-    "shift_signup_cancelled": "Your volunteer shift signup has been cancelled",
-    "opportunity_cancelled": "Volunteer opportunity \"{{title}}\" has been cancelled"
+    "shift_signup_confirmed": "تم تسجيلك في نوبة تطوع بتاريخ {{date}}",
+    "shift_signup_cancelled": "تم إلغاء تسجيلك في نوبة التطوع",
+    "opportunity_cancelled": "تم إلغاء فرصة التطوع \"{{title}}\""
   },
   "goals": {
-    "progress_mentor": "{{name}} made progress on their goal: \"{{title}}\"",
-    "completed_mentor": "{{name}} completed their goal: \"{{title}}\"",
-    "completed_self": "Congratulations! You completed your goal: \"{{title}}\""
+    "progress_mentor": "أحرز {{name}} تقدمًا في هدفه: \"{{title}}\"",
+    "completed_mentor": "أكمل {{name}} هدفه: \"{{title}}\"",
+    "completed_self": "تهانينا! لقد أكملت هدفك: \"{{title}}\""
   },
   "feed": {
-    "post_shared": "{{name}} shared your post"
+    "post_shared": "شارك {{name}} منشورك"
   },
   "polls": {
-    "vote_received": "{{name}} voted on your poll: \"{{title}}\"",
-    "ranking_received": "{{name}} submitted a ranking on your poll: \"{{title}}\""
+    "vote_received": "صوّت {{name}} في استطلاعك: \"{{title}}\"",
+    "ranking_received": "أرسل {{name}} ترتيبًا في استطلاعك: \"{{title}}\""
   },
   "marketplace_offer": {
-    "received": "{{buyer}} made an offer of {{amount}} on your listing \"{{title}}\"",
-    "accepted": "Your offer on \"{{title}}\" has been accepted!",
-    "declined": "Your offer on \"{{title}}\" was declined.",
-    "countered": "The seller countered your offer on \"{{title}}\" with {{amount}}",
-    "counter_accepted": "Your counter-offer on \"{{title}}\" was accepted!",
-    "withdrawn": "{{buyer}} withdrew their offer on your listing \"{{title}}\""
+    "received": "قدّم {{buyer}} عرضًا بقيمة {{amount}} على إعلانك \"{{title}}\"",
+    "accepted": "تم قبول عرضك على \"{{title}}\"!",
+    "declined": "تم رفض عرضك على \"{{title}}\".",
+    "countered": "قدّم البائع عرضًا مقابلًا لعرضك على \"{{title}}\" بقيمة {{amount}}",
+    "counter_accepted": "تم قبول عرضك المقابل على \"{{title}}\"!",
+    "withdrawn": "سحب {{buyer}} عرضه على إعلانك \"{{title}}\""
   },
   "marketplace_order": {
-    "confirmed_buyer": "Order #{{order_number}} confirmed — \"{{title}}\"",
-    "confirmed_seller": "You have a new order #{{order_number}} for \"{{title}}\"",
-    "shipped": "Your order #{{order_number}} has been shipped!",
-    "delivered": "Order #{{order_number}} — buyer confirmed delivery",
-    "cancelled": "Order #{{order_number}} has been cancelled",
-    "completed": "Order #{{order_number}} has been completed!",
-    "refunded": "Refund of {{amount}} {{currency}} processed for order #{{order_number}}",
-    "partially_refunded": "Partial refund of {{amount}} {{currency}} processed for order #{{order_number}}"
+    "confirmed_buyer": "تم تأكيد الطلب رقم #{{order_number}} — \"{{title}}\"",
+    "confirmed_seller": "لديك طلب جديد رقم #{{order_number}} على \"{{title}}\"",
+    "shipped": "تم شحن طلبك رقم #{{order_number}}!",
+    "delivered": "الطلب رقم #{{order_number}} — أكّد المشتري الاستلام",
+    "cancelled": "تم إلغاء الطلب رقم #{{order_number}}",
+    "completed": "اكتمل الطلب رقم #{{order_number}}!",
+    "refunded": "تمت معالجة استرداد {{amount}} {{currency}} للطلب رقم #{{order_number}}",
+    "partially_refunded": "تمت معالجة استرداد جزئي بقيمة {{amount}} {{currency}} للطلب رقم #{{order_number}}"
   }
 }

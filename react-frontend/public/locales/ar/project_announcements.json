@@ -1,29 +1,29 @@
 {
   "meta": {
-    "title": "Community Projects",
-    "description": "Follow municipality, cooperative, and neighbourhood projects from announcement to milestone."
+    "title": "مشاريع المجتمع",
+    "description": "تابع مشاريع البلدية والتعاونيات والأحياء من الإعلان حتى تحقيق المراحل."
   },
   "status": {
-    "draft": "Draft",
-    "active": "Active",
-    "paused": "Paused",
-    "completed": "Completed",
-    "cancelled": "Cancelled"
+    "draft": "مسودة",
+    "active": "نشط",
+    "paused": "متوقف مؤقتًا",
+    "completed": "مكتمل",
+    "cancelled": "ملغى"
   },
-  "progress_label": "Project progress",
-  "progress_value": "{{value}}% complete",
-  "subscriber_count_one": "{{count}} follower",
-  "subscriber_count_other": "{{count}} followers",
-  "date_unknown": "Date pending",
-  "back_to_projects": "Back to projects",
-  "subscribe": "Follow updates",
-  "unsubscribe": "Following",
-  "updates_title": "Updates and milestones",
-  "milestone": "Milestone",
-  "no_updates": "No updates have been published yet.",
-  "empty": "There are no active community projects right now.",
+  "progress_label": "تقدم المشروع",
+  "progress_value": "مكتمل بنسبة {{value}}%",
+  "subscriber_count_one": "{{count}} متابع",
+  "subscriber_count_other": "{{count}} متابعين",
+  "date_unknown": "التاريخ لم يُحدَّد بعد",
+  "back_to_projects": "العودة إلى المشاريع",
+  "subscribe": "متابعة التحديثات",
+  "unsubscribe": "تتابعه",
+  "updates_title": "التحديثات والمراحل",
+  "milestone": "مرحلة",
+  "no_updates": "لم يتم نشر أي تحديثات بعد.",
+  "empty": "لا توجد مشاريع مجتمعية نشطة حاليًا.",
   "errors": {
-    "load": "Could not load community projects.",
-    "subscribe": "Could not update your project notifications."
+    "load": "تعذّر تحميل مشاريع المجتمع.",
+    "subscribe": "تعذّر تحديث إشعارات المشروع."
   }
 }
