@@ -123,7 +123,7 @@ vi.mock('@/components/ui', () => ({
   SkeletonList: () => null,
 }));
 
-vi.mock('framer-motion', () => {  const motionProps = new Set(['variants', 'initial', 'animate', 'layout', 'transition', 'exit', 'whileHover', 'whileTap', 'whileInView', 'viewport', 'custom']);  const filterMotion = (props: Record<string, unknown>) => {    const filtered: Record<string, unknown> = {};    for (const [k, v] of Object.entries(props)) {      if (!motionProps.has(k)) filtered[k] = v;    }    return filtered;  };  return {    motion: {      div: ({ children, ...props }: Record<string, unknown>) => <div {...filterMotion(props)}>{children}</div>,    },    AnimatePresence: ({ children }: { children: React.ReactNode }) => children,  };});
+vi.mock('framer-motion', () => {  const motionProps = new Set(['variants', 'initial', 'animate', 'layout', 'transition', 'exit', 'whileHover', 'whileTap', 'whileInView', 'viewport', 'custom']);  const filterMotion = (props: Record<string, unknown>) => {    const filtered: Record<string, unknown> = {};    for (const [k, v] of Object.entries(props)) {      if (!motionProps.has(k)) filtered[k] = v;    }    return filtered;  };  return {    motion: {      div: ({ children, ...props }: Record<string, unknown>) => <div {...filterMotion(props)}>{children}</div>,    },    AnimatePresence: ({ children }: { children: React.ReactNode }) => children,    useReducedMotion: () => false,  };});
 
 import { api } from '@/lib/api';
 import { OnboardingPage } from './OnboardingPage';
@@ -165,13 +165,11 @@ describe('OnboardingPage', () => {
   });
 
   it('navigates to step 2 when "Let\'s Get Started" is clicked', async () => {
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
 
     render(<OnboardingPage />);
 
     const startButton = screen.getByText("Let's Get Started");
-    await user.click(startButton);
+    fireEvent.click(startButton);
 
     await waitFor(() => {
       // Step 2 is "Your Profile" — verify via aria-label on the step indicator
@@ -195,13 +193,11 @@ describe('OnboardingPage', () => {
   });
 
   it('shows Back button on step 2', async () => {
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
 
     render(<OnboardingPage />);
 
     // Navigate step 1 -> 2
-    await user.click(screen.getByText("Let's Get Started"));
+    fireEvent.click(screen.getByText("Let's Get Started"));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Step 2: Profile \(current\)/ })).toBeInTheDocument();
     });
@@ -211,13 +207,11 @@ describe('OnboardingPage', () => {
   });
 
   it('shows category selection help text on step 3', async () => {
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
 
     render(<OnboardingPage />);
 
     // Navigate step 1 -> 2 (Profile)
-    await user.click(screen.getByText("Let's Get Started"));
+    fireEvent.click(screen.getByText("Let's Get Started"));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Step 2: Profile \(current\)/ })).toBeInTheDocument();
     });
@@ -236,13 +230,11 @@ describe('OnboardingPage', () => {
   // ── Avatar upload validation ────────────────────────────────────────────
 
   it('rejects non-image files in avatar upload', async () => {
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
 
     render(<OnboardingPage />);
 
     // Navigate step 1 -> 2 (Profile)
-    await user.click(screen.getByText("Let's Get Started"));
+    fireEvent.click(screen.getByText("Let's Get Started"));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Step 2: Profile \(current\)/ })).toBeInTheDocument();
     });
@@ -264,13 +256,11 @@ describe('OnboardingPage', () => {
   });
 
   it('rejects files larger than 5MB in avatar upload', async () => {
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
 
     render(<OnboardingPage />);
 
     // Navigate step 1 -> 2 (Profile)
-    await user.click(screen.getByText("Let's Get Started"));
+    fireEvent.click(screen.getByText("Let's Get Started"));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Step 2: Profile \(current\)/ })).toBeInTheDocument();
     });
@@ -302,13 +292,11 @@ describe('OnboardingPage', () => {
       refreshUser: vi.fn().mockResolvedValue(undefined),
     } as unknown as ReturnType<typeof useAuth>);
 
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
 
     render(<OnboardingPage />);
 
     // Navigate step 1 -> 2 (Profile)
-    await user.click(screen.getByText("Let's Get Started"));
+    fireEvent.click(screen.getByText("Let's Get Started"));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Step 2: Profile \(current\)/ })).toBeInTheDocument();
     });
@@ -334,8 +322,6 @@ describe('OnboardingPage', () => {
     // Make the /v2/onboarding/complete call fail
     vi.mocked(api.post).mockResolvedValue({ success: false, error: 'Server error' } as never);
 
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
 
     render(<OnboardingPage />);
 
@@ -349,7 +335,7 @@ describe('OnboardingPage', () => {
     // Click through interests step (optional, just click Next/Skip)
     const skipOrNext = screen.queryByText('Skip') || screen.queryByText('Next');
     if (skipOrNext) {
-      await user.click(skipOrNext);
+      fireEvent.click(skipOrNext);
     }
 
     // Now on skills step — skip again
@@ -358,7 +344,7 @@ describe('OnboardingPage', () => {
     });
     const skipOrNext2 = screen.queryByText('Skip') || screen.queryByText('Next');
     if (skipOrNext2) {
-      await user.click(skipOrNext2);
+      fireEvent.click(skipOrNext2);
     }
 
     // Now on confirm step — click "Complete Setup" or equivalent
@@ -367,7 +353,7 @@ describe('OnboardingPage', () => {
     });
     const completeBtn = screen.queryByText(/Complete Setup|Finish|Complete/);
     if (completeBtn) {
-      await user.click(completeBtn);
+      fireEvent.click(completeBtn);
     }
 
     // Should show error toast from the failed API call
@@ -380,13 +366,11 @@ describe('OnboardingPage', () => {
 
   it('disables Next button on profile step when avatar and bio are missing', async () => {
     // Default mock user has NO avatar_url and NO bio — should be blocked at step 2
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
 
     render(<OnboardingPage />);
 
     // Navigate step 1 -> 2 (Profile)
-    await user.click(screen.getByText("Let's Get Started"));
+    fireEvent.click(screen.getByText("Let's Get Started"));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Step 2: Profile \(current\)/ })).toBeInTheDocument();
     });
@@ -460,8 +444,6 @@ describe('OnboardingPage', () => {
 
   it('toggling interest selects/deselects category', async () => {
     await setupWithProfileComplete();
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
 
     render(<OnboardingPage />);
 
@@ -475,7 +457,7 @@ describe('OnboardingPage', () => {
 
     // Find the Gardening chip and click to select
     const gardeningChip = screen.getByText('Gardening').closest('[role="button"]') || screen.getByText('Gardening');
-    await user.click(gardeningChip);
+    fireEvent.click(gardeningChip);
 
     // After clicking, the chip should have aria-pressed="true" (selected)
     await waitFor(() => {
@@ -484,7 +466,7 @@ describe('OnboardingPage', () => {
     });
 
     // Click again to deselect
-    await user.click(gardeningChip);
+    fireEvent.click(gardeningChip);
 
     await waitFor(() => {
       const chip = screen.getByText('Gardening').closest('[role="button"]');
@@ -494,8 +476,6 @@ describe('OnboardingPage', () => {
 
   it('renders skill offers and needs on step 4', async () => {
     await setupWithProfileComplete();
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
 
     render(<OnboardingPage />);
 
@@ -511,7 +491,7 @@ describe('OnboardingPage', () => {
 
     // Click "Skip" to advance past interests to skills (step 4)
     const skipButton = screen.getByText('Skip');
-    await user.click(skipButton);
+    fireEvent.click(skipButton);
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Step 4.*\(current\)/ })).toBeInTheDocument();
@@ -529,8 +509,6 @@ describe('OnboardingPage', () => {
 
   it('skip button on confirm step calls complete with empty arrays', async () => {
     await setupWithProfileComplete();
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
 
     render(<OnboardingPage />);
 
@@ -543,14 +521,14 @@ describe('OnboardingPage', () => {
     });
 
     // Skip interests -> step 4 (skills)
-    await user.click(screen.getByText('Skip'));
+    fireEvent.click(screen.getByText('Skip'));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Step 4.*\(current\)/ })).toBeInTheDocument();
     });
 
     // Skip skills -> step 5 (confirm)
     const skipButtons = screen.getAllByText('Skip');
-    await user.click(skipButtons[skipButtons.length - 1]);
+    fireEvent.click(skipButtons[skipButtons.length - 1]);
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Step 5.*\(current\)/ })).toBeInTheDocument();
     });
@@ -560,7 +538,7 @@ describe('OnboardingPage', () => {
 
     // Click "Skip for now" on the confirm step — this calls handleSkip → submitOnboarding([], [], [])
     const skipForNow = screen.getByText('Skip for now');
-    await user.click(skipForNow);
+    fireEvent.click(skipForNow);
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/v2/onboarding/complete', {

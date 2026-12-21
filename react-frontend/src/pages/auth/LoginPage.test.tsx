@@ -351,7 +351,7 @@ describe('LoginPage — Passkey/WebAuthn functionality', () => {
   });
 
   // ─── 8. Successful passkey login navigates to dashboard ────────────────────
-  it('navigates to dashboard on successful passkey login', async () => {
+  it('navigates to feed on successful passkey login', async () => {
     mockLoginWithBiometric.mockResolvedValue({ success: true });
     const user = userEvent.setup();
 
@@ -364,7 +364,7 @@ describe('LoginPage — Passkey/WebAuthn functionality', () => {
     await user.click(screen.getByText('Sign in with a passkey'));
 
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith('/test/dashboard', { replace: true });
+      expect(mockNavigate).toHaveBeenCalledWith('/test/feed', { replace: true });
     });
   });
 });

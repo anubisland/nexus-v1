@@ -58,6 +58,7 @@ vi.mock('@heroui/react', async () => {
         children as ReactNode,
       ),
     Avatar: noop,
+    ButtonGroup: ({ children }: { children: ReactNode }) => R.createElement('div', { role: 'group' }, children),
     Tabs: ({ children }: { children: ReactNode }) => R.createElement('div', { role: 'tablist' }, children),
     Tab: ({ children, title }: Record<string, unknown>) =>
       R.createElement('div', { role: 'tab' },

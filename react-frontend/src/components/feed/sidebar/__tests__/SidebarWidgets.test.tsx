@@ -57,7 +57,8 @@ vi.mock('@/contexts', () => ({
   useModule: vi.fn(() => true),
 }));
 
-vi.mock('@/lib/helpers', () => ({
+vi.mock('@/lib/helpers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/helpers')>()),
   resolveAvatarUrl: vi.fn((url: string | undefined) => url || '/default-avatar.png'),
   resolveAssetUrl: vi.fn((url: string | undefined) => url || ''),
 }));
@@ -125,8 +126,8 @@ describe('UpcomingEventsWidget', () => {
   });
 
   const sampleEvents = [
-    { id: 1, title: 'Community Meetup', start_date: '2026-04-15', start_time: '10:00', location: 'Dublin' },
-    { id: 2, title: 'Skill Swap', start_date: '2026-04-20', start_time: undefined, location: undefined },
+    { id: 1, title: 'Community Meetup', start_time: '2026-04-15 10:00:00', location: 'Dublin' },
+    { id: 2, title: 'Skill Swap', start_time: '2026-04-20 14:30:00', location: undefined },
   ];
 
   it('renders nothing when events array is empty', () => {
@@ -147,7 +148,7 @@ describe('UpcomingEventsWidget', () => {
 
   it('shows time and location when provided', () => {
     render(<UpcomingEventsWidget events={sampleEvents} />);
-    expect(screen.getByText('10:00')).toBeInTheDocument();
+    expect(screen.getByText(/10:00/)).toBeInTheDocument();
     expect(screen.getByText('Dublin')).toBeInTheDocument();
   });
 

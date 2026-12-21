@@ -67,6 +67,10 @@ const { mockApiGet, mockApiClearInflight, mockFetchCsrfToken, mockTokenManager }
   const mockTokenManager = {
     getTenantId: vi.fn().mockReturnValue(null),
     setTenantId: vi.fn(),
+    hasAccessToken: vi.fn().mockReturnValue(false),
+    hasRefreshToken: vi.fn().mockReturnValue(false),
+    getTenantSlug: vi.fn().mockReturnValue(null),
+    setTenantSlug: vi.fn(),
   };
   return { mockApiGet, mockApiClearInflight, mockFetchCsrfToken, mockTokenManager };
 });

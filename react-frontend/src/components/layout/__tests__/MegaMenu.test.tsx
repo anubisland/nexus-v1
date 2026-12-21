@@ -20,6 +20,7 @@ vi.mock('react-i18next', () => ({
     t: (key: string) => {
       const map: Record<string, string> = {
         'nav.more': 'More',
+        'aria.more_navigation': 'More navigation',
         'sections.activity': 'Activity',
         'sections.partner_communities': 'Partner Communities',
         'sections.about': 'About',

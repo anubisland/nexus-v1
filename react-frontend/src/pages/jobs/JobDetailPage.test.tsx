@@ -13,7 +13,9 @@ vi.mock('react-i18next', () => ({
     t: (key: string, opts?: Record<string, unknown>) =>
       (opts?.defaultValue as string | undefined) ?? key,
   }),
+  initReactI18next: { type: '3rdParty', init: () => {} },
 }));
+vi.mock('@/components/seo/PageMeta', () => ({ PageMeta: () => null }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await import('react-router-dom');
@@ -51,6 +53,7 @@ vi.mock('@/contexts', () => ({
     tenantPath: (p: string) => `/test$${p}`,
     hasFeature: mockHasFeature,
     hasModule: vi.fn(() => true),
+    jobConfig: {},
   })),
   useToast: vi.fn(() => ({
     success: vi.fn(),
@@ -116,7 +119,8 @@ vi.mock('framer-motion', () => ({
   AnimatePresence: ({ children }: { children: ReactNode }) => <>({children as ReactNode})</>,
 }));
 
-vi.mock('@/lib/helpers', () => ({
+vi.mock('@/lib/helpers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/helpers')>()),
   resolveAvatarUrl: vi.fn((url) => url || '/default-avatar.png'),
 }));
 

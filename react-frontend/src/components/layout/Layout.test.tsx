@@ -59,6 +59,27 @@ vi.mock('@/hooks/useHeaderScroll', () => ({
 vi.mock('@/hooks/useAppUpdate', () => ({
   useAppUpdate: vi.fn(() => ({ updateInfo: null, dismiss: vi.fn() })),
 }));
+vi.mock('@/hooks/usePushNotifications', () => ({
+  usePushNotifications: vi.fn(),
+}));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: vi.fn(() => ({ user: null })),
+}));
+vi.mock('@/contexts/TenantContext', () => ({
+  useTenant: vi.fn(() => ({ tenantPath: (p: string) => p })),
+}));
+vi.mock('@/hooks/useVersionCheck', () => ({
+  useVersionCheck: vi.fn(),
+}));
+vi.mock('@/components/caring-community/EmergencyAlertBanner', () => ({
+  default: () => null,
+}));
+vi.mock('@/components/legal/FadpConsentBanner', () => ({
+  FadpConsentBanner: () => null,
+}));
+vi.mock('@/components/seo', () => ({
+  SeoHead: () => null,
+}));
 
 // Mock react-router-dom Outlet to render test content
 vi.mock('react-router-dom', async () => {

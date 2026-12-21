@@ -8,8 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@/test/test-utils';
-import userEvent from '@testing-library/user-event';
+import { render, screen, fireEvent } from '@/test/test-utils';
 
 vi.mock('@/lib/api', () => ({
   api: {
@@ -147,11 +146,11 @@ describe('FeedCard', () => {
     expect(img).toHaveAttribute('loading', 'lazy');
   });
 
-  it('calls onToggleLike when Like button pressed', async () => {
-    const user = userEvent.setup();
+  it('calls onToggleLike when Like button pressed', () => {
     render(<FeedCard {...defaultProps} />);
     const likeBtn = screen.getByText('Like');
-    await user.click(likeBtn);
+    // HeroUI onPress does not fire from userEvent.click in this jsdom setup
+    fireEvent.click(likeBtn);
     expect(defaultProps.onToggleLike).toHaveBeenCalledOnce();
   });
 

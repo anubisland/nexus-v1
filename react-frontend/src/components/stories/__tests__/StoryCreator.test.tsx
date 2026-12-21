@@ -90,7 +90,7 @@ describe('StoryCreator', () => {
 
   it('has an accessible dialog label', () => {
     render(<StoryCreator {...defaultProps} />);
-    expect(screen.getByRole('dialog')).toHaveAttribute('aria-label', 'Create story');
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-label', 'Create Story');
   });
 
   it('renders the "Create Story" heading', () => {
@@ -142,7 +142,7 @@ describe('StoryCreator', () => {
     render(<StoryCreator {...defaultProps} />);
     fireEvent.click(screen.getByRole('button', { name: 'Photo mode' }));
     expect(screen.getByRole('button', { name: 'Photo mode' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('Add Photo')).toBeInTheDocument();
+    expect(screen.getByText('Choose from gallery')).toBeInTheDocument();
   });
 
   it('switches to poll mode when Poll tab is clicked', () => {
@@ -212,7 +212,7 @@ describe('StoryCreator', () => {
   it('renders photo mode upload area with Select image button', () => {
     render(<StoryCreator {...defaultProps} />);
     fireEvent.click(screen.getByRole('button', { name: 'Photo mode' }));
-    expect(screen.getByRole('button', { name: 'Select image for story' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Select image from device' })).toBeInTheDocument();
   });
 
   it('renders hidden file input in photo mode', () => {

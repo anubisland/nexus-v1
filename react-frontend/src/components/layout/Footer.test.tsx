@@ -102,19 +102,19 @@ describe('Footer', () => {
   describe('AGPL attribution', () => {
     it('renders Project NEXUS attribution link', () => {
       render(<Footer />);
-      const link = screen.getByText('Project NEXUS');
+      const link = screen.getByText(/Built on Project NEXUS/);
       expect(link).toBeInTheDocument();
     });
 
     it('attribution links to the GitHub repository', () => {
       render(<Footer />);
-      const link = screen.getByText('Project NEXUS');
+      const link = screen.getByText(/Built on Project NEXUS/);
       expect(link).toHaveAttribute('href', 'https://github.com/jasperfordesq-ai/nexus-v1');
     });
 
     it('attribution opens in new tab with security attributes', () => {
       render(<Footer />);
-      const link = screen.getByText('Project NEXUS');
+      const link = screen.getByText(/Built on Project NEXUS/);
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     });

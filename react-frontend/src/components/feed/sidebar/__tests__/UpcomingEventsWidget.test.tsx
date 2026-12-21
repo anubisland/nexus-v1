@@ -46,7 +46,8 @@ vi.mock('@/contexts', () => ({
   useModule: vi.fn(() => true),
 }));
 
-vi.mock('@/lib/helpers', () => ({
+vi.mock('@/lib/helpers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/helpers')>()),
   resolveAvatarUrl: vi.fn((url: string | undefined) => url || '/default-avatar.png'),
   resolveAssetUrl: vi.fn((url: string | undefined) => url || ''),
 }));
@@ -59,8 +60,8 @@ import { UpcomingEventsWidget } from '../UpcomingEventsWidget';
 import type { UpcomingEvent } from '../UpcomingEventsWidget';
 
 const sampleEvents: UpcomingEvent[] = [
-  { id: 1, title: 'Community Meetup', start_date: '2026-04-15', start_time: '10:00', location: 'Dublin' },
-  { id: 2, title: 'Skill Swap', start_date: '2026-04-20', start_time: undefined, location: undefined },
+  { id: 1, title: 'Community Meetup', start_time: '2026-04-15 10:00:00', location: 'Dublin' },
+  { id: 2, title: 'Skill Swap', start_time: '2026-04-20 14:30:00', location: undefined },
 ];
 
 describe('UpcomingEventsWidget', () => {
@@ -91,7 +92,7 @@ describe('UpcomingEventsWidget', () => {
 
   it('shows time when provided', () => {
     render(<UpcomingEventsWidget events={sampleEvents} />);
-    expect(screen.getByText('10:00')).toBeInTheDocument();
+    expect(screen.getByText(/10:00/)).toBeInTheDocument();
   });
 
   it('shows location when provided', () => {
@@ -99,10 +100,10 @@ describe('UpcomingEventsWidget', () => {
     expect(screen.getByText('Dublin')).toBeInTheDocument();
   });
 
-  it('does not render time for events without start_time', () => {
+  it('renders only the time of the given event', () => {
     render(<UpcomingEventsWidget events={[sampleEvents[1]]} />);
-    // Skill Swap has no start_time, so no time element should appear
-    expect(screen.queryByText('10:00')).not.toBeInTheDocument();
+    // Skill Swap starts at 14:30, so the other event's 10:00 must not appear
+    expect(screen.queryByText(/10:00/)).not.toBeInTheDocument();
   });
 
   it('does not render location for events without location', () => {
@@ -124,7 +125,7 @@ describe('UpcomingEventsWidget', () => {
     expect(hrefs).toContain('/test/events/2');
   });
 
-  it('renders formatted month and day from start_date', () => {
+  it('renders formatted month and day from start_time', () => {
     // 2026-04-15 => month = APR, day = 15
     render(<UpcomingEventsWidget events={[sampleEvents[0]]} />);
     expect(screen.getByText('15')).toBeInTheDocument();

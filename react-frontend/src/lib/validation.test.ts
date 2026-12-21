@@ -34,39 +34,39 @@ describe('Password Validation', () => {
 
     it('returns error for password under minimum length', () => {
       const errors = validatePassword('Short1!');
-      expect(errors).toContain(`At least ${PASSWORD_MIN_LENGTH} characters`);
+      expect(errors).toContain('auth.password_requirements.length');
     });
 
     it('returns error for missing uppercase', () => {
       const errors = validatePassword('lowercase123!');
-      expect(errors).toContain('At least one uppercase letter');
+      expect(errors).toContain('auth.password_requirements.uppercase');
     });
 
     it('returns error for missing lowercase', () => {
       const errors = validatePassword('UPPERCASE123!');
-      expect(errors).toContain('At least one lowercase letter');
+      expect(errors).toContain('auth.password_requirements.lowercase');
     });
 
     it('returns error for missing number', () => {
       const errors = validatePassword('SecurePassword!');
-      expect(errors).toContain('At least one number');
+      expect(errors).toContain('auth.password_requirements.number');
     });
 
     it('returns error for missing special character', () => {
       const errors = validatePassword('SecurePassword123');
-      expect(errors).toContain('At least one special character');
+      expect(errors).toContain('auth.password_requirements.special');
     });
 
     it('accepts underscore as special character', () => {
       const errors = validatePassword('SecurePass123_abc');
-      expect(errors).not.toContain('At least one special character');
+      expect(errors).not.toContain('auth.password_requirements.special');
     });
 
     it('accepts various special characters', () => {
       const specialChars = ['!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '+', '='];
       specialChars.forEach((char) => {
         const errors = validatePassword(`SecurePass123${char}`);
-        expect(errors).not.toContain('At least one special character');
+        expect(errors).not.toContain('auth.password_requirements.special');
       });
     });
   });

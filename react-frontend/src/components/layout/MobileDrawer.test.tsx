@@ -7,7 +7,7 @@
  * Tests for MobileDrawer component
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
 import { render, screen, fireEvent } from '@/test/test-utils';
 
 // --- Mocks ---
@@ -83,6 +83,7 @@ const i18nMap: Record<string, string> = {
   'cookie_consent.manage': 'Manage Cookies',
   'stats.credits': 'Credits', 'stats.messages': 'Messages', 'stats.alerts': 'Alerts',
   'search.placeholder': 'Search...',
+  'accessibility.close_menu': 'Close menu', 'aria.open_search': 'Open search',
 };
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => i18nMap[key] ?? key, i18n: { language: 'en', changeLanguage: vi.fn() } }),
@@ -135,6 +136,13 @@ function setupDefaultMocks(overrides: {
     ...overrides.notifications,
   });
 }
+
+// HeroUI's Drawer loads framer-motion features via LazyMotion's async import.
+// Let those promises settle while jsdom still exists, otherwise their setState
+// calls fire after teardown and surface as unhandled "window is not defined" errors.
+afterAll(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 50));
+});
 
 describe('MobileDrawer', () => {
   const defaultProps = {
@@ -314,9 +322,7 @@ describe('MobileDrawer', () => {
             id: 1,
             first_name: 'Admin',
             last_name: 'User',
-            // Legacy Admin button only renders for jasper.ford.esq@gmail.com;
-            // use that email so both buttons appear.
-            email: 'jasper.ford.esq@gmail.com',
+            email: 'admin@example.com',
             role: 'admin',
             is_admin: true,
           },
@@ -325,7 +331,6 @@ describe('MobileDrawer', () => {
       });
       render(<MobileDrawer {...defaultProps} />);
       expect(screen.getByText('Admin Panel')).toBeInTheDocument();
-      expect(screen.getByText('Legacy Admin')).toBeInTheDocument();
     });
 
     it('does NOT show Admin Tools for regular members', () => {

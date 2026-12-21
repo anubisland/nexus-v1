@@ -7,6 +7,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useFeedTracking } from './useFeedTracking';
 
+vi.mock('@/contexts/CookieConsentContext', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  // click tracking is gated on analytics consent; grant it for these tests
+  readStoredConsent: vi.fn(() => ({ analytics: true })),
+}));
 vi.mock('@/lib/api', () => ({
   api: {
     post: vi.fn(),

@@ -9,6 +9,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import React from 'react';
 
@@ -128,11 +129,13 @@ function setupDefaultMocks(overrides: {
 
 function renderWithRouter(initialPath: string, appRoutes?: () => React.ReactNode) {
   return render(
-    <MemoryRouter initialEntries={[initialPath]}>
-      <Routes>
-        <Route path="/*" element={<TenantShell appRoutes={appRoutes} />} />
-      </Routes>
-    </MemoryRouter>,
+    <HelmetProvider>
+      <MemoryRouter initialEntries={[initialPath]}>
+        <Routes>
+          <Route path="/*" element={<TenantShell appRoutes={appRoutes} />} />
+        </Routes>
+      </MemoryRouter>
+    </HelmetProvider>,
   );
 }
 
@@ -206,7 +209,7 @@ describe('TenantShell', () => {
         },
       });
       renderWithRouter('/nonexistent-community/dashboard');
-      expect(screen.getByText('Community Not Found')).toBeInTheDocument();
+      expect(screen.getByText('Community not found')).toBeInTheDocument();
       expect(screen.getByText(/nonexistent-community/)).toBeInTheDocument();
     });
 
@@ -220,7 +223,7 @@ describe('TenantShell', () => {
         },
       });
       renderWithRouter('/bad-slug/dashboard');
-      expect(screen.getByText('Go Home')).toBeInTheDocument();
+      expect(screen.getByText('Go home')).toBeInTheDocument();
     });
 
     it('shows Find Community button in CommunityNotFound', () => {
@@ -233,7 +236,7 @@ describe('TenantShell', () => {
         },
       });
       renderWithRouter('/bad-slug/dashboard');
-      expect(screen.getByText('Find Community')).toBeInTheDocument();
+      expect(screen.getByText('Find a community')).toBeInTheDocument();
     });
   });
 
@@ -250,7 +253,7 @@ describe('TenantShell', () => {
       renderWithRouter('/dashboard');
       // When no slug prefix and no appRoutes, it renders <Outlet /> which is empty
       // The important thing is no error/not-found page is shown
-      expect(screen.queryByText('Community Not Found')).not.toBeInTheDocument();
+      expect(screen.queryByText('Community not found')).not.toBeInTheDocument();
     });
 
     it('does NOT show CommunityNotFound when tenant is valid', () => {
@@ -263,7 +266,7 @@ describe('TenantShell', () => {
         },
       });
       renderWithRouter('/valid-tenant/dashboard');
-      expect(screen.queryByText('Community Not Found')).not.toBeInTheDocument();
+      expect(screen.queryByText('Community not found')).not.toBeInTheDocument();
     });
   });
 
@@ -278,7 +281,7 @@ describe('TenantShell', () => {
         },
       });
       renderWithRouter('/some-slug/dashboard');
-      expect(screen.queryByText('Community Not Found')).not.toBeInTheDocument();
+      expect(screen.queryByText('Community not found')).not.toBeInTheDocument();
     });
   });
 
@@ -295,7 +298,7 @@ describe('TenantShell', () => {
       });
       // MaintenancePage is lazy loaded, so we just verify no CommunityNotFound
       renderWithRouter('/dashboard');
-      expect(screen.queryByText('Community Not Found')).not.toBeInTheDocument();
+      expect(screen.queryByText('Community not found')).not.toBeInTheDocument();
     });
   });
 });

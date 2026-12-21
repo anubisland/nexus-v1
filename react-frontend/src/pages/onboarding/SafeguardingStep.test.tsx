@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@/test/test-utils';
+import { render, screen, waitFor, fireEvent } from '@/test/test-utils';
 
 // Mock API module
 const mockGet = vi.fn();
@@ -171,17 +171,15 @@ describe('SafeguardingStep', () => {
     });
   });
 
-  it('calls onNext when Continue is clicked with no selections', async () => {
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
+  it('calls onNext when Next is clicked with no selections', async () => {
 
     render(<SafeguardingStep {...defaultProps} />);
 
     await waitFor(() => {
-      expect(screen.getByText('Continue')).toBeInTheDocument();
+      expect(screen.getByText('Next')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByText('Continue'));
+    fireEvent.click(screen.getByText('Next'));
     expect(defaultProps.onNext).toHaveBeenCalled();
   });
 
@@ -277,8 +275,6 @@ describe('SafeguardingStep', () => {
 
     mockGet.mockResolvedValue({ success: true, data: REQUIRED_OPTIONS });
 
-    const { userEvent } = await import('@/test/test-utils');
-    const user = userEvent.setup();
 
     render(<SafeguardingStep {...defaultProps} isRequired={true} onSkip={undefined} />);
 
@@ -286,8 +282,8 @@ describe('SafeguardingStep', () => {
       expect(screen.getByText('I acknowledge the community guidelines')).toBeInTheDocument();
     });
 
-    // Click Continue WITHOUT selecting the required option
-    await user.click(screen.getByText('Continue'));
+    // Click Next WITHOUT selecting the required option
+    fireEvent.click(screen.getByText('Next'));
 
     // Should show error toast about required options
     await waitFor(() => {
@@ -323,7 +319,7 @@ describe('SafeguardingStep', () => {
     });
 
     // Click Save & Continue
-    await user.click(screen.getByText('Save & Continue'));
+    fireEvent.click(screen.getByText('Save & Continue'));
 
     // Should call POST /v2/onboarding/safeguarding with the selected option
     await waitFor(() => {
@@ -332,7 +328,12 @@ describe('SafeguardingStep', () => {
       });
     });
 
-    // onNext should have been called after successful save
+    // A successful save shows the confirmation screen; its Continue CTA advances
+    await waitFor(() => {
+      expect(screen.getByText('Your safeguarding preferences have been saved')).toBeInTheDocument();
+    });
+    expect(defaultProps.onNext).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Continue'));
     expect(defaultProps.onNext).toHaveBeenCalled();
   });
 });

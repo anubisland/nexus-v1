@@ -121,7 +121,7 @@ describe('DataTable', () => {
 
   it('shows empty content when no data', () => {
     render(<W><DataTable columns={columns} data={[]} /></W>);
-    expect(screen.getByText('No data available')).toBeTruthy();
+    expect(screen.getByText('No data')).toBeTruthy();
   });
 
   it('shows custom empty content', () => {
