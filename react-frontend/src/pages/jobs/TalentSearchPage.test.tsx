@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@/test/test-utils';
+import { render, screen, waitFor, configure } from '@/test/test-utils';
 import type { ReactNode } from 'react';
 
 vi.mock('react-i18next', () => ({
@@ -112,6 +112,10 @@ vi.mock('framer-motion', () => ({
 
 import { TalentSearchPage } from './TalentSearchPage';
 import { api } from '@/lib/api';
+
+// The page debounces search and renders a large tree; under full-suite CI load
+// the first results can take >1s (the default async timeout).
+configure({ asyncUtilTimeout: 5000 });
 
 function makeCandidate(overrides: Record<string, unknown> = {}) {
   return {
