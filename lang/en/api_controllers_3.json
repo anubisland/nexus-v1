@@ -121,5 +121,24 @@
         "account_reactivated": "Your account has been reactivated. Welcome back to {{community}}!",
         "super_admin_granted": "You have been granted Tenant Super Admin privileges.",
         "super_admin_revoked": "Your Tenant Super Admin privileges have been removed."
+    },
+    "admin_feed_roles": {
+        "announcer_granted": "Municipal Announcer role granted",
+        "announcer_revoked": "Municipal Announcer role revoked"
+    },
+    "federation_aggregates": {
+        "not_available": "Aggregates not available."
+    },
+    "paid_push": {
+        "name_required": "Campaign name is required.",
+        "title_required": "Push notification title is required.",
+        "title_too_long": "Title must be 100 characters or fewer.",
+        "body_required": "Push notification body is required.",
+        "body_too_long": "Body must be 400 characters or fewer.",
+        "invalid_advertiser_type": "Invalid advertiser type."
+    },
+    "social_auth": {
+        "tenant_required": "Tenant must be selected before signing in with a social provider.",
+        "oauth_unavailable": "OAuth is not currently available. Please use email or passkey sign-in."
     }
 }

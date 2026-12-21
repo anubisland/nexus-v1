@@ -57,8 +57,8 @@ class SocialAuthController extends Controller
             if ($tenantId <= 0) {
                 return response()->json([
                     'success' => false,
-                    'error' => 'tenant_required',
-                    'message' => 'Tenant must be selected before signing in with a social provider.',
+                    'error' => 'tenant_required', // i18n-ignore: machine-readable code, not user-facing text
+                    'message' => __('api_controllers_3.social_auth.tenant_required'),
                 ], 400);
             }
             $intent = (string) $request->input('intent', 'login');
@@ -71,8 +71,8 @@ class SocialAuthController extends Controller
             if (! empty($result['error']) && $result['error'] === 'socialite_not_installed') {
                 return response()->json([
                     'success' => false,
-                    'error' => 'socialite_not_installed',
-                    'message' => 'OAuth is not currently available. Please use email or passkey sign-in.',
+                    'error' => 'socialite_not_installed', // i18n-ignore: machine-readable code, not user-facing text
+                    'message' => __('api_controllers_3.social_auth.oauth_unavailable'),
                 ], 503);
             }
 
@@ -86,7 +86,7 @@ class SocialAuthController extends Controller
             Log::warning('[SocialAuth] redirect failed: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'error' => 'oauth_redirect_failed',
+                'error' => 'oauth_redirect_failed', // i18n-ignore: machine-readable code, not user-facing text
                 'message' => $e->getMessage(),
             ], 400);
         }
@@ -125,7 +125,7 @@ class SocialAuthController extends Controller
         } catch (\Throwable $e) {
             Log::warning('[SocialAuth] callback failed: ' . $e->getMessage());
             $params = http_build_query([
-                'error' => 'oauth_failed',
+                'error' => 'oauth_failed', // i18n-ignore: machine-readable code, not user-facing text
                 'message' => $e->getMessage(),
                 'provider' => $provider,
             ]);
@@ -137,7 +137,7 @@ class SocialAuthController extends Controller
     {
         $user = $request->user();
         if (! $user) {
-            return response()->json(['success' => false, 'error' => 'unauthenticated'], 401);
+            return response()->json(['success' => false, 'error' => 'unauthenticated'], 401); // i18n-ignore: machine-readable code, not user-facing text
         }
         try {
             $tenantId = (int) $user->tenant_id;
@@ -145,7 +145,7 @@ class SocialAuthController extends Controller
             if (! empty($redirect['error']) && $redirect['error'] === 'socialite_not_installed') {
                 return response()->json([
                     'success' => false,
-                    'error' => 'socialite_not_installed',
+                    'error' => 'socialite_not_installed', // i18n-ignore: machine-readable code, not user-facing text
                 ], 503);
             }
             return response()->json([
@@ -156,7 +156,7 @@ class SocialAuthController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
-                'error' => 'oauth_link_failed',
+                'error' => 'oauth_link_failed', // i18n-ignore: machine-readable code, not user-facing text
                 'message' => $e->getMessage(),
             ], 400);
         }
@@ -166,7 +166,7 @@ class SocialAuthController extends Controller
     {
         $user = $request->user();
         if (! $user) {
-            return response()->json(['success' => false, 'error' => 'unauthenticated'], 401);
+            return response()->json(['success' => false, 'error' => 'unauthenticated'], 401); // i18n-ignore: machine-readable code, not user-facing text
         }
         try {
             $this->social->unlinkProvider((int) $user->id, $provider);
@@ -174,7 +174,7 @@ class SocialAuthController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
-                'error' => 'unlink_failed',
+                'error' => 'unlink_failed', // i18n-ignore: machine-readable code, not user-facing text
                 'message' => $e->getMessage(),
             ], 422);
         }
@@ -184,7 +184,7 @@ class SocialAuthController extends Controller
     {
         $user = $request->user();
         if (! $user) {
-            return response()->json(['success' => false, 'error' => 'unauthenticated'], 401);
+            return response()->json(['success' => false, 'error' => 'unauthenticated'], 401); // i18n-ignore: machine-readable code, not user-facing text
         }
         $identities = $this->social->listIdentities((int) $user->id);
         $tenantId = (int) $user->tenant_id;

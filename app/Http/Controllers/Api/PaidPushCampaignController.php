@@ -72,24 +72,24 @@ class PaidPushCampaignController extends BaseApiController
         $errors = [];
 
         if (empty($data['name'])) {
-            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => 'Campaign name is required.', 'field' => 'name'];
+            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => __('api_controllers_3.paid_push.name_required'), 'field' => 'name'];
         }
 
         if (empty($data['title'])) {
-            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => 'Push notification title is required.', 'field' => 'title'];
+            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => __('api_controllers_3.paid_push.title_required'), 'field' => 'title'];
         } elseif (strlen($data['title']) > 100) {
-            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => 'Title must be 100 characters or fewer.', 'field' => 'title'];
+            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => __('api_controllers_3.paid_push.title_too_long'), 'field' => 'title'];
         }
 
         if (empty($data['body'])) {
-            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => 'Push notification body is required.', 'field' => 'body'];
+            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => __('api_controllers_3.paid_push.body_required'), 'field' => 'body'];
         } elseif (strlen($data['body']) > 400) {
-            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => 'Body must be 400 characters or fewer.', 'field' => 'body'];
+            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => __('api_controllers_3.paid_push.body_too_long'), 'field' => 'body'];
         }
 
         $validAdvertiserTypes = ['sme', 'verein', 'gemeinde', 'private'];
         if (isset($data['advertiser_type']) && ! in_array($data['advertiser_type'], $validAdvertiserTypes, true)) {
-            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => 'Invalid advertiser type.', 'field' => 'advertiser_type'];
+            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => __('api_controllers_3.paid_push.invalid_advertiser_type'), 'field' => 'advertiser_type'];
         }
 
         if (! empty($errors)) {
@@ -160,11 +160,11 @@ class PaidPushCampaignController extends BaseApiController
         $errors = [];
 
         if (isset($data['title']) && strlen($data['title']) > 100) {
-            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => 'Title must be 100 characters or fewer.', 'field' => 'title'];
+            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => __('api_controllers_3.paid_push.title_too_long'), 'field' => 'title'];
         }
 
         if (isset($data['body']) && strlen($data['body']) > 400) {
-            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => 'Body must be 400 characters or fewer.', 'field' => 'body'];
+            $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => __('api_controllers_3.paid_push.body_too_long'), 'field' => 'body'];
         }
 
         if (! empty($errors)) {

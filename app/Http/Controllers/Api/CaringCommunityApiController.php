@@ -544,7 +544,7 @@ class CaringCommunityApiController extends BaseApiController
 
         return $this->respondWithData([
             'success' => true,
-            'message' => 'caring_community.requests.submitted',
+            'message' => 'caring_community.requests.submitted', // i18n-ignore: machine-readable i18n key for the frontend, not user-facing text
         ], null, 201);
     }
 
@@ -688,7 +688,7 @@ class CaringCommunityApiController extends BaseApiController
 
         return $this->respondWithData([
             'success' => true,
-            'message' => 'caring_community.favour.recorded',
+            'message' => 'caring_community.favour.recorded', // i18n-ignore: machine-readable i18n key for the frontend, not user-facing text
         ], null, 201);
     }
 

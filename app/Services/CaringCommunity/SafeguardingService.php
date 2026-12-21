@@ -535,7 +535,7 @@ class SafeguardingService
                     'tenant_id'  => $tenantId,
                     'user_id'    => (int) $userId,
                     'type'       => 'safeguarding_critical',
-                    'message'    => 'Critical safeguarding report submitted',
+                    'message'    => __('svc_notifications_2.caring_safeguarding.critical_report_submitted'),
                     'link'       => '/admin/caring-community/safeguarding/' . $reportId,
                     'is_read'    => 0,
                     'created_at' => $now,

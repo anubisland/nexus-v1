@@ -215,7 +215,7 @@ class CivicDigestService
 
         if (array_key_exists('cadence', $prefs)) {
             if (!is_string($prefs['cadence']) || !in_array($prefs['cadence'], self::ALLOWED_CADENCES, true)) {
-                $errors[] = ['field' => 'cadence', 'message' => 'cadence must be one of: off, daily, weekly'];
+                $errors[] = ['field' => 'cadence', 'message' => __('svc_notifications_2.caring_digest.invalid_cadence')];
             } else {
                 $merged['cadence'] = $prefs['cadence'];
                 $merged['enabled'] = $prefs['cadence'] !== 'off';
@@ -301,7 +301,7 @@ class CivicDigestService
         if (!in_array($cadence, self::ALLOWED_CADENCES, true)) {
             return [
                 'errors' => [
-                    ['field' => 'cadence', 'message' => 'cadence must be one of: off, daily, weekly'],
+                    ['field' => 'cadence', 'message' => __('svc_notifications_2.caring_digest.invalid_cadence')],
                 ],
             ];
         }

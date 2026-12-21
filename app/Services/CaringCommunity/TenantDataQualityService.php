@@ -234,7 +234,7 @@ class TenantDataQualityService
                 'label'         => 'Members without sub-region',
                 'severity'      => self::SEVERITY_OK,
                 'count'         => 0,
-                'message'       => 'No users.sub_region_id column on this schema — sub-region linkage tracked elsewhere.',
+                'message'       => __('svc_notifications_2.caring_data_quality.no_sub_region_column'),
                 'has_drilldown' => false,
             ];
         }
@@ -249,7 +249,7 @@ class TenantDataQualityService
                 'label'         => 'Members without sub-region',
                 'severity'      => self::SEVERITY_OK,
                 'count'         => 0,
-                'message'       => 'No sub-regions defined for this tenant — skipping check.',
+                'message'       => __('svc_notifications_2.caring_data_quality.no_sub_regions'),
                 'has_drilldown' => false,
             ];
         }
@@ -293,7 +293,7 @@ class TenantDataQualityService
                 'label'         => 'Caring relationships without coordinator',
                 'severity'      => self::SEVERITY_OK,
                 'count'         => 0,
-                'message'       => 'no coordinator column on this schema',
+                'message'       => __('svc_notifications_2.caring_data_quality.no_coordinator_column'),
                 'has_drilldown' => false,
             ];
         }
