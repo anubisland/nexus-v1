@@ -63,6 +63,9 @@ jobs:
     # EXPO_TOKEN must be available to all EAS CLI calls.
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      # `secrets` is not allowed in step-level `if:`; expose presence flags instead
+      HAS_GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
+      HAS_GOOGLE_PLAY_KEY: ${{ secrets.GOOGLE_PLAY_KEY != '' }}
 
     steps:
       # ── 1. Checkout ──────────────────────────────────────────────────────────
@@ -107,7 +110,7 @@ jobs:
       - name: Decode google-services.json
         # Only needed for Android builds. The secret is base64-encoded to safely
         # store binary-safe JSON in GitHub Secrets.
-        if: ${{ inputs.platform != 'ios' && secrets.GOOGLE_SERVICES_JSON != '' }}
+        if: ${{ inputs.platform != 'ios' && env.HAS_GOOGLE_SERVICES_JSON == 'true' }}
         run: |
           echo "${{ secrets.GOOGLE_SERVICES_JSON }}" | base64 --decode > google-services.json
 
@@ -129,7 +132,7 @@ jobs:
         if: >
           (inputs.profile == 'production') &&
           (inputs.platform == 'android' || inputs.platform == 'all') &&
-          secrets.GOOGLE_PLAY_KEY != ''
+          env.HAS_GOOGLE_PLAY_KEY == 'true'
         run: |
           echo "${{ secrets.GOOGLE_PLAY_KEY }}" | base64 --decode > google-play-key.json
 
@@ -140,7 +143,7 @@ jobs:
         if: >
           (inputs.profile == 'production') &&
           (inputs.platform == 'android' || inputs.platform == 'all') &&
-          secrets.GOOGLE_PLAY_KEY != ''
+          env.HAS_GOOGLE_PLAY_KEY == 'true'
         run: |
           eas submit \
             --platform android \

@@ -23,7 +23,7 @@ on:
           - all
 
 env:
-  E2E_BASE_URL: ${{ secrets.E2E_BASE_URL || vars.E2E_BASE_URL || 'http://localhost:5173' }}
+  E2E_BASE_URL: ${{ vars.E2E_BASE_URL }}
   E2E_TENANT: ${{ secrets.E2E_TENANT || 'hour-timebank' }}
   E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
   E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
@@ -33,7 +33,9 @@ env:
 jobs:
   e2e-tests:
     name: E2E Tests
-    runs-on: ubuntu-latest
+    # Needs a deployed site to test; set repo variable E2E_BASE_URL to enable
+    if: vars.E2E_BASE_URL != ''
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     strategy:
@@ -94,9 +96,9 @@ jobs:
 
   e2e-cross-browser:
     name: Cross-Browser E2E Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: vars.E2E_BASE_URL != '' && github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     strategy:
       fail-fast: false
@@ -135,9 +137,9 @@ jobs:
 
   e2e-theme-comparison:
     name: Theme Comparison E2E Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: vars.E2E_BASE_URL != '' && github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     steps:
       - name: Checkout repository

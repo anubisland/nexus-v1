@@ -14,7 +14,8 @@ on:
 
 jobs:
   lighthouse:
-    runs-on: ubuntu-latest
+    # Pinned: the build's postbuild prerender uses Playwright (no Ubuntu 26.04 support yet)
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: react-frontend
@@ -26,6 +27,7 @@ jobs:
           cache: 'npm'
           cache-dependency-path: react-frontend/package-lock.json
       - run: npm ci
+      - run: npx playwright install chromium --with-deps
       - run: npm run build
         env:
           VITE_API_URL: ${{ vars.PROD_API_URL || 'http://localhost:8090' }}
