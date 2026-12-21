@@ -124,6 +124,7 @@ vi.mock('@/lib/tenant-routing', () => ({
 
 // Mock the barrel re-export from ../../components used by these modules
 vi.mock('../../components', () => ({
+  StatCard: ({ label, value }: { label?: string; value?: unknown }) => <div>{label} {String(value ?? '')}</div>,
   PageHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DataTable: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   ConfirmModal: () => null,

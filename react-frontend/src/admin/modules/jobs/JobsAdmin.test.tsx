@@ -123,6 +123,7 @@ vi.mock('react-router-dom', async () => {
 
 // Comprehensive DataTable mock rendering all column cells
 vi.mock('../../components', () => ({
+  StatCard: ({ label, value }: { label?: string; value?: unknown }) => <div>{label} {String(value ?? '')}</div>,
   PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
   DataTable: ({ columns, data, isLoading, emptyContent }: {
     columns: { key: string; label: string; render?: (row: Record<string, unknown>) => React.ReactNode }[];

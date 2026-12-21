@@ -235,12 +235,13 @@ jobs:
           # Workaround: Vitest v3.2 hangs after all tests pass because jsdom +
           # @react-aria/overlays + framer-motion leave open handles that prevent
           # fork workers from exiting. Background the process and force-kill if
-          # it hasn't exited within 2 minutes (tests take ~60s).
+          # it hasn't exited in time. The suite has ~370 files and needs ~15 min;
+          # the old 2-minute cap only ever ran ~56 of them.
           npm test -- --run > vitest.log 2>&1 &
           PID=$!
 
-          # Poll for exit (120s timeout, 5s intervals)
-          for i in $(seq 1 24); do
+          # Poll for exit (25 min cap, 5s intervals)
+          for i in $(seq 1 300); do
             sleep 5
             if ! kill -0 $PID 2>/dev/null; then break; fi
           done
@@ -267,7 +268,7 @@ jobs:
           # Vitest exited on its own — use its exit code
           cat vitest.log
           wait $PID
-        timeout-minutes: 4
+        timeout-minutes: 28
 
       - name: Vitest Coverage Check (BLOCKING)
         working-directory: react-frontend

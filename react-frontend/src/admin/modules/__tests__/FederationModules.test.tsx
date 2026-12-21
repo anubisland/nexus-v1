@@ -28,6 +28,9 @@ vi.mock('@/lib/api', () => ({
   tokenManager: { getTenantId: vi.fn(), getAccessToken: vi.fn() },
 }));
 
+vi.mock('@/contexts/ToastContext', () => ({
+  useToast: vi.fn(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), showToast: vi.fn() })),
+}));
 vi.mock('@/contexts', () => ({
   useAuth: vi.fn(() => ({
     user: { id: 1, first_name: 'Admin', last_name: 'User', name: 'Admin User', role: 'admin', is_super_admin: true, tenant_id: 2 },
