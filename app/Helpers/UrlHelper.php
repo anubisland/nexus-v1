@@ -20,11 +20,8 @@ class UrlHelper
      * Can be overridden via ALLOWED_HOSTS environment variable.
      */
     private static array $defaultHosts = [
-        'project-nexus.ie',
-        'www.project-nexus.ie',
-        'hour-timebank.ie',
-        'www.hour-timebank.ie',
-        'staging.timebank.local',
+        'localhost',
+        '127.0.0.1',
     ];
 
     private static ?array $allowedHosts = null;
@@ -206,7 +203,8 @@ class UrlHelper
             return rtrim($siteUrl, '/');
         }
 
-        return 'https://project-nexus.ie';
+        // No upstream default: set SITE_URL / FRONTEND_URL in production .env
+        return 'http://localhost:5173';
     }
 
     /**

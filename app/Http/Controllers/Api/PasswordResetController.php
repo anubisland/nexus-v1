@@ -302,7 +302,7 @@ class PasswordResetController extends BaseApiController
 
         // Defensive: ensure frontend URL is never the API URL
         if (!$appUrl || str_contains($appUrl, 'api.')) {
-            $appUrl = Env::get('APP_URL', 'https://app.project-nexus.ie');
+            $appUrl = Env::get('APP_URL', 'http://localhost:5173');
             if (str_contains($appUrl, 'api.')) {
                 $appUrl = str_replace('api.', 'app.', $appUrl);
             }

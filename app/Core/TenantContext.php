@@ -525,7 +525,8 @@ class TenantContext
             return rtrim($appUrl, '/');
         }
 
-        return 'https://app.project-nexus.ie';
+        // No upstream default: FRONTEND_URL must be set in production .env
+        return 'http://localhost:5173';
     }
 
     /**

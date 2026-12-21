@@ -1295,7 +1295,7 @@ class AdminUsersController extends BaseApiController
                 // Build frontend URL with defensive fallback
                 $appUrl = TenantContext::getFrontendUrl();
                 if (!$appUrl || str_contains($appUrl, 'api.')) {
-                    $appUrl = \App\Core\Env::get('APP_URL', 'https://app.project-nexus.ie');
+                    $appUrl = \App\Core\Env::get('APP_URL', 'http://localhost:5173');
                     if (str_contains($appUrl, 'api.')) {
                         $appUrl = str_replace('api.', 'app.', $appUrl);
                     }

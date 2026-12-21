@@ -28,7 +28,7 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          VITE_API_URL: https://api.project-nexus.ie
+          VITE_API_URL: ${{ vars.PROD_API_URL || 'http://localhost:8090' }}
           VITE_PUSHER_KEY: placeholder
           VITE_PUSHER_CLUSTER: eu
       - run: npm run lhci

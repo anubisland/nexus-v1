@@ -2,21 +2,21 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Deploy Drift Watchdog (Telegram alerting)
-# Runs every 10 minutes. Compares the commit on api.project-nexus.ie against
+# Manual only (schedule removed: it watched the upstream server, not ours).
+# Set repo variable PROD_VERSION_URL (e.g. https://api.elwazir.org/version.php)
+# and restore a schedule once elwazir.org is live. Compares the deployed commit against
 # origin/main. On drift >30 min, sends a Telegram alert AND fails the workflow.
 
 name: Deploy Drift Watchdog
 
 on:
-  schedule:
-    - cron: '*/10 * * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 env:
-  VERSION_URL: https://api.project-nexus.ie/version.php
+  VERSION_URL: ${{ vars.PROD_VERSION_URL }}
   DRIFT_THRESHOLD_MINUTES: 30
 
 jobs:
@@ -33,6 +33,7 @@ jobs:
       - name: Fetch version.php from production
         id: prod
         run: |
+          [ -z "$VERSION_URL" ] && { echo "::error::repo variable PROD_VERSION_URL is not set"; exit 1; }
           HTTP_CODE=$(curl -sS -o prod.json -w "%{http_code}" \
             --max-time 20 --retry 3 --retry-delay 5 \
             "${VERSION_URL}" || echo "000")

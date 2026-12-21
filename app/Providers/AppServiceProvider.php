@@ -1051,7 +1051,9 @@ class AppServiceProvider extends ServiceProvider
             $merged = array_values(array_unique(array_merge($corsOrigins, $helperOrigins)));
             config(['cors.allowed_origins' => $merged]);
         } catch (\Throwable $e) {
-            // CorsHelper may fail if DB isn't ready (e.g., during migrations) — non-fatal
+            // CorsHelper may fail if DB isn't ready (e.g., during migrations) — non-fatal,
+            // but log it: production origins come only from env + DB now
+            \Illuminate\Support\Facades\Log::warning('CORS origin merge failed', ['error' => $e->getMessage()]);
         }
 
         // SAFETY: Prevent migrate:fresh/refresh from wiping the main database.

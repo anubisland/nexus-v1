@@ -246,8 +246,13 @@ class AdminBillingController extends BaseApiController
                 ]);
                 $subject = __('emails.billing_upgrade_request.subject', ['tenant' => $tenant]);
 
-                \Illuminate\Support\Facades\Mail::raw($body, function ($m) use ($subject) {
-                    $m->to('jasper@hour-timebank.ie')->subject($subject);
+                $to = config('mail.admin_email');
+                if (empty($to)) {
+                    Log::warning('BillingController: ADMIN_EMAIL not set, upgrade request not emailed');
+                    return;
+                }
+                \Illuminate\Support\Facades\Mail::raw($body, function ($m) use ($subject, $to) {
+                    $m->to($to)->subject($subject);
                 });
             });
         } catch (\Throwable $e) {

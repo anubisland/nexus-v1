@@ -27,7 +27,11 @@ class AppController extends BaseApiController
     private const MIN_REQUIRED_VERSION = '1.0';
 
     // Update URL for APK download
-    private const UPDATE_URL = 'https://api.project-nexus.ie/downloads/nexus-latest.apk';
+    // APK download URL; empty (APP_UPDATE_URL unset) = no update offered from a third-party host
+    private static function updateUrl(): string
+    {
+        return (string) \App\Core\Env::get('APP_UPDATE_URL', '');
+    }
 
     // What's new in the latest version
     private const RELEASE_NOTES = [
@@ -77,13 +81,13 @@ class AppController extends BaseApiController
             'client_version' => $clientVersion,
             'update_available' => $needsUpdate,
             'force_update' => $forceUpdate,
-            'update_url' => self::UPDATE_URL,
+            'update_url' => self::updateUrl(),
             'release_notes' => $releaseNotes,
         ];
 
         // Add platform-specific info
         if ($platform === 'android') {
-            $response['update_url'] = self::UPDATE_URL;
+            $response['update_url'] = self::updateUrl();
             $response['update_message'] = $forceUpdate
                 ? 'A critical update is required. Please update to continue using the app.'
                 : 'A new version is available with improvements and bug fixes.';
@@ -102,7 +106,7 @@ class AppController extends BaseApiController
         return $this->respondWithData([
             'version' => self::CURRENT_VERSION,
             'min_version' => self::MIN_REQUIRED_VERSION,
-            'update_url' => self::UPDATE_URL,
+            'update_url' => self::updateUrl(),
             'release_notes' => self::RELEASE_NOTES[self::CURRENT_VERSION] ?? [],
         ]);
     }

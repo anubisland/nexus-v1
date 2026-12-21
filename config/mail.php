@@ -76,7 +76,7 @@ return [
     */
 
     'from' => [
-        'address' => env('SMTP_FROM_EMAIL', env('MAIL_FROM_ADDRESS', 'noreply@project-nexus.ie')),
+        'address' => env('SMTP_FROM_EMAIL', env('MAIL_FROM_ADDRESS', 'noreply@example.com')),
         'name' => env('SMTP_FROM_NAME', env('MAIL_FROM_NAME', 'Project NEXUS')),
     ],
 
@@ -123,8 +123,8 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'admin_email' => env('ADMIN_EMAIL', 'admin@project-nexus.ie'),
-    'error_alert_email' => env('ERROR_ALERT_EMAIL', 'admin@project-nexus.ie'),
-    'error_alert_from' => env('ERROR_ALERT_FROM', 'errors@project-nexus.ie'),
+    'admin_email' => env('ADMIN_EMAIL'),
+    'error_alert_email' => env('ERROR_ALERT_EMAIL'),
+    'error_alert_from' => env('ERROR_ALERT_FROM', 'noreply@example.com'),
 
 ];

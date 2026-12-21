@@ -19,17 +19,6 @@ class CorsHelper
      * Can be overridden via ALLOWED_ORIGINS environment variable.
      */
     private static array $defaultOrigins = [
-        'https://project-nexus.ie',
-        'https://www.project-nexus.ie',
-        'https://app.project-nexus.ie',
-        'https://api.project-nexus.ie',
-        'https://hour-timebank.ie',
-        'https://www.hour-timebank.ie',
-        'https://nexuscivic.ie',
-        'https://www.nexuscivic.ie',
-        'https://timebank.global',
-        'https://www.timebank.global',
-        'http://staging.timebank.local',
         'http://localhost:5173',
         'http://localhost:8090',
         'http://127.0.0.1:5173',

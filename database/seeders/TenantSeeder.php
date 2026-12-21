@@ -26,7 +26,7 @@ class TenantSeeder extends Seeder
             [
                 'name'       => 'Hour Timebank',
                 'slug'       => 'hour-timebank',
-                'domain'     => 'hour-timebank.project-nexus.ie',
+                'domain'     => null, // no custom domain: tenants.domain is trusted for CORS/redirects
                 'is_active'  => 1,
                 'created_at' => now(),
                 'updated_at' => now(),

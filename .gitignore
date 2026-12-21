@@ -14,6 +14,7 @@ composer.phar
 .env.*
 !.env.docker.example
 !.env.example
+!.env.production.example
 .cloudflare-api-token
 .build-version
 
@@ -32,6 +33,7 @@ composer.phar
 !/docs/MIGRATIONS.md
 !/docs/DOCKER.md
 !/docs/LOCAL_DEV_SETUP.md
+!/docs/HANDOFF_ELWAZIR.md
 !/docs/database/
 !/docs/database/*.md
 !/docs/AGORIS_MARTIN_RESPONSE_PACK.md

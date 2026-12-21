@@ -62,7 +62,11 @@ services:
     environment:
       - APP_ENV=production
       - APP_DEBUG=false
-      - APP_URL=https://api.project-nexus.ie
+      - APP_URL=${APP_URL:?set APP_URL in .env (e.g. https://api.elwazir.org)}
+      - FRONTEND_URL=${FRONTEND_URL:?set FRONTEND_URL in .env (e.g. https://app.elwazir.org)}
+      - SITE_URL=${SITE_URL:?set SITE_URL in .env (e.g. https://app.elwazir.org)}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:?set ALLOWED_HOSTS in .env}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:?set CORS_ALLOWED_ORIGINS in .env}
       - DB_HOST=db
       - DB_PORT=3306
       - REDIS_HOST=redis
@@ -102,7 +106,7 @@ services:
       context: ./react-frontend
       dockerfile: Dockerfile.prod
       args:
-        VITE_API_BASE: https://api.project-nexus.ie/api
+        VITE_API_BASE: ${VITE_API_BASE:?set VITE_API_BASE in .env (e.g. https://api.elwazir.org/api)}
         VITE_GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
         VITE_GOOGLE_MAPS_MAP_ID: ${GOOGLE_MAPS_MAP_ID:-}
         VITE_SENTRY_DSN: ${SENTRY_DSN_REACT:-}
@@ -264,7 +268,11 @@ services:
     environment:
       - APP_ENV=production
       - APP_DEBUG=false
-      - APP_URL=https://api.project-nexus.ie
+      - APP_URL=${APP_URL:?set APP_URL in .env (e.g. https://api.elwazir.org)}
+      - FRONTEND_URL=${FRONTEND_URL:?set FRONTEND_URL in .env (e.g. https://app.elwazir.org)}
+      - SITE_URL=${SITE_URL:?set SITE_URL in .env (e.g. https://app.elwazir.org)}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:?set ALLOWED_HOSTS in .env}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:?set CORS_ALLOWED_ORIGINS in .env}
       - DB_HOST=db
       - DB_PORT=3306
       - REDIS_HOST=redis

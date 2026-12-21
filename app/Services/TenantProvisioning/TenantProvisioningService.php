@@ -401,8 +401,10 @@ class TenantProvisioningService
         ];
 
         // Optional subdomain → domain hint (operator still needs to wire DNS)
-        if (! empty($request['requested_subdomain'])) {
-            $insert['domain'] = $request['requested_subdomain'] . '.project-nexus.ie';
+        // TENANT_BASE_DOMAIN unset = no domain hint (tenants.domain feeds the CORS/redirect allowlists)
+        $baseDomain = trim((string) \App\Core\Env::get('TENANT_BASE_DOMAIN', ''), '.');
+        if (! empty($request['requested_subdomain']) && $baseDomain !== '') {
+            $insert['domain'] = $request['requested_subdomain'] . '.' . $baseDomain;
         }
 
         return (int) DB::table('tenants')->insertGetId($insert);

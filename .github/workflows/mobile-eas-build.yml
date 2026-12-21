@@ -96,8 +96,9 @@ jobs:
         # vars are available at build time without baking them into eas.json.
         # EXPO_PUBLIC_SENTRY_DSN is optional — the app handles an empty value.
         run: |
+          if [ -z "${{ vars.PROD_API_URL }}" ]; then echo "::error::repo variable PROD_API_URL is not set"; exit 1; fi
           cat > .env.local <<EOF
-          EXPO_PUBLIC_API_URL=https://api.project-nexus.ie
+          EXPO_PUBLIC_API_URL=${{ vars.PROD_API_URL }}
           EXPO_PUBLIC_DEFAULT_TENANT=hour-timebank
           EXPO_PUBLIC_SENTRY_DSN=${{ secrets.EXPO_PUBLIC_SENTRY_DSN }}
           EOF

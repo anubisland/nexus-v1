@@ -37,7 +37,7 @@ jobs:
 
     # Env vars consumed by Expo public config during the CI run.
     env:
-      EXPO_PUBLIC_API_URL: https://api.project-nexus.ie
+      EXPO_PUBLIC_API_URL: ${{ vars.PROD_API_URL || 'http://localhost:8090' }}
       EXPO_PUBLIC_DEFAULT_TENANT: hour-timebank
 
     steps:

@@ -30,7 +30,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     unzip \
     default-mysql-client \
     # Clean up
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    # MariaDB 11.4+ client requires TLS by default; the dev DB is on the
+    # internal compose network without TLS, so `artisan migrate` (schema load)
+    # fails with "SSL is required". Dev image only.
+    && printf '[client]\nskip-ssl\n' > /etc/mysql/conf.d/zz-dev-nossl.cnf
 
 # =============================================================================
 # PHP Extensions (matching composer.json requirements)
