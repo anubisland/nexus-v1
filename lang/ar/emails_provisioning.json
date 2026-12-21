@@ -16,7 +16,7 @@
     "title": "Application update",
     "preview": "An update on your community application",
     "body": "Thank you for your interest in setting up {org} on Project NEXUS. After review, we are unable to proceed with provisioning at this time.",
-    "reason_label": "Reason",
+    "reason_label": "السبب",
     "followup": "If you would like to discuss this further or re-apply with a different scope, please reply to this email and our team will be in touch."
   }
 }

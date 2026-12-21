@@ -1,56 +1,56 @@
 {
   "listings": {
     "expired": {
-      "notification": "Your listing \"{{title}}\" has expired. You can renew it to make it active again.",
-      "subject": "Your listing has expired",
-      "heading": "Your listing has expired",
-      "subheading": "Renew your listing to keep it active.",
-      "body_expired": "Your listing <strong>\"{{title}}\"</strong> has expired.",
-      "body_renew": "You can renew it to make it visible to the community again.",
-      "cta": "Renew Listing"
+      "notification": "انتهت صلاحية إعلانك \"{{title}}\". يمكنك تجديده لإعادة تفعيله.",
+      "subject": "انتهت صلاحية إعلانك",
+      "heading": "انتهت صلاحية إعلانك",
+      "subheading": "جدّد إعلانك ليبقى مفعّلًا.",
+      "body_expired": "انتهت صلاحية إعلانك <strong>\"{{title}}\"</strong>.",
+      "body_renew": "يمكنك تجديده ليظهر للمجتمع مرة أخرى.",
+      "cta": "تجديد الإعلان"
     },
     "expiry_reminder": {
-      "notification": "Your listing \"{{title}}\" expires in {{days_text}} (on {{expiry_date}}) — renew it to keep it active.",
-      "subject": "Your listing expires in {{days_text}}",
-      "heading": "Your listing expires in {{days_text}}",
-      "subheading": "Don't miss out — renew your listing to keep it active.",
-      "body_expires": "Your listing <strong>\"{{title}}\"</strong> expires in {{days_text}} (on {{expiry_date}}).",
-      "body_renew": "Renew it now to keep it visible to the community.",
-      "cta": "View Listing",
-      "days_one": "1 day",
-      "days_other": "{{count}} days",
-      "urgent_note": "Act soon to keep your listing visible!",
+      "notification": "تنتهي صلاحية إعلانك \"{{title}}\" خلال {{days_text}} (في {{expiry_date}}) — جدّده ليبقى مفعّلًا.",
+      "subject": "تنتهي صلاحية إعلانك خلال {{days_text}}",
+      "heading": "تنتهي صلاحية إعلانك خلال {{days_text}}",
+      "subheading": "لا تفوّت الفرصة — جدّد إعلانك ليبقى مفعّلًا.",
+      "body_expires": "تنتهي صلاحية إعلانك <strong>\"{{title}}\"</strong> خلال {{days_text}} (في {{expiry_date}}).",
+      "body_renew": "جدّده الآن ليبقى ظاهرًا للمجتمع.",
+      "cta": "عرض الإعلان",
+      "days_one": "يوم واحد",
+      "days_other": "{{count}} أيام",
+      "urgent_note": "بادر سريعًا ليبقى إعلانك ظاهرًا!",
       "expired_subject": "Your listing ':title' has expired",
-      "expired_title": "Listing Expired",
-      "expired_preview": "Your listing has expired — renew it to stay visible",
+      "expired_title": "انتهت صلاحية الإعلان",
+      "expired_preview": "انتهت صلاحية إعلانك — جدّده ليبقى ظاهرًا",
       "expired_body": "Your listing ':title' has expired. Renew it now to continue receiving responses from community members.",
-      "expired_cta": "Renew Listing"
+      "expired_cta": "تجديد الإعلان"
     },
     "approved": {
-      "notification": "Your listing \"{{title}}\" has been approved and is now active.",
-      "notification_short": "Your listing \"{{title}}\" has been approved!",
-      "email_subject": "Your listing has been approved — {{title}}",
-      "email_title": "Listing Approved",
-      "email_body": "Great news! Your listing <strong>\"{{title}}\"</strong> has been approved and is now active in the community.",
-      "email_cta": "View Listing"
+      "notification": "تمت الموافقة على إعلانك \"{{title}}\" وأصبح مفعّلًا الآن.",
+      "notification_short": "تمت الموافقة على إعلانك \"{{title}}\"!",
+      "email_subject": "تمت الموافقة على إعلانك — {{title}}",
+      "email_title": "تمت الموافقة على الإعلان",
+      "email_body": "أخبار رائعة! تمت الموافقة على إعلانك <strong>\"{{title}}\"</strong> وأصبح مفعّلًا الآن في المجتمع.",
+      "email_cta": "عرض الإعلان"
     },
     "rejected": {
-      "notification": "Your listing \"{{title}}\" was not approved. Reason: {{reason}}",
-      "notification_no_reason": "Your listing \"{{title}}\" was not approved.",
-      "subject": "Your listing needs changes",
-      "heading": "Your listing needs changes",
-      "subheading": "Your listing was not approved — here's what to do next.",
-      "body_not_approved": "Your listing <strong>\"{{title}}\"</strong> was not approved.",
-      "body_reason": "<strong>Reason:</strong> {{reason}}",
-      "body_resubmit": "Please review and update your listing, then resubmit for approval.",
-      "cta": "Edit Listing"
+      "notification": "لم تتم الموافقة على إعلانك \"{{title}}\". السبب: {{reason}}",
+      "notification_no_reason": "لم تتم الموافقة على إعلانك \"{{title}}\".",
+      "subject": "إعلانك بحاجة إلى تعديلات",
+      "heading": "إعلانك بحاجة إلى تعديلات",
+      "subheading": "لم تتم الموافقة على إعلانك — إليك ما يمكنك فعله بعد ذلك.",
+      "body_not_approved": "لم تتم الموافقة على إعلانك <strong>\"{{title}}\"</strong>.",
+      "body_reason": "<strong>السبب:</strong> {{reason}}",
+      "body_resubmit": "يرجى مراجعة إعلانك وتحديثه، ثم إعادة تقديمه للموافقة.",
+      "cta": "تعديل الإعلان"
     },
     "removed": {
-      "notification": "Your listing \"{{title}}\" has been removed by a moderator.",
-      "email_subject": "Your listing has been removed — {{title}}",
-      "email_title": "Listing Removed",
-      "email_body": "Your listing <strong>\"{{title}}\"</strong> has been removed by a moderator.",
-      "email_cta": "Browse Listings"
+      "notification": "قام أحد المشرفين بإزالة إعلانك \"{{title}}\".",
+      "email_subject": "تمت إزالة إعلانك — {{title}}",
+      "email_title": "تمت إزالة الإعلان",
+      "email_body": "قام أحد المشرفين بإزالة إعلانك <strong>\"{{title}}\"</strong>.",
+      "email_cta": "تصفح القوائم"
     }
   }
 }
