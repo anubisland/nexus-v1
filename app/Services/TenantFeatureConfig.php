@@ -14,11 +14,13 @@ class TenantFeatureConfig
 {
     /**
      * All known optional features with their default enabled/disabled state.
+     * Defaults target local charities (docs/PLAN.md 2.3): federation, gamification,
+     * jobs, ideation, AI chat and paid message translation start off; admins can enable them.
      */
     public const FEATURE_DEFAULTS = [
         'events' => true,
         'groups' => true,
-        'gamification' => true,
+        'gamification' => false,
         'goals' => true,
         'blog' => true,
         'resources' => true,
@@ -26,19 +28,19 @@ class TenantFeatureConfig
         'volunteering' => true,
         'exchange_workflow' => true,
         'organisations' => true,
-        'federation' => true,
+        'federation' => false,
         'connections' => true,
         'reviews' => true,
         'polls' => true,
-        'job_vacancies' => true,
-        'ideation_challenges' => true,
+        'job_vacancies' => false,
+        'ideation_challenges' => false,
         'direct_messaging' => true,
         'group_exchanges' => true,
         'search' => true,
-        'ai_chat' => true,
+        'ai_chat' => false,
         'marketplace' => false,
         'merchant_coupons' => false,
-        'message_translation' => true,
+        'message_translation' => false,
         'member_premium' => false,
         'ai_agents' => false,
         'partner_api' => false,

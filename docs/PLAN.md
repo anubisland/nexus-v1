@@ -23,15 +23,15 @@ Status: ✅ done · 🔄 in progress · ⏳ next · 🟡 default chosen (owner c
 | 1.4 | CI fully working: full test suite (3,720 tests), workflows, i18n gates | ✅ |
 | 1.5 | Security: PHP deps 0 vulnerabilities; production npm deps 0 | ✅ |
 | 1.6 | Project moved out of OneDrive to `C:\dev\anubisland-nexus` | ✅ |
-| 1.7 | CI green on the latest commit | 🔄 |
+| 1.7 | CI green on the latest commit | ✅ |
 
 ## Phase 2 — Arabic product for local charities
 | # | Task | Status |
 |---|---|---|
-| 2.1 | Only Arabic and English; Arabic is the default; other 9 languages removed | 🔄 |
-| 2.2 | Translate all user-facing Arabic UI (~7,800 strings still English; the admin panel stays English by design) | 🔄 |
-| 2.3 | 🟡 Default module set for a local charity: **on** = feed, listings, wallet, messages, members, events, groups, volunteering, organisations, blog, help; **off** = federation, marketplace/payments, jobs, ideation, gamification, AI chat | ⏳ |
-| 2.4 | Arabic demo community with realistic Arabic sample data (replaces lorem ipsum) | ⏳ |
+| 2.1 | Only Arabic and English; Arabic is the default; other 9 languages removed | ✅ |
+| 2.2 | Translate all user-facing Arabic UI (~7,800 strings still English; the admin panel stays English by design) | ✅ |
+| 2.3 | 🟡 Default module set for a local charity: **on** = feed, listings, wallet, messages, members, events, groups, volunteering, organisations, blog, help; **off** = federation, marketplace/payments, jobs, ideation, gamification, AI chat, paid message translation | ✅ |
+| 2.4 | Arabic demo community with realistic Arabic sample data (replaces lorem ipsum) | 🔄 |
 | 2.5 | RTL / visual check of the main screens in Arabic (home, sign-up, listings, wallet, messages, events) and fix layout bugs | ⏳ |
 | 2.6 | Translate Arabic emails and notifications (PHP `lang/ar`) | ⏳ |
 

@@ -87,10 +87,18 @@ class TenantFeatureConfigTest extends TestCase
         }
     }
 
-    public function test_all_defaults_are_true(): void
+    public function test_defaults_match_local_charity_profile(): void
     {
-        foreach (TenantFeatureConfig::FEATURE_DEFAULTS as $key => $value) {
-            $this->assertTrue($value, "Feature default for '{$key}' should be true");
+        // docs/PLAN.md 2.3: features a local charity does not need start off
+        $off = ['gamification', 'federation', 'job_vacancies', 'ideation_challenges',
+            'ai_chat', 'message_translation', 'marketplace', 'caring_community'];
+        foreach ($off as $key) {
+            $this->assertFalse(TenantFeatureConfig::FEATURE_DEFAULTS[$key], "Feature '{$key}' should default off");
+        }
+        $on = ['events', 'groups', 'volunteering', 'organisations', 'blog', 'resources',
+            'exchange_workflow', 'direct_messaging', 'search', 'reviews', 'polls'];
+        foreach ($on as $key) {
+            $this->assertTrue(TenantFeatureConfig::FEATURE_DEFAULTS[$key], "Feature '{$key}' should default on");
         }
         foreach (TenantFeatureConfig::MODULE_DEFAULTS as $key => $value) {
             $this->assertTrue($value, "Module default for '{$key}' should be true");

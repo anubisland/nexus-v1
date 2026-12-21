@@ -288,16 +288,16 @@ describe('TenantContext', () => {
       expect(result.current.hasFeature('federation')).toBe(false);
     });
 
-    it('falls back to default (true) when tenant has no feature config', async () => {
+    it('falls back to TenantFeatureConfig defaults when tenant has no feature config', async () => {
       const tenantWithoutFeatures = { ...mockTenantConfig, features: undefined };
       mockApiGet.mockResolvedValue({ success: true, data: tenantWithoutFeatures });
 
       const { result } = renderHook(() => useTenant(), { wrapper: tenantWrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-      // All features default to true per TenantFeatureConfig::FEATURE_DEFAULTS
+      // Charity defaults (TenantFeatureConfig::FEATURE_DEFAULTS): events on, gamification off
       expect(result.current.hasFeature('events')).toBe(true);
-      expect(result.current.hasFeature('gamification')).toBe(true);
+      expect(result.current.hasFeature('gamification')).toBe(false);
     });
   });
 
