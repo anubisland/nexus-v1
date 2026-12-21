@@ -1605,7 +1605,7 @@ function App() {
       <HelmetProvider>
         <ThemeProvider>
           <GoogleMapsProvider>
-            <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <BrowserRouter>
               <HeroUIRouterProvider>
                 <ScrollToTop />
                 <CookieConsentProvider>
