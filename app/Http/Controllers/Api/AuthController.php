@@ -438,6 +438,15 @@ class AuthController extends BaseApiController
             );
         }
 
+        // Reject refresh tokens revoked at logout (validateToken only checks global revocation)
+        if ($this->tokenService->isTokenRevoked($refreshToken)) {
+            return $this->authError(
+                __('api.invalid_or_expired_refresh_token'),
+                ApiErrorCodes::AUTH_TOKEN_EXPIRED,
+                401
+            );
+        }
+
         $userId = $payload['user_id'] ?? null;
         $tenantId = $payload['tenant_id'] ?? null;
 
