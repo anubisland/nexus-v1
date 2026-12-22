@@ -241,7 +241,9 @@ class BaseProviderTest extends \Tests\Laravel\TestCase
 
         $result = $provider->testConnection();
         $this->assertFalse($result['success']);
-        $this->assertStringContainsString('Connection refused', $result['message']);
+        // The raw exception is logged, never surfaced to the caller
+        $this->assertSame(__('svc_notifications_2.ai.provider_error'), $result['message']);
+        $this->assertStringNotContainsString('Connection refused', $result['message']);
     }
 
     // ---------------------------------------------------------------

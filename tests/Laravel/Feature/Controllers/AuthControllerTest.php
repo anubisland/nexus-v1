@@ -214,7 +214,8 @@ class AuthControllerTest extends TestCase
     {
         $response = $this->apiGet('/auth/validate-token');
 
-        // Without a token it should indicate invalid/missing
-        $this->assertContains($response->getStatusCode(), [200, 401]);
+        // Without a token the endpoint rejects the request as missing a token
+        $response->assertStatus(400);
+        $response->assertJsonPath('errors.0.code', 'AUTH_TOKEN_MISSING');
     }
 }

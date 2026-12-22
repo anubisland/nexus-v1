@@ -37,10 +37,16 @@ class EnvTest extends TestCase
 
     public function test_get_returns_env_value_when_set(): void
     {
-        // APP_KEY is always set in Laravel test environment
-        $result = Env::get('APP_KEY');
-        $this->assertNotNull($result);
-        $this->assertNotEmpty($result);
+        $key = 'NEXUS_ENV_TEST_' . strtoupper(uniqid());
+        putenv("{$key}=present");
+        $_ENV[$key] = $_SERVER[$key] = 'present';
+
+        try {
+            $this->assertSame('present', Env::get($key));
+        } finally {
+            putenv($key);
+            unset($_ENV[$key], $_SERVER[$key]);
+        }
     }
 
     public function test_get_returns_default_when_key_not_found(): void

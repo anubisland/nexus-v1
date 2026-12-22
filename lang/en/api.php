@@ -171,6 +171,8 @@ return [
     'cannot_ban_own_account'               => 'Cannot ban your own account',
     'cannot_ban_super_admin'               => 'Cannot ban a super admin',
     'cannot_delete_own_account'            => 'Cannot delete your own account',
+    'listing_reject_reason_required' => 'A reason is required to reject a listing.',
+    'listing_not_pending_review' => 'This listing is not awaiting review.',
     'account_delete_failed' => 'We couldn\'t delete your account. Please try again later.',
     'deleted_member_first_name'            => 'Deleted',
     'deleted_member_last_name'             => 'member',
@@ -1690,6 +1692,7 @@ return [
     'group_modify_forbidden'            => 'You do not have permission to modify this group',
 
     // GroupService — validation
+    'group_name_required'               => 'Group name is required',
     'group_name_max_255'                => 'Name must not exceed 255 characters',
     'group_visibility_invalid'          => 'Visibility must be public or private',
     'group_user_not_member'             => 'User is not a member of this group',

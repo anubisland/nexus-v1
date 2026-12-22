@@ -79,7 +79,8 @@ class PusherServiceTest extends TestCase
 
     public function test_getUserChannel_returns_correct_format(): void
     {
-        $this->assertEquals('private-user.42', $this->service->getUserChannel(42));
+        // User channels are tenant-scoped to prevent cross-tenant subscription
+        $this->assertEquals("private-tenant.{$this->testTenantId}.user.42", $this->service->getUserChannel(42));
     }
 
     public function test_getPresenceChannel_includes_tenant_id(): void

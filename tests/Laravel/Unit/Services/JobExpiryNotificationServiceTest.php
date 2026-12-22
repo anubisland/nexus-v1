@@ -12,7 +12,6 @@ use App\Models\JobVacancy;
 use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Mockery;
 
 /**
@@ -60,7 +59,8 @@ class JobExpiryNotificationServiceTest extends TestCase
         $builder->shouldReceive('whereNotNull')->andReturnSelf();
         $builder->shouldReceive('whereBetween')->andReturnSelf();
         $builder->shouldReceive('whereNull')->andReturnSelf();
-        $builder->shouldReceive('get')->andReturn(collect([$vacancy]));
+        // The service iterates every active tenant; return the vacancy for the first only.
+        $builder->shouldReceive('get')->andReturn(collect([$vacancy]), collect([]));
 
         $mock = Mockery::mock('alias:' . JobVacancy::class);
         $mock->shouldReceive('with')->andReturn($builder);
@@ -70,10 +70,10 @@ class JobExpiryNotificationServiceTest extends TestCase
             5,
             Mockery::on(fn($msg) => str_contains($msg, 'Developer') && str_contains($msg, 'expires')),
             '/jobs/10',
-            'job_application'
+            'job_expiry'
         );
 
-        Mail::shouldReceive('html')->once();
+        $this->mockMailer()->shouldReceive('send')->once()->andReturn(true);
 
         $result = JobExpiryNotificationService::notifyExpiringSoon();
         $this->assertSame(1, $result);
@@ -100,7 +100,8 @@ class JobExpiryNotificationServiceTest extends TestCase
         $builder->shouldReceive('whereNotNull')->andReturnSelf();
         $builder->shouldReceive('whereBetween')->andReturnSelf();
         $builder->shouldReceive('whereNull')->andReturnSelf();
-        $builder->shouldReceive('get')->andReturn(collect([$vacancy]));
+        // The service iterates every active tenant; return the vacancy for the first only.
+        $builder->shouldReceive('get')->andReturn(collect([$vacancy]), collect([]));
 
         $mock = Mockery::mock('alias:' . JobVacancy::class);
         $mock->shouldReceive('with')->andReturn($builder);
@@ -108,13 +109,12 @@ class JobExpiryNotificationServiceTest extends TestCase
         $notifMock = Mockery::mock('alias:' . Notification::class);
         $notifMock->shouldReceive('createNotification')->once();
 
-        Mail::shouldReceive('html')->once()->withArgs(function ($html, $callback) {
-            $message = Mockery::mock();
-            $message->shouldReceive('to')->with('john@example.com', Mockery::type('string'))->andReturnSelf();
-            $message->shouldReceive('subject')->with(Mockery::on(fn($s) => str_contains($s, 'Designer')))->andReturnSelf();
-            $callback($message);
-            return str_contains($html, 'expiring soon');
-        });
+        // Email goes out via App\Core\Mailer (Mail facade no longer used).
+        $this->mockMailer()->shouldReceive('send')->once()->withArgs(function ($to, $subject, $html) {
+            return $to === 'john@example.com'
+                && str_contains($subject, 'Designer')
+                && str_contains($html, '/jobs/10');
+        })->andReturn(true);
 
         $result = JobExpiryNotificationService::notifyExpiringSoon();
         $this->assertSame(1, $result);
@@ -134,6 +134,7 @@ class JobExpiryNotificationServiceTest extends TestCase
     public function test_notifyExpiringSoon_continues_on_individual_vacancy_failure(): void
     {
         Log::shouldReceive('warning')->once();
+        Log::shouldReceive('error')->never();
 
         $vacancy = Mockery::mock();
         $vacancy->id = 10;
@@ -147,7 +148,8 @@ class JobExpiryNotificationServiceTest extends TestCase
         $builder->shouldReceive('whereNotNull')->andReturnSelf();
         $builder->shouldReceive('whereBetween')->andReturnSelf();
         $builder->shouldReceive('whereNull')->andReturnSelf();
-        $builder->shouldReceive('get')->andReturn(collect([$vacancy]));
+        // The service iterates every active tenant; return the vacancy for the first only.
+        $builder->shouldReceive('get')->andReturn(collect([$vacancy]), collect([]));
 
         $mock = Mockery::mock('alias:' . JobVacancy::class);
         $mock->shouldReceive('with')->andReturn($builder);
@@ -158,6 +160,17 @@ class JobExpiryNotificationServiceTest extends TestCase
 
         $result = JobExpiryNotificationService::notifyExpiringSoon();
         $this->assertIsInt($result);
+    }
+
+    /** Replace Mailer::forCurrentTenant() with a mock mailer instance. */
+    private function mockMailer(): \Mockery\MockInterface
+    {
+        $mailer = Mockery::mock();
+        Mockery::mock('alias:' . \App\Core\Mailer::class)
+            ->shouldReceive('forCurrentTenant')
+            ->andReturn($mailer);
+
+        return $mailer;
     }
 
     public function test_notifyExpiringSoon_returns_integer_type(): void

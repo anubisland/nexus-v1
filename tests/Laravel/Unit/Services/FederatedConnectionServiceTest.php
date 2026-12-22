@@ -60,6 +60,9 @@ class FederatedConnectionServiceTest extends TestCase
         DB::shouldReceive('insert')->once();
         DB::shouldReceive('getPdo->lastInsertId')->andReturn(5);
         Log::shouldReceive('info')->once();
+        // The recipient bell notification is best-effort; it may log a warning
+        // against the mocked DB but must not fail the request.
+        Log::shouldReceive('warning')->zeroOrMoreTimes();
 
         $result = $this->service->sendRequest(1, 2, 3, 'Hello!');
         $this->assertTrue($result['success']);
@@ -84,6 +87,8 @@ class FederatedConnectionServiceTest extends TestCase
         DB::shouldReceive('selectOne')->andReturn($connection);
         DB::shouldReceive('update')->once();
         Log::shouldReceive('info')->once();
+        // Requester bell notification is best-effort (see sendRequest test)
+        Log::shouldReceive('warning')->zeroOrMoreTimes();
 
         $result = $this->service->acceptRequest(1, 5);
         $this->assertTrue($result['success']);

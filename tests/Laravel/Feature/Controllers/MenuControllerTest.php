@@ -95,9 +95,20 @@ class MenuControllerTest extends TestCase
         $response->assertStatus(401);
     }
 
-    public function test_clear_cache_works(): void
+    public function test_clear_cache_forbidden_for_member(): void
     {
         $this->authenticatedUser();
+
+        $response = $this->apiPost('/menus/clear-cache');
+
+        $response->assertStatus(403);
+    }
+
+    public function test_clear_cache_works(): void
+    {
+        // Clearing the menu cache is an admin action
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin, ['*']);
 
         $response = $this->apiPost('/menus/clear-cache');
 

@@ -8,6 +8,7 @@ namespace Tests\Laravel\Feature\Controllers;
 
 use Tests\Laravel\TestCase;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use App\Models\User;
 
@@ -45,6 +46,16 @@ class GdprControllerTest extends TestCase
     {
         $this->authenticatedUser();
 
+        // consent_types is reference data that is not seeded in the test schema
+        DB::table('consent_types')->insertOrIgnore([
+            'slug' => 'marketing',
+            'name' => 'Marketing',
+            'current_version' => '1.0',
+            'current_text' => 'Marketing consent',
+            'is_active' => 1,
+        ]);
+        DB::table('consent_types')->where('slug', 'marketing')->update(['is_active' => 1]);
+
         $response = $this->apiPost('/gdpr/consent', [
             'consent_type' => 'marketing',
             'granted' => true,
@@ -69,7 +80,7 @@ class GdprControllerTest extends TestCase
         $this->authenticatedUser();
 
         $response = $this->apiPost('/gdpr/request', [
-            'type' => 'export',
+            'type' => 'data_export',
         ]);
 
         $this->assertContains($response->getStatusCode(), [200, 201]);

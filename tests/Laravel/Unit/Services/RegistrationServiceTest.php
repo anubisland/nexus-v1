@@ -62,6 +62,7 @@ class RegistrationServiceTest extends TestCase
     {
         $mockQuery = Mockery::mock();
         $mockQuery->shouldReceive('where')->andReturnSelf();
+        $mockQuery->shouldReceive('lockForUpdate')->andReturnSelf();
         $mockQuery->shouldReceive('exists')->andReturn(true);
         $this->mockUser->shouldReceive('newQuery')->andReturn($mockQuery);
 
@@ -103,7 +104,7 @@ class RegistrationServiceTest extends TestCase
 
     public function test_resendVerification_returns_token_for_pending_user(): void
     {
-        $user = Mockery::mock(User::class);
+        $user = Mockery::mock(User::class)->makePartial();
         $user->shouldReceive('update')->once();
 
         $mockQuery = Mockery::mock();

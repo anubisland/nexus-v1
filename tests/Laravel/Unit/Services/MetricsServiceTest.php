@@ -7,11 +7,18 @@
 namespace Tests\Laravel\Unit\Services;
 
 use App\Services\MetricsService;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Laravel\TestCase;
 
+/**
+ * MetricsService is tenant-scoped (tenant id is the first argument) and
+ * stores events in metrics(event, data JSON) — tested against the real DB.
+ */
 class MetricsServiceTest extends TestCase
 {
+    use DatabaseTransactions;
+
     private MetricsService $service;
 
     protected function setUp(): void
@@ -22,66 +29,65 @@ class MetricsServiceTest extends TestCase
 
     public function test_store_inserts_metric(): void
     {
-        DB::shouldReceive('table')->with('metrics')->andReturnSelf();
-        DB::shouldReceive('insert')->once()->with(\Mockery::on(function ($data) {
-            return $data['name'] === 'page_load_time'
-                && $data['value'] === 1.5
-                && $data['tags'] === '{"page":"home"}';
-        }))->andReturn(true);
+        $this->service->store($this->testTenantId, 'page_load_time', 1.5, ['page' => 'home']);
 
-        $this->service->store('page_load_time', 1.5, ['page' => 'home']);
+        $row = DB::table('metrics')
+            ->where('tenant_id', $this->testTenantId)
+            ->where('event', 'page_load_time')
+            ->orderByDesc('id')
+            ->first();
+
+        $this->assertNotNull($row);
+        $data = json_decode($row->data, true);
+        $this->assertSame(1.5, (float) $data['value']);
+        $this->assertSame(['page' => 'home'], $data['tags']);
     }
 
-    public function test_store_null_tags_when_empty(): void
+    public function test_record_stores_null_data_when_empty(): void
     {
-        DB::shouldReceive('table')->with('metrics')->andReturnSelf();
-        DB::shouldReceive('insert')->once()->with(\Mockery::on(function ($data) {
-            return $data['tags'] === null;
-        }))->andReturn(true);
+        $this->service->record($this->testTenantId, 'counter_empty');
 
-        $this->service->store('counter', 1.0);
+        $row = DB::table('metrics')
+            ->where('tenant_id', $this->testTenantId)
+            ->where('event', 'counter_empty')
+            ->first();
+
+        $this->assertNotNull($row);
+        $this->assertNull($row->data);
     }
 
     public function test_getSummary_returns_aggregates(): void
     {
-        DB::shouldReceive('table')->with('metrics')->andReturnSelf();
-        DB::shouldReceive('where')->andReturnSelf();
-        DB::shouldReceive('selectRaw')->andReturnSelf();
-        DB::shouldReceive('first')->andReturn((object) [
-            'count' => 10, 'sum' => 50.0, 'avg' => 5.0, 'min' => 1.0, 'max' => 10.0,
-        ]);
+        $this->service->record($this->testTenantId, 'summary_a');
+        $this->service->record($this->testTenantId, 'summary_a');
+        $this->service->record($this->testTenantId, 'summary_b');
 
-        $result = $this->service->getSummary('page_load_time');
+        $result = $this->service->getSummary($this->testTenantId, 'day');
 
-        $this->assertSame(10, $result['count']);
-        $this->assertSame(50.0, $result['sum']);
-        $this->assertSame(5.0, $result['avg']);
+        $this->assertSame('day', $result['period']);
+        $this->assertGreaterThanOrEqual(3, $result['total_events']);
+        $this->assertSame(2, (int) $result['events_by_type']['summary_a']);
+        $this->assertSame(1, (int) $result['events_by_type']['summary_b']);
     }
 
-    public function test_getSummary_with_date_range(): void
+    public function test_getSummary_with_date_range_excludes_outside_rows(): void
     {
-        DB::shouldReceive('table')->with('metrics')->andReturnSelf();
-        DB::shouldReceive('where')->andReturnSelf();
-        DB::shouldReceive('selectRaw')->andReturnSelf();
-        DB::shouldReceive('first')->andReturn((object) [
-            'count' => 5, 'sum' => 25.0, 'avg' => 5.0, 'min' => 3.0, 'max' => 7.0,
-        ]);
+        $this->service->record($this->testTenantId, 'ranged_event');
 
-        $result = $this->service->getSummary('metric', '2026-01-01', '2026-03-01');
-        $this->assertSame(5, $result['count']);
+        $result = $this->service->getSummary($this->testTenantId, 'week', '2020-01-01', '2020-03-01');
+
+        $this->assertArrayNotHasKey('ranged_event', $result['events_by_type']);
+        $this->assertStringStartsWith('2020-01-01', $result['start']);
     }
 
-    public function test_getTimeSeries_returns_recent_values(): void
+    public function test_getTimeSeries_returns_recent_values_for_tenant_only(): void
     {
-        DB::shouldReceive('table')->with('metrics')->andReturnSelf();
-        DB::shouldReceive('where')->andReturnSelf();
-        DB::shouldReceive('orderByDesc')->andReturnSelf();
-        DB::shouldReceive('limit')->andReturnSelf();
-        DB::shouldReceive('get')->andReturn(collect([
-            (object) ['name' => 'metric', 'value' => 1.0, 'recorded_at' => '2026-03-21'],
-        ]));
+        $this->service->record($this->testTenantId, 'series_metric', ['value' => 1.0]);
+        $this->service->record(999, 'series_metric', ['value' => 2.0]);
 
-        $result = $this->service->getTimeSeries('metric', 10);
+        $result = $this->service->getTimeSeries($this->testTenantId, 'series_metric', 10);
+
         $this->assertCount(1, $result);
+        $this->assertSame($this->testTenantId, (int) $result[0]['tenant_id']);
     }
 }

@@ -177,7 +177,7 @@ class ListingsControllerTest extends TestCase
             'category_id' => 1,
             'location' => 'Dublin',
             'price' => 2.0,
-            'service_type' => 'in_person',
+            'service_type' => 'physical_only',
         ]);
 
         $this->assertContains($response->getStatusCode(), [200, 201]);
@@ -491,7 +491,7 @@ class ListingsControllerTest extends TestCase
         ]);
 
         // Manually insert a saved-listing record for the other tenant
-        DB::table('saved_listings')->insertOrIgnore([
+        DB::table('user_saved_listings')->insertOrIgnore([
             'user_id' => $otherUser->id,
             'listing_id' => $otherListing->id,
             'tenant_id' => 999,

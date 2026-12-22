@@ -1225,11 +1225,15 @@ Route::get('/v2/caring-community/invite/{code}', [\App\Http\Controllers\Api\Cari
     ->withoutMiddleware('auth:sanctum')
     ->middleware('throttle:60,1');
 
-// Member-facing caring community endpoints (auth:sanctum via global middleware)
-Route::post('/v2/caring-community/request-help', [\App\Http\Controllers\Api\CaringCommunityApiController::class, 'requestHelp']);
-Route::post('/v2/caring-community/request-help/voice', [\App\Http\Controllers\Api\CaringCommunityApiController::class, 'requestHelpVoice'])
-    ->middleware('throttle:20,1');
-Route::post('/v2/caring-community/offer-favour', [\App\Http\Controllers\Api\CaringCommunityApiController::class, 'offerFavour']);
+// Member-facing caring community endpoints (auth:sanctum via global middleware).
+// These sit inside the admin route group above, so the 'admin' middleware must be
+// removed explicitly or ordinary members get 403.
+Route::withoutMiddleware('admin')->group(function () {
+    Route::post('/v2/caring-community/request-help', [\App\Http\Controllers\Api\CaringCommunityApiController::class, 'requestHelp']);
+    Route::post('/v2/caring-community/request-help/voice', [\App\Http\Controllers\Api\CaringCommunityApiController::class, 'requestHelpVoice'])
+        ->middleware('throttle:20,1');
+    Route::post('/v2/caring-community/offer-favour', [\App\Http\Controllers\Api\CaringCommunityApiController::class, 'offerFavour']);
+});
 
 Route::get('/v2/admin/caring-community/workflow', [\App\Http\Controllers\Api\AdminCaringCommunityController::class, 'workflow']);
 Route::put('/v2/admin/caring-community/workflow/policy', [\App\Http\Controllers\Api\AdminCaringCommunityController::class, 'updatePolicy']);

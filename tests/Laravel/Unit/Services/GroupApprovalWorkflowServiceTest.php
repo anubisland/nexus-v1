@@ -8,69 +8,36 @@ declare(strict_types=1);
 
 namespace Tests\Laravel\Unit\Services;
 
-use Tests\Laravel\TestCase;
-use App\Core\Database;
-use App\Core\TenantContext;
+use App\Models\Group;
+use App\Models\User;
 use App\Services\GroupApprovalWorkflowService;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Tests\Laravel\TestCase;
 
 /**
  * GroupApprovalWorkflowService Tests
  *
  * Tests group creation approval workflow including
  * submission, approval, and rejection processes.
+ * Fixtures are created per test inside a rolled-back transaction.
  */
-class GroupApprovalWorkflowServiceTest extends \Tests\Laravel\TestCase
+class GroupApprovalWorkflowServiceTest extends TestCase
 {
-    protected static ?int $staticTenantId = null;
-    protected static ?int $testUserId = null;
-    protected static ?int $testGroupId = null;
+    use DatabaseTransactions;
 
-    public static function setUpBeforeClass(): void
+    private int $userId;
+    private int $groupId;
+
+    protected function setUp(): void
     {
-        parent::setUpBeforeClass();
+        parent::setUp();
 
-        self::$staticTenantId = 2;
-        TenantContext::setById(self::$staticTenantId);
+        $user = User::factory()->forTenant($this->testTenantId)->create();
+        $group = Group::factory()->forTenant($this->testTenantId)->create(['owner_id' => $user->id]);
 
-        self::createTestData();
-    }
-
-    protected static function createTestData(): void
-    {
-        $ts = time();
-
-        // Create test user
-        Database::query(
-            "INSERT INTO users (tenant_id, email, username, first_name, last_name, name, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, NOW())",
-            [self::$staticTenantId, "grpappr_{$ts}@test.com", "grpappr_{$ts}", 'Approval', 'User', 'Approval User']
-        );
-        self::$testUserId = (int)Database::getInstance()->lastInsertId();
-
-        // Create test group
-        Database::query(
-            "INSERT INTO `groups` (tenant_id, name, description, owner_id, created_at)
-             VALUES (?, ?, ?, ?, NOW())",
-            [self::$staticTenantId, "Test Group {$ts}", 'Test group for approval', self::$testUserId]
-        );
-        self::$testGroupId = (int)Database::getInstance()->lastInsertId();
-    }
-
-    public static function tearDownAfterClass(): void
-    {
-        if (self::$testGroupId) {
-            try {
-                Database::query("DELETE FROM group_approval_requests WHERE group_id = ?", [self::$testGroupId]);
-                Database::query("DELETE FROM `groups` WHERE id = ?", [self::$testGroupId]);
-            } catch (\Exception $e) {}
-        }
-        if (self::$testUserId) {
-            try {
-                Database::query("DELETE FROM users WHERE id = ?", [self::$testUserId]);
-            } catch (\Exception $e) {}
-        }
-
-        parent::tearDownAfterClass();
+        $this->userId = (int) $user->id;
+        $this->groupId = (int) $group->id;
     }
 
     // ==========================================
@@ -92,52 +59,42 @@ class GroupApprovalWorkflowServiceTest extends \Tests\Laravel\TestCase
     public function testSubmitForApprovalReturnsRequestId(): void
     {
         $requestId = GroupApprovalWorkflowService::submitForApproval(
-            self::$testGroupId,
-            self::$testUserId,
+            $this->groupId,
+            $this->userId,
             'Please approve this group'
         );
 
         $this->assertNotNull($requestId);
         $this->assertIsNumeric($requestId);
-
-        // Cleanup
-        Database::query("DELETE FROM group_approval_requests WHERE id = ?", [$requestId]);
     }
 
     public function testSubmitForApprovalCreatesRequest(): void
     {
         $requestId = GroupApprovalWorkflowService::submitForApproval(
-            self::$testGroupId,
-            self::$testUserId,
+            $this->groupId,
+            $this->userId,
             'Test notes'
         );
 
         // Verify request was created with pending status
-        $stmt = Database::query("SELECT status FROM group_approval_requests WHERE id = ?", [$requestId]);
-        $request = $stmt->fetch();
-        $this->assertEquals('pending', $request['status']);
-
-        // Cleanup
-        Database::query("DELETE FROM group_approval_requests WHERE id = ?", [$requestId]);
+        $status = DB::table('group_approval_requests')->where('id', $requestId)->value('status');
+        $this->assertEquals('pending', $status);
     }
 
     public function testSubmitForApprovalPreventsDuplicates(): void
     {
         $requestId1 = GroupApprovalWorkflowService::submitForApproval(
-            self::$testGroupId,
-            self::$testUserId
+            $this->groupId,
+            $this->userId
         );
 
         $requestId2 = GroupApprovalWorkflowService::submitForApproval(
-            self::$testGroupId,
-            self::$testUserId
+            $this->groupId,
+            $this->userId
         );
 
         // Should return the same ID (existing pending request)
         $this->assertEquals($requestId1, $requestId2);
-
-        // Cleanup
-        Database::query("DELETE FROM group_approval_requests WHERE id = ?", [$requestId1]);
     }
 
     // ==========================================
@@ -147,8 +104,8 @@ class GroupApprovalWorkflowServiceTest extends \Tests\Laravel\TestCase
     public function testGetRequestReturnsValidStructure(): void
     {
         $requestId = GroupApprovalWorkflowService::submitForApproval(
-            self::$testGroupId,
-            self::$testUserId
+            $this->groupId,
+            $this->userId
         );
 
         $request = GroupApprovalWorkflowService::getRequest($requestId);
@@ -157,9 +114,6 @@ class GroupApprovalWorkflowServiceTest extends \Tests\Laravel\TestCase
         $this->assertArrayHasKey('group_id', $request);
         $this->assertArrayHasKey('submitted_by', $request);
         $this->assertArrayHasKey('status', $request);
-
-        // Cleanup
-        Database::query("DELETE FROM group_approval_requests WHERE id = ?", [$requestId]);
     }
 
     // ==========================================
@@ -169,13 +123,13 @@ class GroupApprovalWorkflowServiceTest extends \Tests\Laravel\TestCase
     public function testApproveGroupChangesRequestStatus(): void
     {
         $requestId = GroupApprovalWorkflowService::submitForApproval(
-            self::$testGroupId,
-            self::$testUserId
+            $this->groupId,
+            $this->userId
         );
 
         $result = GroupApprovalWorkflowService::approveGroup(
             $requestId,
-            self::$testUserId,
+            $this->userId,
             'Approved!'
         );
 
@@ -184,27 +138,24 @@ class GroupApprovalWorkflowServiceTest extends \Tests\Laravel\TestCase
         // Verify request status changed to approved
         $request = GroupApprovalWorkflowService::getRequest($requestId);
         $this->assertEquals('approved', $request['status']);
-
-        // Cleanup
-        Database::query("DELETE FROM group_approval_requests WHERE id = ?", [$requestId]);
     }
 
     public function testApproveGroupReturnsFalseForInvalidId(): void
     {
-        $result = GroupApprovalWorkflowService::approveGroup(999999, self::$testUserId);
+        $result = GroupApprovalWorkflowService::approveGroup(999999, $this->userId);
         $this->assertFalse($result);
     }
 
     public function testRejectGroupChangesRequestStatus(): void
     {
         $requestId = GroupApprovalWorkflowService::submitForApproval(
-            self::$testGroupId,
-            self::$testUserId
+            $this->groupId,
+            $this->userId
         );
 
         $result = GroupApprovalWorkflowService::rejectGroup(
             $requestId,
-            self::$testUserId,
+            $this->userId,
             'Needs changes'
         );
 
@@ -213,8 +164,5 @@ class GroupApprovalWorkflowServiceTest extends \Tests\Laravel\TestCase
         // Verify request status changed to rejected
         $request = GroupApprovalWorkflowService::getRequest($requestId);
         $this->assertEquals('rejected', $request['status']);
-
-        // Cleanup
-        Database::query("DELETE FROM group_approval_requests WHERE id = ?", [$requestId]);
     }
 }

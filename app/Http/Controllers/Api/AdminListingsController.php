@@ -267,11 +267,26 @@ class AdminListingsController extends BaseApiController
         $adminId = $this->requireAdmin();
         $reason = $this->input('reason', '');
 
-        $result = $this->listingModerationService->reject($id, $adminId, $reason);
+        $listing = DB::selectOne(
+            "SELECT id, moderation_status FROM listings WHERE id = ? AND tenant_id = ?",
+            [$id, $this->getTenantId()]
+        );
+        if (!$listing) {
+            return $this->respondWithError('NOT_FOUND', __('api.listing_not_found'), null, 404);
+        }
+        // The service returns a bare false for each of these; report them distinctly.
+        if (trim((string) $reason) === '') {
+            return $this->respondWithError('VALIDATION_ERROR', __('api.listing_reject_reason_required'), 'reason', 422);
+        }
+        if ($listing->moderation_status !== 'pending_review') {
+            return $this->respondWithError('INVALID_STATE', __('api.listing_not_pending_review'), null, 409);
+        }
+
+        // rejectListing() resolves the tenant itself; reject() takes (tenantId, listingId, ...).
+        $result = $this->listingModerationService->rejectListing($id, $adminId, (string) $reason);
 
         if (!$result['success']) {
-            $status = $result['error'] === __('api.listing_not_found') ? 404 : 422;
-            return $this->respondWithError('REJECT_FAILED', $result['error'], null, $status);
+            return $this->respondWithError('REJECT_FAILED', $result['error'], null, 422);
         }
 
         return $this->respondWithData(['rejected' => true, 'id' => $id]);

@@ -142,7 +142,8 @@ class GroupsControllerTest extends TestCase
 
         $response = $this->apiPost('/v2/groups', []);
 
-        $this->assertContains($response->getStatusCode(), [400, 422]);
+        $response->assertStatus(422);
+        $response->assertJsonPath('errors.0.field', 'name');
     }
 
     // ------------------------------------------------------------------
@@ -152,7 +153,16 @@ class GroupsControllerTest extends TestCase
     public function test_owner_can_update_group(): void
     {
         $user = $this->authenticatedUser();
-        $group = $this->createGroup(['owner_id' => $user->id]);
+        $group = $this->createGroup(['owner_id' => $user->id, 'visibility' => 'private']);
+        // Edit rights come from an active owner/admin membership row (GroupService::canModify),
+        // which GroupService::create() inserts; the factory does not.
+        \Illuminate\Support\Facades\DB::table('group_members')->insert([
+            'tenant_id' => $this->testTenantId,
+            'group_id'  => $group->id,
+            'user_id'   => $user->id,
+            'status'    => 'active',
+            'role'      => 'owner',
+        ]);
 
         $response = $this->apiPut("/v2/groups/{$group->id}", [
             'name' => 'Updated Group Name',
@@ -269,7 +279,9 @@ class GroupsControllerTest extends TestCase
 
         $response = $this->apiPost('/v2/groups/999999/join');
 
-        $response->assertStatus(404);
+        // GroupsController::join has no 404 branch: "not found" falls through to 422 JOIN_FAILED
+        $response->assertStatus(422);
+        $response->assertJsonPath('errors.0.code', 'JOIN_FAILED');
     }
 
     // ------------------------------------------------------------------
@@ -301,7 +313,8 @@ class GroupsControllerTest extends TestCase
     public function test_members_returns_list(): void
     {
         $user = $this->authenticatedUser();
-        $group = $this->createGroup(['owner_id' => $user->id]);
+        // Factory picks visibility at random; private groups hide members from non-members.
+        $group = $this->createGroup(['owner_id' => $user->id, 'visibility' => 'public']);
 
         $response = $this->apiGet("/v2/groups/{$group->id}/members");
 
@@ -417,6 +430,8 @@ class GroupsControllerTest extends TestCase
 
         $response = $this->apiPost("/v2/groups/{$otherGroup->id}/join");
 
-        $this->assertContains($response->getStatusCode(), [403, 404]);
+        // Tenant-scoped lookup cannot see the foreign group: rejected as JOIN_FAILED (422)
+        $response->assertStatus(422);
+        $response->assertJsonPath('errors.0.code', 'JOIN_FAILED');
     }
 }

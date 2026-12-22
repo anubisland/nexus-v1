@@ -94,7 +94,8 @@ class JobBiasAuditServiceTest extends TestCase
 
         $result = $this->service->generateReport($this->testTenantId);
 
-        $stages = array_column($result['funnel'], 'stage');
+        // funnel is a stage => count map (consumed as such by admin JobBiasAudit.tsx)
+        $stages = array_keys($result['funnel']);
         $this->assertContains('applied', $stages);
         $this->assertContains('screening', $stages);
         $this->assertContains('interview', $stages);
@@ -102,17 +103,17 @@ class JobBiasAuditServiceTest extends TestCase
         $this->assertContains('accepted', $stages);
     }
 
-    public function test_generateReport_funnel_has_percentage_and_count(): void
+    public function test_generateReport_funnel_maps_stage_to_integer_count(): void
     {
         $this->mockDbForReport(totalApps: 20);
 
         $result = $this->service->generateReport($this->testTenantId);
 
-        foreach ($result['funnel'] as $stage) {
-            $this->assertArrayHasKey('stage', $stage);
-            $this->assertArrayHasKey('count', $stage);
-            $this->assertArrayHasKey('percentage', $stage);
+        foreach ($result['funnel'] as $stage => $count) {
+            $this->assertIsString($stage);
+            $this->assertIsInt($count);
         }
+        $this->assertSame(20, $result['funnel']['applied']);
     }
 
     public function test_generateReport_funnel_zero_total_returns_zero_percentages(): void
@@ -121,9 +122,8 @@ class JobBiasAuditServiceTest extends TestCase
 
         $result = $this->service->generateReport($this->testTenantId);
 
-        foreach ($result['funnel'] as $stage) {
-            $this->assertSame(0, $stage['count']);
-            $this->assertSame(0, $stage['percentage']);
+        foreach ($result['funnel'] as $count) {
+            $this->assertSame(0, $count);
         }
     }
 
@@ -138,7 +138,7 @@ class JobBiasAuditServiceTest extends TestCase
         $this->assertArrayNotHasKey('accepted', $result['rejection_rates']);
     }
 
-    public function test_generateReport_skills_match_has_acceptance_rate(): void
+    public function test_generateReport_skills_match_has_counts_and_averages(): void
     {
         $this->mockDbForReport();
 
@@ -146,7 +146,8 @@ class JobBiasAuditServiceTest extends TestCase
 
         $this->assertArrayHasKey('accepted_count', $result['skills_match_correlation']);
         $this->assertArrayHasKey('rejected_count', $result['skills_match_correlation']);
-        $this->assertArrayHasKey('acceptance_rate', $result['skills_match_correlation']);
+        $this->assertArrayHasKey('accepted_avg', $result['skills_match_correlation']);
+        $this->assertArrayHasKey('rejected_avg', $result['skills_match_correlation']);
     }
 
     public function test_generateReport_source_effectiveness_contains_direct(): void

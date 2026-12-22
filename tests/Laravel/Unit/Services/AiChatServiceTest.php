@@ -8,12 +8,16 @@ namespace Tests\Laravel\Unit\Services;
 
 use Tests\Laravel\TestCase;
 use App\Services\AiChatService;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class AiChatServiceTest extends TestCase
 {
+    use DatabaseTransactions;
+
     private AiChatService $service;
 
     protected function setUp(): void
@@ -24,7 +28,7 @@ class AiChatServiceTest extends TestCase
 
     public function test_chat_returns_error_when_api_key_missing(): void
     {
-        config(['services.openai.key' => null]);
+        config(['services.openai.api_key' => null]);
 
         $result = $this->service->chat(1, 'Hello');
 
@@ -34,7 +38,7 @@ class AiChatServiceTest extends TestCase
 
     public function test_chat_calls_openai_and_saves_message(): void
     {
-        config(['services.openai.key' => 'test-key']);
+        config(['services.openai.api_key' => 'test-key']);
 
         Http::fake([
             'api.openai.com/*' => Http::response([
@@ -42,18 +46,20 @@ class AiChatServiceTest extends TestCase
             ]),
         ]);
 
-        DB::shouldReceive('table')->with('ai_chat_messages')->andReturnSelf();
-        DB::shouldReceive('insert')->once();
+        $userId = (int) User::factory()->forTenant($this->testTenantId)->create()->id;
 
-        $result = $this->service->chat(1, 'Hi');
+        $result = $this->service->chat($userId, 'Hi');
 
         $this->assertFalse($result['error']);
         $this->assertSame('Hello there!', $result['reply']);
+
+        $history = $this->service->getHistory($userId);
+        $this->assertEqualsCanonicalizing(['Hi', 'Hello there!'], array_column($history, 'content'));
     }
 
     public function test_chat_returns_error_on_http_failure(): void
     {
-        config(['services.openai.key' => 'test-key']);
+        config(['services.openai.api_key' => 'test-key']);
 
         Http::fake([
             'api.openai.com/*' => Http::response([], 500),
@@ -84,25 +90,29 @@ class AiChatServiceTest extends TestCase
 
     public function test_getHistory_returns_array(): void
     {
-        DB::shouldReceive('table')->with('ai_chat_messages')->andReturnSelf();
-        DB::shouldReceive('where')->andReturnSelf();
-        DB::shouldReceive('orderByDesc')->andReturnSelf();
-        DB::shouldReceive('limit')->andReturnSelf();
-        DB::shouldReceive('get')->andReturn(collect([]));
+        $userId = (int) User::factory()->forTenant($this->testTenantId)->create()->id;
 
-        $result = $this->service->getHistory(1);
-        $this->assertIsArray($result);
+        $result = $this->service->getHistory($userId);
+        $this->assertSame([], $result);
     }
 
     public function test_getHistory_clamps_limit_to_200(): void
     {
-        DB::shouldReceive('table')->with('ai_chat_messages')->andReturnSelf();
-        DB::shouldReceive('where')->andReturnSelf();
-        DB::shouldReceive('orderByDesc')->andReturnSelf();
-        DB::shouldReceive('limit')->with(200)->andReturnSelf();
-        DB::shouldReceive('get')->andReturn(collect([]));
+        $userId = (int) User::factory()->forTenant($this->testTenantId)->create()->id;
+        $conversationId = DB::table('ai_conversations')->insertGetId([
+            'tenant_id' => $this->testTenantId,
+            'user_id' => $userId,
+            'title' => 'Clamp test',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('ai_messages')->insert(array_map(fn ($i) => [
+            'conversation_id' => $conversationId,
+            'role' => 'user',
+            'content' => "Message {$i}",
+            'created_at' => now(),
+        ], range(1, 205)));
 
-        $this->service->getHistory(1, 500);
-        $this->assertTrue(true);
+        $this->assertCount(200, $this->service->getHistory($userId, 500));
     }
 }

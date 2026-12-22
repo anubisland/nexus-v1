@@ -67,6 +67,12 @@ class StoryServiceTest extends TestCase
         $mockPdo->shouldReceive('lastInsertId')->andReturn('42');
         DB::shouldReceive('getPdo')->once()->andReturn($mockPdo);
 
+        // notifyConnections() author lookup — no author row, so no fan-out
+        DB::shouldReceive('selectOne')->once()->andReturn(null);
+
+        // formatStory() → getStickers()
+        DB::shouldReceive('select')->andReturn([]);
+
         // getStoryById (inner query)
         DB::shouldReceive('selectOne')
             ->once()
@@ -152,6 +158,12 @@ class StoryServiceTest extends TestCase
         $mockPdo->shouldReceive('lastInsertId')->andReturn('1');
         DB::shouldReceive('getPdo')->once()->andReturn($mockPdo);
 
+        // notifyConnections() author lookup — no author row, so no fan-out
+        DB::shouldReceive('selectOne')->once()->andReturn(null);
+
+        // formatStory() → getStickers()
+        DB::shouldReceive('select')->andReturn([]);
+
         DB::shouldReceive('selectOne')
             ->once()
             ->andReturn((object) [
@@ -205,9 +217,10 @@ class StoryServiceTest extends TestCase
             ->once()
             ->andReturn((object) ['id' => 1, 'user_id' => 10]);
 
-        DB::shouldReceive('statement')
+        // INSERT IGNORE into story_views — 1 row inserted, so view_count is bumped
+        DB::shouldReceive('affectingStatement')
             ->once()
-            ->andReturn(true);
+            ->andReturn(1);
 
         DB::shouldReceive('update')
             ->once()
@@ -294,9 +307,15 @@ class StoryServiceTest extends TestCase
 
     public function test_reactToStory_inserts_valid_reaction(): void
     {
+        // Story owned by the reactor → no realtime broadcast to the owner
         DB::shouldReceive('selectOne')
             ->once()
-            ->andReturn((object) ['id' => 1]);
+            ->andReturn((object) ['id' => 1, 'user_id' => 5]);
+
+        // No existing reaction from this user
+        DB::shouldReceive('selectOne')
+            ->once()
+            ->andReturn(null);
 
         DB::shouldReceive('insert')
             ->once()
@@ -313,7 +332,11 @@ class StoryServiceTest extends TestCase
         foreach ($validTypes as $type) {
             DB::shouldReceive('selectOne')
                 ->once()
-                ->andReturn((object) ['id' => 1]);
+                ->andReturn((object) ['id' => 1, 'user_id' => 5]);
+
+            DB::shouldReceive('selectOne')
+                ->once()
+                ->andReturn(null);
 
             DB::shouldReceive('insert')
                 ->once()
@@ -405,6 +428,10 @@ class StoryServiceTest extends TestCase
                 'poll_options' => json_encode(['Red', 'Blue']),
             ]);
 
+        DB::shouldReceive('transaction')
+            ->once()
+            ->andReturnUsing(fn (callable $cb) => $cb());
+
         // Already voted
         DB::shouldReceive('selectOne')
             ->once()
@@ -427,15 +454,19 @@ class StoryServiceTest extends TestCase
                 'poll_options' => json_encode(['Red', 'Blue', 'Green']),
             ]);
 
+        DB::shouldReceive('transaction')
+            ->once()
+            ->andReturnUsing(fn (callable $cb) => $cb());
+
         // Existing vote check (none)
         DB::shouldReceive('selectOne')
             ->once()
             ->andReturn(null);
 
-        // Insert vote
-        DB::shouldReceive('insert')
-            ->once()
-            ->andReturn(true);
+        // Insert vote via query builder insertOrIgnore()
+        $builder = \Mockery::mock();
+        $builder->shouldReceive('insertOrIgnore')->once()->andReturn(1);
+        DB::shouldReceive('table')->with('story_poll_votes')->once()->andReturn($builder);
 
         // getPollResults
         DB::shouldReceive('select')
@@ -612,6 +643,11 @@ class StoryServiceTest extends TestCase
 
     public function test_cleanupExpired_deactivates_and_cleans_media(): void
     {
+        // Archive step — nothing to archive
+        DB::shouldReceive('affectingStatement')
+            ->once()
+            ->andReturn(0);
+
         // Deactivate expired
         DB::shouldReceive('update')
             ->once()
@@ -632,6 +668,10 @@ class StoryServiceTest extends TestCase
 
     public function test_cleanupExpired_skips_logging_when_nothing_to_deactivate(): void
     {
+        DB::shouldReceive('affectingStatement')
+            ->once()
+            ->andReturn(0);
+
         DB::shouldReceive('update')
             ->once()
             ->andReturn(0);
@@ -729,6 +769,11 @@ class StoryServiceTest extends TestCase
                     'poll_options' => null,
                 ],
             ]);
+
+        // formatStory() → getStickers()
+        DB::shouldReceive('select')
+            ->once()
+            ->andReturn([]);
 
         $result = $this->service->getUserStories(5, 1);
 

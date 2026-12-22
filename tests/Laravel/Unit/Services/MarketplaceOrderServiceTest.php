@@ -12,11 +12,24 @@ use App\Models\MarketplaceListing;
 use App\Models\MarketplaceOffer;
 use App\Models\MarketplaceOrder;
 use App\Models\MarketplaceSellerProfile;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Mockery;
 
 class MarketplaceOrderServiceTest extends TestCase
 {
+    use DatabaseTransactions;
+
+    /** Status changes notify buyer/seller in-app, so both must be real users. */
+    private function withParties(MarketplaceOrder $order): void
+    {
+        $order->id = 1;
+        $order->order_number = 'ORD-TEST-1';
+        $order->buyer_id = User::factory()->forTenant($this->testTenantId)->create()->id;
+        $order->seller_id = User::factory()->forTenant($this->testTenantId)->create()->id;
+    }
+
     // -----------------------------------------------------------------
     //  createFromOffer — guard clause
     // -----------------------------------------------------------------
@@ -64,6 +77,7 @@ class MarketplaceOrderServiceTest extends TestCase
         $order->status = 'paid';
         $order->shipping_method = null;
         $order->shouldReceive('save')->once();
+        $this->withParties($order);
 
         $result = MarketplaceOrderService::markShipped($order, [
             'shipping_method' => 'express',
@@ -84,6 +98,7 @@ class MarketplaceOrderServiceTest extends TestCase
         $order->status = 'paid';
         $order->shipping_method = 'standard';
         $order->shouldReceive('save')->once();
+        $this->withParties($order);
 
         $result = MarketplaceOrderService::markShipped($order, [
             'tracking_number' => 'TR456',
@@ -114,6 +129,7 @@ class MarketplaceOrderServiceTest extends TestCase
         $order = Mockery::mock(MarketplaceOrder::class)->makePartial();
         $order->status = 'shipped';
         $order->shouldReceive('save')->once();
+        $this->withParties($order);
 
         $result = MarketplaceOrderService::confirmDelivery($order);
 
@@ -128,6 +144,7 @@ class MarketplaceOrderServiceTest extends TestCase
         $order = Mockery::mock(MarketplaceOrder::class)->makePartial();
         $order->status = 'paid';
         $order->shouldReceive('save')->once();
+        $this->withParties($order);
 
         $result = MarketplaceOrderService::confirmDelivery($order);
 

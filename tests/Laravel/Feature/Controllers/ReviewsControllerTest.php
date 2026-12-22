@@ -183,6 +183,9 @@ class ReviewsControllerTest extends TestCase
         Review::factory()->forTenant($this->testTenantId)->create([
             'reviewer_id' => $user->id,
             'receiver_id' => $other->id,
+            // Without a transaction_id, duplicates are only blocked within 24h;
+            // the factory's created_at is random over 6 months, so pin it.
+            'created_at' => now(),
         ]);
 
         $response = $this->apiPost('/v2/reviews', [

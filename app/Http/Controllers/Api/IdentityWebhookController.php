@@ -37,7 +37,8 @@ class IdentityWebhookController extends BaseApiController
     {
         // Rate limit webhooks (generous but protective)
         $ip = \App\Core\ClientIp::get();
-        if ($this->rateLimitService->check("webhook:identity:$ip", 60, 60)) {
+        // check() returns true while attempts remain — reject when it is false.
+        if (!$this->rateLimitService->check("webhook:identity:$ip", 60, 60)) {
             return $this->respondWithError(
                 ApiErrorCodes::RATE_LIMIT_EXCEEDED,
                 'Too many webhook requests',
@@ -45,7 +46,7 @@ class IdentityWebhookController extends BaseApiController
                 429
             );
         }
-        $this->rateLimitService->increment("webhook:identity:$ip", 60);
+        $this->rateLimitService->increment("webhook:identity:$ip", 60, 60);
 
         // Extract provider slug from route
         $providerSlug = request()->route('provider_slug');

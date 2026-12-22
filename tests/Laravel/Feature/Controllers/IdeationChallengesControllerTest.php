@@ -9,6 +9,8 @@ namespace Tests\Laravel\Feature\Controllers;
 use Tests\Laravel\TestCase;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Laravel\Sanctum\Sanctum;
+use App\Core\TenantContext;
+use Illuminate\Support\Facades\DB;
 use App\Models\User;
 
 /**
@@ -17,6 +19,18 @@ use App\Models\User;
 class IdeationChallengesControllerTest extends TestCase
 {
     use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // 'ideation_challenges' is off by default (TenantFeatureConfig); enable it for the test tenant.
+        $tenant = DB::table('tenants')->where('id', $this->testTenantId)->first();
+        $features = $tenant && !empty($tenant->features) ? (json_decode($tenant->features, true) ?: []) : [];
+        $features['ideation_challenges'] = true;
+        DB::table('tenants')->where('id', $this->testTenantId)->update(['features' => json_encode($features)]);
+        TenantContext::setById($this->testTenantId);
+    }
 
     private function authenticatedUser(): User
     {

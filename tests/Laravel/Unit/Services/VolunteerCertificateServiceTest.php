@@ -48,11 +48,14 @@ class VolunteerCertificateServiceTest extends TestCase
         DB::shouldReceive('table')->with('vol_certificates')->andReturnSelf();
         DB::shouldReceive('where')->andReturnSelf();
         DB::shouldReceive('orderByDesc')->andReturnSelf();
+        DB::shouldReceive('limit')->with(21)->andReturnSelf(); // page size + 1 to detect has_more
         DB::shouldReceive('get')->andReturn(collect([]));
 
         $result = VolunteerCertificateService::getUserCertificates(1);
         $this->assertIsArray($result);
-        $this->assertEmpty($result);
+        $this->assertSame([], $result['items']);
+        $this->assertNull($result['cursor']);
+        $this->assertFalse($result['has_more']);
     }
 
     public function test_generateHtml_returns_null_when_cert_not_found(): void

@@ -119,7 +119,8 @@ class TimeOverflowAdapterTest extends TestCase
 
         $this->assertSame(42, $payload['partner_id']);
         $this->assertSame('555', $payload['external_transaction_id']);
-        $this->assertSame('outbound', $payload['direction']);
+        // Direction is inverted: Nexus 'outbound' is 'inbound' from TimeOverflow's perspective.
+        $this->assertSame('inbound', $payload['direction']);
         $this->assertSame(5400, $payload['amount']); // 1.5h → 5400s
         $this->assertSame('alice@example.com', $payload['remote_user_identifier']);
         $this->assertSame('Thanks', $payload['reason']);

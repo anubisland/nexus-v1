@@ -30,46 +30,43 @@ class NotifyMessageReceivedTest extends TestCase
         );
     }
 
+    /**
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
     public function test_handle_dispatches_notification_to_recipients(): void
     {
-        $sender = new User();
-        $sender->id = 10;
-        $sender->first_name = 'Bob';
+        // Direct messages are 1-to-1: the recipient is message->receiver_id.
+        // NotificationDispatcher must be aliased before anything autoloads it.
+        $dispatcher = Mockery::mock('alias:' . NotificationDispatcher::class);
 
-        $message = new Message();
-        $conversationId = 42;
+        DB::beginTransaction();
+        try {
+            $sender = User::factory()->forTenant($this->testTenantId)->create(['first_name' => 'Bob']);
+            $receiver = User::factory()->forTenant($this->testTenantId)->create();
 
-        $event = new MessageSent($message, $sender, $conversationId, 2);
+            $message = new Message();
+            $message->id = 1;
+            $message->receiver_id = $receiver->id;
+            $message->body = 'Hello';
 
-        // Mock DB query for conversation participants
-        DB::shouldReceive('table')
-            ->with('conversation_participants')
-            ->andReturnSelf();
-        DB::shouldReceive('where')
-            ->with('conversation_id', 42)
-            ->andReturnSelf();
-        DB::shouldReceive('where')
-            ->with('user_id', '!=', 10)
-            ->andReturnSelf();
-        DB::shouldReceive('pluck')
-            ->with('user_id')
-            ->andReturn(collect([20, 30]));
+            $dispatcher->shouldReceive('dispatch')
+                ->once()
+                ->with(
+                    $receiver->id,
+                    'global',
+                    null,
+                    'new_message',
+                    Mockery::type('string'),
+                    '/messages/' . $sender->id,
+                    Mockery::type('string')
+                );
 
-        Mockery::mock('alias:' . NotificationDispatcher::class)
-            ->shouldReceive('dispatch')
-            ->twice()
-            ->with(
-                Mockery::type('int'),
-                'global',
-                null,
-                'new_message',
-                'Bob sent you a message',
-                '/messages/42',
-                null
-            );
-
-        $listener = new NotifyMessageReceived();
-        $listener->handle($event);
+            $event = new MessageSent($message, $sender, 42, $this->testTenantId);
+            (new NotifyMessageReceived())->handle($event);
+        } finally {
+            DB::rollBack();
+        }
     }
 
     public function test_handle_catches_exceptions_and_logs_error(): void

@@ -266,7 +266,9 @@ class SocialAuthService
             throw new \RuntimeException('User not found.');
         }
 
-        $hasPassword = ! empty($user->password);
+        // Password login verifies users.password_hash (AuthController::login); the legacy
+        // `password` column holds an unusable random value for OAuth-created accounts.
+        $hasPassword = ! empty($user->password_hash);
         $hasPasskey = false;
         if (\Schema::hasTable('webauthn_credentials')) {
             $hasPasskey = DB::table('webauthn_credentials')

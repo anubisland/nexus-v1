@@ -12,6 +12,8 @@ use App\Models\JobVacancy;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Laravel\Sanctum\Sanctum;
+use App\Core\TenantContext;
+use Illuminate\Support\Facades\DB;
 use Tests\Laravel\TestCase;
 
 /**
@@ -23,6 +25,18 @@ use Tests\Laravel\TestCase;
 class JobVacanciesControllerTest extends TestCase
 {
     use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // 'job_vacancies' is off by default (TenantFeatureConfig); enable it for the test tenant.
+        $tenant = DB::table('tenants')->where('id', $this->testTenantId)->first();
+        $features = $tenant && !empty($tenant->features) ? (json_decode($tenant->features, true) ?: []) : [];
+        $features['job_vacancies'] = true;
+        DB::table('tenants')->where('id', $this->testTenantId)->update(['features' => json_encode($features)]);
+        TenantContext::setById($this->testTenantId);
+    }
 
     // ------------------------------------------------------------------
     //  Helpers

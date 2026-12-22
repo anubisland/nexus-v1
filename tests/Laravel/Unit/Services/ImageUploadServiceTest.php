@@ -22,12 +22,27 @@ class ImageUploadServiceTest extends TestCase
         $this->service = new ImageUploadService();
     }
 
+    /**
+     * The service checks size with filesize() on the real temp path, so each
+     * mocked upload is backed by a temp file of the requested size.
+     */
+    private function tempFileOfSize(int $bytes): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'imgup');
+        $handle = fopen($path, 'wb');
+        ftruncate($handle, $bytes);
+        fclose($handle);
+        $this->beforeApplicationDestroyed(fn () => @unlink($path));
+
+        return $path;
+    }
+
     // ─── upload ──────────────────────────────────────────────────
 
     public function test_upload_exceeds_max_size_throws(): void
     {
         $file = Mockery::mock(UploadedFile::class);
-        $file->shouldReceive('getSize')->andReturn(20 * 1024 * 1024); // 20MB
+        $file->shouldReceive('getPathname')->andReturn($this->tempFileOfSize(20 * 1024 * 1024)); // 20MB
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('File exceeds maximum size');
@@ -38,7 +53,7 @@ class ImageUploadServiceTest extends TestCase
     public function test_upload_invalid_mime_type_throws(): void
     {
         $file = Mockery::mock(UploadedFile::class);
-        $file->shouldReceive('getSize')->andReturn(1024);
+        $file->shouldReceive('getPathname')->andReturn($this->tempFileOfSize(1024));
         $file->shouldReceive('getMimeType')->andReturn('application/pdf');
 
         $this->expectException(\InvalidArgumentException::class);
@@ -50,7 +65,7 @@ class ImageUploadServiceTest extends TestCase
     public function test_upload_valid_image_stores_and_returns_result(): void
     {
         $file = Mockery::mock(UploadedFile::class);
-        $file->shouldReceive('getSize')->andReturn(1024);
+        $file->shouldReceive('getPathname')->andReturn($this->tempFileOfSize(1024));
         $file->shouldReceive('getMimeType')->andReturn('image/jpeg');
         $file->shouldReceive('getClientOriginalExtension')->andReturn('jpg');
         $file->shouldReceive('storeAs')->once()->andReturn('tenant_2/uploads/test.jpg');

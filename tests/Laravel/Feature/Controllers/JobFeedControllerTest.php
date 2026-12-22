@@ -9,7 +9,9 @@ namespace Tests\Laravel\Feature\Controllers;
 use App\Models\JobVacancy;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use App\Core\TenantContext;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Tests\Laravel\TestCase;
 
 /**
@@ -43,6 +45,13 @@ class JobFeedControllerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // job_vacancies is off by default in this fork — enable it for the test tenant.
+        $tenant = DB::table('tenants')->where('id', $this->testTenantId)->first();
+        $features = json_decode((string) ($tenant->features ?? '{}'), true) ?: [];
+        $features['job_vacancies'] = true;
+        DB::table('tenants')->where('id', $this->testTenantId)->update(['features' => json_encode($features)]);
+        TenantContext::setById($this->testTenantId);
 
         // Clear feed caches before each test so we get fresh data
         Cache::forget("job_feed_rss_{$this->testTenantId}");

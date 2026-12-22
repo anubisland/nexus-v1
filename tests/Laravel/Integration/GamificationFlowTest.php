@@ -15,6 +15,7 @@ use App\Models\UserBadge;
 use App\Models\UserXpLog;
 use App\Services\GamificationService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use App\Core\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
@@ -36,21 +37,18 @@ class GamificationFlowTest extends TestCase
     {
         parent::setUp();
 
-        // Seed tenant settings for gamification
-        DB::table('tenant_settings')->insertOrIgnore([
-            [
-                'tenant_id' => $this->testTenantId,
-                'category'  => 'general',
-                'name'      => 'gamification_enabled',
-                'value'     => '1',
-            ],
-            [
-                'tenant_id' => $this->testTenantId,
-                'category'  => 'general',
-                'name'      => 'exchange_workflow_enabled',
-                'value'     => '1',
-            ],
-        ]);
+        // Gamification is off by default; enable it for the test tenant.
+        $tenant = DB::table('tenants')->where('id', $this->testTenantId)->first();
+        $features = [];
+        if ($tenant && !empty($tenant->features)) {
+            $decoded = is_string($tenant->features) ? json_decode($tenant->features, true) : $tenant->features;
+            $features = is_array($decoded) ? $decoded : [];
+        }
+        $features['gamification'] = true;
+        DB::table('tenants')
+            ->where('id', $this->testTenantId)
+            ->update(['features' => json_encode($features)]);
+        TenantContext::setById($this->testTenantId);
     }
 
     // =========================================================================
@@ -111,10 +109,10 @@ class GamificationFlowTest extends TestCase
             'type'         => 'offer',
             'price'        => 1.00,
             'hours_estimate' => 1.00,
-            'service_type' => 'remote',
+            'service_type' => 'remote_only',
         ]);
 
-        $this->assertContains($response->getStatusCode(), [200, 201]);
+        $this->assertContains($response->getStatusCode(), [200, 201], $response->getContent());
 
         // Check if XP was logged
         $xpLog = UserXpLog::where('user_id', $user->id)
@@ -405,7 +403,7 @@ class GamificationFlowTest extends TestCase
             'type'         => 'offer',
             'price'        => 1.00,
             'hours_estimate' => 1.00,
-            'service_type' => 'remote',
+            'service_type' => 'remote_only',
         ]);
 
         $this->assertContains($listingResponse->getStatusCode(), [200, 201]);

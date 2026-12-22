@@ -440,7 +440,7 @@ class GoalsControllerTest extends TestCase
             'description' => 'A template created by admin.',
         ]);
 
-        $this->assertContains($response->getStatusCode(), [200, 201]);
+        $this->assertContains($response->getStatusCode(), [200, 201], $response->getContent());
     }
 
     public function test_create_template_requires_title(): void

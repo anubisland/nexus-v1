@@ -36,7 +36,7 @@ class ListingCreatedTest extends TestCase
         );
     }
 
-    public function test_broadcast_on_returns_public_tenant_feed_channel(): void
+    public function test_broadcast_on_returns_private_tenant_feed_channel(): void
     {
         $listing = new Listing();
         $user = new User();
@@ -47,7 +47,8 @@ class ListingCreatedTest extends TestCase
 
         $this->assertCount(1, $channels);
         $this->assertInstanceOf(Channel::class, $channels[0]);
-        $this->assertEquals('tenant.7.feed', $channels[0]->name);
+        $this->assertInstanceOf(\Illuminate\Broadcasting\PrivateChannel::class, $channels[0]);
+        $this->assertEquals('private-tenant.7.feed', $channels[0]->name);
     }
 
     public function test_broadcast_as_returns_correct_name(): void

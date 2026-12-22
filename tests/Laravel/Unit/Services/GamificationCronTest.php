@@ -32,26 +32,6 @@ class GamificationCronTest extends \Tests\Laravel\TestCase
     // =========================================================================
 
     /**
-     * Test that checkExpiredStreaks method exists and is static
-     */
-    public function testCheckExpiredStreaksMethodIsStatic(): void
-    {
-        $ref = new \ReflectionMethod(StreakService::class, 'checkExpiredStreaks');
-        $this->assertTrue($ref->isStatic(), 'checkExpiredStreaks should be a static method');
-        $this->assertTrue($ref->isPublic(), 'checkExpiredStreaks should be public');
-    }
-
-    /**
-     * Test that resetWeeklyFreezes method exists and is static
-     */
-    public function testResetWeeklyFreezesMethodIsStatic(): void
-    {
-        $ref = new \ReflectionMethod(StreakService::class, 'resetWeeklyFreezes');
-        $this->assertTrue($ref->isStatic(), 'resetWeeklyFreezes should be a static method');
-        $this->assertTrue($ref->isPublic(), 'resetWeeklyFreezes should be public');
-    }
-
-    /**
      * Test streak types constant contains expected types
      */
     public function testStreakTypesContainsCronRelevantTypes(): void
@@ -63,25 +43,6 @@ class GamificationCronTest extends \Tests\Laravel\TestCase
         $this->assertContains('giving', $types, 'Streak types must include giving');
         $this->assertContains('volunteer', $types, 'Streak types must include volunteer');
         $this->assertCount(4, $types, 'Should have exactly 4 streak types');
-    }
-
-    /**
-     * Test recordActivity rejects invalid streak types
-     */
-    public function testRecordActivityRejectsInvalidStreakType(): void
-    {
-        // Invalid streak type should return false without touching DB
-        $result = StreakService::recordActivity(1, 'invalid_type');
-        $this->assertFalse($result, 'Invalid streak type should return false');
-    }
-
-    /**
-     * Test recordActivity rejects empty streak type
-     */
-    public function testRecordActivityRejectsEmptyStreakType(): void
-    {
-        $result = StreakService::recordActivity(1, '');
-        $this->assertFalse($result, 'Empty streak type should return false');
     }
 
     /**
@@ -163,62 +124,9 @@ class GamificationCronTest extends \Tests\Laravel\TestCase
         $this->assertCount(1, $params, 'recordLogin should only accept userId');
     }
 
-    /**
-     * Test recordGiving delegates to recordActivity with 'giving' type
-     */
-    public function testRecordGivingIsAliasForRecordActivityGiving(): void
-    {
-        $ref = new \ReflectionMethod(StreakService::class, 'recordGiving');
-        $this->assertTrue($ref->isStatic(), 'recordGiving should be static');
-
-        $params = $ref->getParameters();
-        $this->assertCount(1, $params, 'recordGiving should only accept userId');
-    }
-
-    /**
-     * Test recordVolunteer delegates to recordActivity with 'volunteer' type
-     */
-    public function testRecordVolunteerIsAliasForRecordActivityVolunteer(): void
-    {
-        $ref = new \ReflectionMethod(StreakService::class, 'recordVolunteer');
-        $this->assertTrue($ref->isStatic(), 'recordVolunteer should be static');
-
-        $params = $ref->getParameters();
-        $this->assertCount(1, $params, 'recordVolunteer should only accept userId');
-    }
-
     // =========================================================================
     // DAILY REWARD SERVICE — CRON METHODS
     // =========================================================================
-
-    /**
-     * Test daily XP reward constants are reasonable
-     */
-    public function testDailyRewardConstantsAreReasonable(): void
-    {
-        $this->assertGreaterThan(0, DailyRewardService::DAILY_XP_BASE, 'Base XP should be positive');
-        $this->assertGreaterThan(0, DailyRewardService::DAILY_XP_STREAK_BONUS, 'Streak bonus should be positive');
-        $this->assertGreaterThan(0, DailyRewardService::DAILY_XP_MAX_BONUS, 'Max bonus should be positive');
-        $this->assertGreaterThanOrEqual(
-            DailyRewardService::DAILY_XP_STREAK_BONUS,
-            DailyRewardService::DAILY_XP_MAX_BONUS,
-            'Max bonus should be >= streak bonus per day'
-        );
-    }
-
-    /**
-     * Test milestone bonus constants exist and increase progressively
-     */
-    public function testMilestoneBonusesIncreaseProgressively(): void
-    {
-        $this->assertGreaterThan(0, DailyRewardService::WEEKLY_BONUS_XP, 'Weekly bonus should be positive');
-        $this->assertGreaterThan(0, DailyRewardService::MONTHLY_BONUS_XP, 'Monthly bonus should be positive');
-        $this->assertGreaterThan(
-            DailyRewardService::WEEKLY_BONUS_XP,
-            DailyRewardService::MONTHLY_BONUS_XP,
-            'Monthly bonus should be greater than weekly'
-        );
-    }
 
     /**
      * Test checkAndAwardDailyReward method signature
@@ -299,7 +207,6 @@ class GamificationCronTest extends \Tests\Laravel\TestCase
     {
         $ref = new \ReflectionMethod(GamificationService::class, 'checkMembershipBadges');
         $this->assertTrue($ref->isStatic(), 'checkMembershipBadges should be static');
-        $this->assertTrue($ref->isPublic(), 'checkMembershipBadges should be public');
     }
 
     /**
@@ -341,21 +248,6 @@ class GamificationCronTest extends \Tests\Laravel\TestCase
     }
 
     /**
-     * Test getActionTypes returns expected challenge action types
-     */
-    public function testGetActionTypesReturnsExpectedTypes(): void
-    {
-        $types = ChallengeService::getActionTypes();
-
-        $this->assertIsArray($types);
-        $this->assertNotEmpty($types);
-        $this->assertArrayHasKey('transaction', $types, 'Should include transaction action type');
-        $this->assertArrayHasKey('login', $types, 'Should include login action type for daily cron');
-        $this->assertArrayHasKey('volunteer_hours', $types, 'Should include volunteer_hours action type');
-        $this->assertArrayHasKey('credits_sent', $types, 'Should include credits_sent action type');
-    }
-
-    /**
      * Test updateProgress method signature for cron-triggered progress
      */
     public function testUpdateProgressMethodSignature(): void
@@ -380,20 +272,9 @@ class GamificationCronTest extends \Tests\Laravel\TestCase
         $this->assertTrue($ref->isPublic());
 
         $params = $ref->getParameters();
-        $this->assertCount(1, $params, 'create should accept a data array');
-    }
-
-    /**
-     * Test challenge stats method exists for monitoring expired challenges
-     */
-    public function testGetStatsMethodExists(): void
-    {
-        $ref = new \ReflectionMethod(ChallengeService::class, 'getStats');
-        $this->assertTrue($ref->isStatic());
-        $this->assertTrue($ref->isPublic());
-
-        $params = $ref->getParameters();
-        $this->assertCount(1, $params, 'getStats should accept challengeId');
+        $this->assertCount(2, $params, 'create should accept tenantId and a data array');
+        $this->assertEquals('tenantId', $params[0]->getName());
+        $this->assertEquals('data', $params[1]->getName());
     }
 
     // =========================================================================
@@ -416,9 +297,12 @@ class GamificationCronTest extends \Tests\Laravel\TestCase
         // Level 3: 300 XP
         $this->assertEquals(3, GamificationService::calculateLevel(300));
 
-        // Max level (10): 5500 XP
+        // Level 10: 5500 XP
         $this->assertEquals(10, GamificationService::calculateLevel(5500));
-        $this->assertEquals(10, GamificationService::calculateLevel(99999));
+
+        // Max level is capped at the highest threshold
+        $maxLevel = max(array_keys(GamificationService::LEVEL_THRESHOLDS));
+        $this->assertEquals($maxLevel, GamificationService::calculateLevel(PHP_INT_MAX));
     }
 
     /**

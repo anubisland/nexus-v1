@@ -9,6 +9,7 @@ namespace Tests\Laravel\Unit\Services;
 use Tests\Laravel\TestCase;
 use App\Services\DeliverableService;
 use Illuminate\Support\Facades\DB;
+use Mockery;
 
 class DeliverableServiceTest extends TestCase
 {
@@ -66,12 +67,13 @@ class DeliverableServiceTest extends TestCase
         $mockQuery->shouldReceive('count')->andReturn(0);
         $mockQuery->shouldReceive('orderByDesc')->andReturnSelf();
         $mockQuery->shouldReceive('offset')->with(0)->andReturnSelf();
-        $mockQuery->shouldReceive('limit')->with(100)->andReturnSelf();
+        $mockQuery->shouldReceive('limit')->with(100)->once()->andReturnSelf();
         $mockQuery->shouldReceive('get->map->all')->andReturn([]);
 
         DB::shouldReceive('table')->with('deliverables')->andReturn($mockQuery);
 
-        $this->service->getAll(2, ['limit' => 500]);
+        $result = $this->service->getAll(2, ['limit' => 500]);
+        $this->assertEquals(0, $result['total']);
     }
 
     // =========================================================================
@@ -133,9 +135,10 @@ class DeliverableServiceTest extends TestCase
             ->withArgs(function ($data) {
                 return !array_key_exists('evil_field', $data) && array_key_exists('title', $data);
             })
+            ->once()
             ->andReturn(1);
 
-        $this->service->update(1, 2, ['title' => 'OK', 'evil_field' => 'bad']);
+        $this->assertTrue($this->service->update(1, 2, ['title' => 'OK', 'evil_field' => 'bad']));
     }
 
     // =========================================================================

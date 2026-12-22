@@ -17,7 +17,7 @@ class BlockUserServiceTest extends TestCase
     public function test_block_throws_when_blocking_self(): void
     {
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Cannot block yourself');
+        $this->expectExceptionMessage(__('api.cannot_block_yourself'));
 
         BlockUserService::block(42, 42);
     }

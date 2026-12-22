@@ -195,6 +195,7 @@ class JobModerationServiceTest extends TestCase
     public function test_approveJob_returns_true_on_success(): void
     {
         $jobMock = Mockery::mock();
+        $jobMock->user_id = 7; // poster, notified after moderation
         $jobMock->shouldReceive('update')->once()->with(Mockery::on(function ($data) {
             return $data['moderation_status'] === 'approved'
                 && $data['status'] === 'open'
@@ -208,6 +209,8 @@ class JobModerationServiceTest extends TestCase
 
         $this->jobVacancyAlias->shouldReceive('where')->with('id', 42)->andReturn($queryMock);
         Log::shouldReceive('info')->once();
+        // Poster notification is best-effort; a failure there is only logged as a warning.
+        Log::shouldReceive('warning')->zeroOrMoreTimes();
 
         $result = JobModerationService::approveJob(42, 5);
 
@@ -217,6 +220,7 @@ class JobModerationServiceTest extends TestCase
     public function test_approveJob_stores_notes(): void
     {
         $jobMock = Mockery::mock();
+        $jobMock->user_id = 7; // poster, notified after moderation
         $jobMock->shouldReceive('update')->once()->with(Mockery::on(function ($data) {
             return $data['moderation_notes'] === 'Looks good to me';
         }))->andReturn(true);
@@ -227,6 +231,8 @@ class JobModerationServiceTest extends TestCase
 
         $this->jobVacancyAlias->shouldReceive('where')->with('id', 42)->andReturn($queryMock);
         Log::shouldReceive('info')->once();
+        // Poster notification is best-effort; a failure there is only logged as a warning.
+        Log::shouldReceive('warning')->zeroOrMoreTimes();
 
         $result = JobModerationService::approveJob(42, 5, 'Looks good to me');
 
@@ -249,6 +255,7 @@ class JobModerationServiceTest extends TestCase
     public function test_approveJob_returns_false_on_exception(): void
     {
         $jobMock = Mockery::mock();
+        $jobMock->user_id = 7; // poster, notified after moderation
         $jobMock->shouldReceive('update')->andThrow(new \RuntimeException('DB error'));
 
         $queryMock = Mockery::mock();
@@ -268,6 +275,7 @@ class JobModerationServiceTest extends TestCase
     public function test_rejectJob_returns_true_on_success(): void
     {
         $jobMock = Mockery::mock();
+        $jobMock->user_id = 7; // poster, notified after moderation
         $jobMock->shouldReceive('update')->once()->with(Mockery::on(function ($data) {
             return $data['moderation_status'] === 'rejected'
                 && $data['status'] === 'closed'
@@ -282,6 +290,8 @@ class JobModerationServiceTest extends TestCase
 
         $this->jobVacancyAlias->shouldReceive('where')->with('id', 42)->andReturn($queryMock);
         Log::shouldReceive('info')->once();
+        // Poster notification is best-effort; a failure there is only logged as a warning.
+        Log::shouldReceive('warning')->zeroOrMoreTimes();
 
         $result = JobModerationService::rejectJob(42, 5, 'Violates policy');
 
@@ -304,6 +314,7 @@ class JobModerationServiceTest extends TestCase
     public function test_rejectJob_returns_false_on_exception(): void
     {
         $jobMock = Mockery::mock();
+        $jobMock->user_id = 7; // poster, notified after moderation
         $jobMock->shouldReceive('update')->andThrow(new \RuntimeException('DB error'));
 
         $queryMock = Mockery::mock();
@@ -323,6 +334,7 @@ class JobModerationServiceTest extends TestCase
     public function test_flagJob_returns_true_on_success(): void
     {
         $jobMock = Mockery::mock();
+        $jobMock->user_id = 7; // poster, notified after moderation
         $jobMock->shouldReceive('update')->once()->with(Mockery::on(function ($data) {
             return $data['moderation_status'] === 'flagged'
                 && $data['moderation_notes'] === 'Suspicious content'
@@ -337,6 +349,8 @@ class JobModerationServiceTest extends TestCase
 
         $this->jobVacancyAlias->shouldReceive('where')->with('id', 42)->andReturn($queryMock);
         Log::shouldReceive('info')->once();
+        // Poster notification is best-effort; a failure there is only logged as a warning.
+        Log::shouldReceive('warning')->zeroOrMoreTimes();
 
         $result = JobModerationService::flagJob(42, 5, 'Suspicious content');
 
@@ -359,6 +373,7 @@ class JobModerationServiceTest extends TestCase
     public function test_flagJob_returns_false_on_exception(): void
     {
         $jobMock = Mockery::mock();
+        $jobMock->user_id = 7; // poster, notified after moderation
         $jobMock->shouldReceive('update')->andThrow(new \RuntimeException('DB error'));
 
         $queryMock = Mockery::mock();

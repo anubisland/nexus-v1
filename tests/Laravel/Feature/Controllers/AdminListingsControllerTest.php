@@ -297,6 +297,8 @@ class AdminListingsControllerTest extends TestCase
             'description' => 'Awaiting moderation decision',
             'type' => 'offer',
             'status' => 'pending',
+            // ListingModerationService::reject() only acts on listings in the review queue
+            'moderation_status' => 'pending_review',
             'created_at' => now(),
         ]);
 

@@ -9,12 +9,13 @@ declare(strict_types=1);
 namespace Tests\Laravel\Unit\Services;
 
 use Tests\Laravel\TestCase;
-use App\Core\Database;
 use App\Core\TenantContext;
 use App\Services\ShiftSwapService;
 use App\Services\ShiftWaitlistService;
 use App\Services\VolunteerCheckInService;
 use App\Services\VolunteerService;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 
 /**
  * VolunteerFlowIntegrationTest
@@ -24,6 +25,8 @@ use App\Services\VolunteerService;
  */
 class VolunteerFlowIntegrationTest extends \Tests\Laravel\TestCase
 {
+    use DatabaseTransactions;
+
     private const TENANT_ID = 2;
 
     protected function setUp(): void
@@ -45,17 +48,18 @@ class VolunteerFlowIntegrationTest extends \Tests\Laravel\TestCase
         $orgId    = $this->createOrganization($ownerId, 'approved');
 
         // Create opportunity via service
-        $oppId = VolunteerService::createOpportunity($ownerId, [
+        $opportunity = VolunteerService::createOpportunity($ownerId, [
             'organization_id' => $orgId,
             'title'           => 'Integration Test Opportunity',
             'description'     => 'Test opportunity for lifecycle test',
             'location'        => 'Remote',
         ]);
-        $this->assertNotNull($oppId, 'createOpportunity should succeed');
+        $this->assertNotNull($opportunity->id, 'createOpportunity should succeed');
 
-        // Apply
-        $appId = VolunteerService::apply($userId, $oppId);
-        $this->assertNotNull($appId, 'apply should succeed');
+        // Apply (signature is apply(opportunityId, userId) and returns the VolApplication)
+        $application = VolunteerService::apply((int) $opportunity->id, $userId);
+        $appId = (int) $application->id;
+        $this->assertGreaterThan(0, $appId, 'apply should succeed');
 
         // Approve application
         $approved = VolunteerService::handleApplication($appId, $ownerId, 'approve');
@@ -134,18 +138,18 @@ class VolunteerFlowIntegrationTest extends \Tests\Laravel\TestCase
         [$opportunityId, $shiftA] = $this->createOpportunityAndShift($ownerId);
 
         // Create a second shift
-        Database::query(
+        $this->query(
             'INSERT INTO vol_shifts (tenant_id, opportunity_id, start_time, end_time, capacity, created_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 5 DAY), DATE_ADD(DATE_ADD(NOW(), INTERVAL 5 DAY), INTERVAL 2 HOUR), 5, NOW())',
             [self::TENANT_ID, $opportunityId]
         );
-        $shiftB = (int)Database::getInstance()->lastInsertId();
+        $shiftB = (int)DB::getPdo()->lastInsertId();
 
         // Approve both users
-        Database::query(
+        $this->query(
             "INSERT INTO vol_applications (tenant_id, opportunity_id, user_id, shift_id, status, created_at) VALUES (?, ?, ?, ?, 'approved', NOW())",
             [self::TENANT_ID, $opportunityId, $userA, $shiftA]
         );
-        Database::query(
+        $this->query(
             "INSERT INTO vol_applications (tenant_id, opportunity_id, user_id, shift_id, status, created_at) VALUES (?, ?, ?, ?, 'approved', NOW())",
             [self::TENANT_ID, $opportunityId, $userB, $shiftB]
         );
@@ -159,11 +163,11 @@ class VolunteerFlowIntegrationTest extends \Tests\Laravel\TestCase
         $this->assertNotNull($swapId, 'requestSwap should succeed');
 
         // User A cancels the swap
-        $cancelled = ShiftSwapService::cancel($swapId, $userA);
+        $cancelled = ShiftSwapService::cancel($swapId, $userA, self::TENANT_ID);
         $this->assertTrue($cancelled);
 
         // Assert swap status is cancelled
-        $status = (string)Database::query(
+        $status = (string)$this->query(
             'SELECT status FROM vol_shift_swap_requests WHERE id = ? AND tenant_id = ?',
             [$swapId, self::TENANT_ID]
         )->fetchColumn();
@@ -183,7 +187,7 @@ class VolunteerFlowIntegrationTest extends \Tests\Laravel\TestCase
         [$opportunityId, $shiftId] = $this->createOpportunityAndShift($ownerId);
 
         // Approve the user for the shift
-        Database::query(
+        $this->query(
             "INSERT INTO vol_applications (tenant_id, opportunity_id, user_id, shift_id, status, created_at) VALUES (?, ?, ?, ?, 'approved', NOW())",
             [self::TENANT_ID, $opportunityId, $userId, $shiftId]
         );
@@ -194,22 +198,22 @@ class VolunteerFlowIntegrationTest extends \Tests\Laravel\TestCase
         $this->assertNotEmpty($token);
 
         // Move shift into the 30-minute check-in window
-        Database::query(
+        $this->query(
             'UPDATE vol_shifts SET start_time = DATE_ADD(NOW(), INTERVAL 10 MINUTE), end_time = DATE_ADD(NOW(), INTERVAL 2 HOUR) WHERE id = ?',
             [$shiftId]
         );
 
         // Verify check-in
-        $checkIn = VolunteerCheckInService::verifyCheckIn($token);
+        $checkIn = (new VolunteerCheckInService())->verifyCheckIn($token);
         $this->assertNotNull($checkIn, 'verifyCheckIn should succeed within window');
         $this->assertSame('checked_in', $checkIn['status']);
 
         // Check out
-        $checkedOut = VolunteerCheckInService::checkOut($token);
+        $checkedOut = (new VolunteerCheckInService())->checkOut($token);
         $this->assertTrue($checkedOut, 'checkOut should succeed');
 
         // Verify DB status
-        $dbStatus = (string)Database::query(
+        $dbStatus = (string)$this->query(
             'SELECT status FROM vol_shift_checkins WHERE qr_token = ? AND tenant_id = ?',
             [$token, self::TENANT_ID]
         )->fetchColumn();
@@ -223,21 +227,21 @@ class VolunteerFlowIntegrationTest extends \Tests\Laravel\TestCase
     private function createUser(string $prefix): int
     {
         $uniq = $prefix . '-' . str_replace('.', '', (string)microtime(true)) . '-' . random_int(1000, 9999);
-        Database::query(
+        $this->query(
             'INSERT INTO users (tenant_id, email, username, first_name, last_name, name, balance, is_approved, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, NOW())',
             [self::TENANT_ID, $uniq . '@example.test', $uniq, 'Test', 'User', 'Test User', 0]
         );
-        return (int)Database::getInstance()->lastInsertId();
+        return (int)DB::getPdo()->lastInsertId();
     }
 
     private function createOrganization(int $ownerId, string $status = 'approved'): int
     {
         $uniq = 'org-' . str_replace('.', '', (string)microtime(true)) . '-' . random_int(1000, 9999);
-        Database::query(
+        $this->query(
             'INSERT INTO vol_organizations (tenant_id, user_id, name, description, contact_email, status, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())',
             [self::TENANT_ID, $ownerId, $uniq, 'Test organization description', $uniq . '@example.test', $status]
         );
-        return (int)Database::getInstance()->lastInsertId();
+        return (int)DB::getPdo()->lastInsertId();
     }
 
     /** @return array{0:int,1:int} [opportunityId, shiftId] */
@@ -245,16 +249,16 @@ class VolunteerFlowIntegrationTest extends \Tests\Laravel\TestCase
     {
         $orgId = $this->createOrganization($ownerId, 'approved');
         $uniq  = 'opp-' . str_replace('.', '', (string)microtime(true)) . '-' . random_int(1000, 9999);
-        Database::query(
+        $this->query(
             "INSERT INTO vol_opportunities (tenant_id, organization_id, created_by, title, description, location, status, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?, 'open', 1, NOW())",
             [self::TENANT_ID, $orgId, $ownerId, $uniq, 'Test opportunity', 'Remote']
         );
-        $opportunityId = (int)Database::getInstance()->lastInsertId();
-        Database::query(
+        $opportunityId = (int)DB::getPdo()->lastInsertId();
+        $this->query(
             'INSERT INTO vol_shifts (tenant_id, opportunity_id, start_time, end_time, capacity, created_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 3 DAY), DATE_ADD(DATE_ADD(NOW(), INTERVAL 3 DAY), INTERVAL 2 HOUR), 5, NOW())',
             [self::TENANT_ID, $opportunityId]
         );
-        $shiftId = (int)Database::getInstance()->lastInsertId();
+        $shiftId = (int)DB::getPdo()->lastInsertId();
         return [$opportunityId, $shiftId];
     }
 
@@ -262,7 +266,7 @@ class VolunteerFlowIntegrationTest extends \Tests\Laravel\TestCase
     private function requireTables(array $tables): void
     {
         foreach ($tables as $table) {
-            $exists = (int)Database::query(
+            $exists = (int)$this->query(
                 'SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
                 [$table]
             )->fetchColumn();
@@ -270,5 +274,17 @@ class VolunteerFlowIntegrationTest extends \Tests\Laravel\TestCase
                 $this->markTestSkipped('Required table not present in test DB: ' . $table);
             }
         }
+    }
+
+    /**
+     * Run a raw prepared statement on the test connection (replaces the removed
+     * legacy App\Core\Database::query() helper).
+     */
+    private function query(string $sql, array $params = []): \PDOStatement
+    {
+        $stmt = DB::getPdo()->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt;
     }
 }

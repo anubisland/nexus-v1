@@ -18,9 +18,13 @@ class MetricsControllerTest extends TestCase
 {
     use DatabaseTransactions;
 
-    private function authenticatedUser(): User
+    private function authenticatedUser(bool $admin = false): User
     {
-        $user = User::factory()->forTenant($this->testTenantId)->create([
+        $factory = User::factory()->forTenant($this->testTenantId);
+        if ($admin) {
+            $factory = $factory->admin();
+        }
+        $user = $factory->create([
             'status' => 'active',
             'is_approved' => true,
         ]);
@@ -48,10 +52,11 @@ class MetricsControllerTest extends TestCase
     {
         $this->authenticatedUser();
 
+        // Contract: event (required), properties (optional object), duration_ms (optional).
         $response = $this->apiPost('/v2/metrics', [
-            'name' => 'page_load',
-            'value' => 1200,
-            'page' => '/dashboard',
+            'event' => 'page_load',
+            'properties' => ['page' => '/dashboard'],
+            'duration_ms' => 1200,
         ]);
 
         $this->assertContains($response->getStatusCode(), [200, 201, 204]);
@@ -68,9 +73,18 @@ class MetricsControllerTest extends TestCase
         $response->assertStatus(401);
     }
 
-    public function test_summary_returns_data(): void
+    public function test_summary_returns_403_for_regular_member(): void
     {
         $this->authenticatedUser();
+
+        $response = $this->apiGet('/v2/metrics/summary');
+
+        $response->assertStatus(403);
+    }
+
+    public function test_summary_returns_data_for_admin(): void
+    {
+        $this->authenticatedUser(admin: true);
 
         $response = $this->apiGet('/v2/metrics/summary');
 

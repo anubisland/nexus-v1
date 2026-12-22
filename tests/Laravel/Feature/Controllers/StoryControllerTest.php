@@ -280,7 +280,8 @@ class StoryControllerTest extends TestCase
             'reaction_type' => 'heart',
         ]);
 
-        $response->assertStatus(400);
+        $response->assertStatus(404);
+        $response->assertJsonPath('errors.0.code', 'NOT_FOUND');
     }
 
     public function test_react_fails_for_invalid_reaction_type(): void

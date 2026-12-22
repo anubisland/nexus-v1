@@ -89,7 +89,8 @@ class CategoryTest extends TestCase
 
     public function test_scope_active(): void
     {
+        // categories has no status column; active() is a deliberate no-op
         $query = Category::withoutGlobalScopes()->active();
-        $this->assertStringContainsString('`status`', $query->toSql());
+        $this->assertStringNotContainsString('where', $query->toSql());
     }
 }

@@ -53,15 +53,21 @@ class EventNotificationServiceTest extends TestCase
 
     public function test_notifyAttendees_skips_organizer(): void
     {
-        $event = (object) ['id' => 1, 'title' => 'Test Event', 'user_id' => 10];
-        DB::shouldReceive('table->where->where->select->first')->andReturn($event);
-        DB::shouldReceive('table->where->where->whereIn->distinct->pluck->map->all')
-            ->andReturn([10, 20, 30]); // 10 is organizer
+        // The service now joins event_rsvps to users, so use real rows.
+        DB::beginTransaction();
+        try {
+            [$eventId, $organizerId] = $this->createEventWithOrganizer();
+            $this->addRsvp($eventId, $organizerId, 'going');
+            $this->addRsvp($eventId, $this->createUserId(), 'going');
+            $this->addRsvp($eventId, $this->createUserId(), 'interested');
 
-        $this->notificationAlias->shouldReceive('create')->twice(); // 20 and 30 only
+            $this->notificationAlias->shouldReceive('create')->twice(); // organizer skipped
 
-        $result = $this->service->notifyAttendees(2, 1, 'Event updated');
-        $this->assertEquals(2, $result);
+            $result = $this->service->notifyAttendees($this->testTenantId, $eventId, 'Event updated');
+            $this->assertEquals(2, $result);
+        } finally {
+            DB::rollBack();
+        }
     }
 
     public function test_notifyAttendees_catches_exceptions(): void
@@ -88,35 +94,40 @@ class EventNotificationServiceTest extends TestCase
 
     public function test_notifyCancellation_notifies_rsvp_and_waitlisted_users(): void
     {
-        $event = (object) ['id' => 1, 'title' => 'Test Event'];
-        DB::shouldReceive('table->where->where->select->first')->andReturn($event);
-        DB::shouldReceive('table->where->where->whereIn->distinct->pluck->map->all')
-            ->andReturn([10, 20]); // RSVP users
-        DB::shouldReceive('table->where->where->where->distinct->pluck->map->all')
-            ->andReturn([30]); // Waitlisted
+        DB::beginTransaction();
+        try {
+            [$eventId] = $this->createEventWithOrganizer();
+            $this->addRsvp($eventId, $this->createUserId(), 'going');
+            $this->addRsvp($eventId, $this->createUserId(), 'interested');
+            $this->addWaitlist($eventId, $this->createUserId());
 
-        $this->notificationAlias->shouldReceive('create')->times(3);
+            $this->notificationAlias->shouldReceive('create')->times(3);
 
-        $result = $this->service->notifyCancellation(2, 1, 'Weather issues');
-        $this->assertEquals(3, $result);
+            $result = $this->service->notifyCancellation($this->testTenantId, $eventId, 'Weather issues');
+            $this->assertEquals(3, $result);
+        } finally {
+            DB::rollBack();
+        }
     }
 
     public function test_notifyCancellation_includes_reason_in_message(): void
     {
-        $event = (object) ['id' => 1, 'title' => 'Test Event'];
-        DB::shouldReceive('table->where->where->select->first')->andReturn($event);
-        DB::shouldReceive('table->where->where->whereIn->distinct->pluck->map->all')
-            ->andReturn([10]);
-        DB::shouldReceive('table->where->where->where->distinct->pluck->map->all')
-            ->andReturn([]);
+        DB::beginTransaction();
+        try {
+            [$eventId] = $this->createEventWithOrganizer();
+            $this->addRsvp($eventId, $this->createUserId(), 'going');
 
-        $this->notificationAlias->shouldReceive('create')
-            ->withArgs(function ($args) {
-                return str_contains($args['message'], 'Reason: Weather');
-            })
-            ->once();
+            $expectedReason = __('notifications.event_cancelled_reason', ['reason' => 'Weather']);
+            $this->notificationAlias->shouldReceive('create')
+                ->withArgs(function ($args) use ($expectedReason) {
+                    return str_contains($args['message'], $expectedReason);
+                })
+                ->once();
 
-        $this->service->notifyCancellation(2, 1, 'Weather');
+            $this->service->notifyCancellation($this->testTenantId, $eventId, 'Weather');
+        } finally {
+            DB::rollBack();
+        }
     }
 
     // =========================================================================
@@ -153,13 +164,59 @@ class EventNotificationServiceTest extends TestCase
 
     public function test_notifyEventUpdated_notifies_on_time_change(): void
     {
-        $event = (object) ['id' => 1, 'title' => 'Test', 'start_time' => '2026-04-01 10:00', 'location' => 'Cork', 'user_id' => 10];
-        DB::shouldReceive('table->where->where->select->first')->andReturn($event);
-        DB::shouldReceive('table->where->where->whereIn->distinct->pluck->map->all')
-            ->andReturn([20, 30]);
+        DB::beginTransaction();
+        try {
+            [$eventId] = $this->createEventWithOrganizer();
+            $this->addRsvp($eventId, $this->createUserId(), 'going');
+            $this->addRsvp($eventId, $this->createUserId(), 'interested');
 
-        $this->notificationAlias->shouldReceive('create')->twice();
+            $this->notificationAlias->shouldReceive('create')->twice();
 
-        $this->service->notifyEventUpdated(1, ['start_time' => '2026-04-01 14:00']);
+            $this->service->notifyEventUpdated($eventId, ['start_time' => '2026-04-01 14:00']);
+        } finally {
+            DB::rollBack();
+        }
+    }
+
+    // =========================================================================
+    // Real-DB fixtures (used inside a manually rolled-back transaction)
+    // =========================================================================
+
+    private function createUserId(): int
+    {
+        return \App\Models\User::factory()->forTenant($this->testTenantId)->create()->id;
+    }
+
+    /** @return array{0:int,1:int} [eventId, organizerId] */
+    private function createEventWithOrganizer(): array
+    {
+        $organizerId = $this->createUserId();
+        $event = \App\Models\Event::factory()->forTenant($this->testTenantId)->create([
+            'user_id' => $organizerId,
+            'title'   => 'Test Event',
+        ]);
+
+        return [(int) $event->id, $organizerId];
+    }
+
+    private function addRsvp(int $eventId, int $userId, string $status): void
+    {
+        DB::table('event_rsvps')->insert([
+            'tenant_id' => $this->testTenantId,
+            'event_id'  => $eventId,
+            'user_id'   => $userId,
+            'status'    => $status,
+        ]);
+    }
+
+    private function addWaitlist(int $eventId, int $userId): void
+    {
+        DB::table('event_waitlist')->insert([
+            'tenant_id' => $this->testTenantId,
+            'event_id'  => $eventId,
+            'user_id'   => $userId,
+            'position'  => 1,
+            'status'    => 'waiting',
+        ]);
     }
 }

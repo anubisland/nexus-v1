@@ -57,12 +57,13 @@ class SmartMatchingEngineTest extends TestCase
 
     public function test_clearCache_resets_internal_state(): void
     {
-        DB::shouldReceive('table->where->value')->andReturnNull();
+        // One DB read before clearing and, because the cache was cleared,
+        // exactly one more afterwards.
+        DB::shouldReceive('table->where->value')->twice()->andReturnNull();
         $this->engine->getConfig();
+        $this->engine->getConfig(); // served from cache
         $this->engine->clearCache();
 
-        // After clearing, next call should query DB again
-        DB::shouldReceive('table->where->value')->once()->andReturnNull();
         $this->engine->getConfig();
     }
 

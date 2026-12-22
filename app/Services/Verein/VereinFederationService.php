@@ -512,9 +512,9 @@ class VereinFederationService
 
         $rows = DB::table('verein_federation_consents as c')
             ->join('vol_organizations as o', 'o.id', '=', 'c.organization_id')
-            ->join('events as e', function ($join) {
-                $join->on('e.user_id', '=', 'o.user_id')->orOn('e.tenant_id', '=', 'o.tenant_id');
-            })
+            // Only events organised by the consenting club's owner. (An OR on tenant_id
+            // here matched every tenant event, leaking non-consenting clubs' events.)
+            ->join('events as e', 'e.user_id', '=', 'o.user_id')
             ->where('c.tenant_id', $tenantId)
             ->where('c.is_active', 1)
             ->whereIn('c.sharing_scope', ['events', 'both'])

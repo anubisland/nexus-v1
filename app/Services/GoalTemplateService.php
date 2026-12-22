@@ -85,7 +85,7 @@ class GoalTemplateService
             'title'                => trim($data['title']),
             'description'          => trim($data['description'] ?? ''),
             'category'             => $data['category'] ?? null,
-            'default_target_value' => $data['default_target_value'] ?? null,
+            'default_target_value' => $data['default_target_value'] ?? 0, // column is NOT NULL DEFAULT 0
             'default_milestones'   => $data['default_milestones'] ?? null,
             'is_public'            => $data['is_public'] ?? true,
         ]);

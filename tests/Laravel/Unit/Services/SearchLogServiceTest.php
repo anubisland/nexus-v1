@@ -9,10 +9,12 @@ namespace Tests\Laravel\Unit\Services;
 use Tests\Laravel\TestCase;
 use App\Services\SearchLogService;
 use App\Models\SearchLog;
-use Mockery;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 
 class SearchLogServiceTest extends TestCase
 {
+    use DatabaseTransactions;
+
     private SearchLogService $service;
 
     protected function setUp(): void
@@ -25,21 +27,27 @@ class SearchLogServiceTest extends TestCase
 
     public function test_log_truncates_long_queries(): void
     {
-        SearchLog::shouldReceive('create')->once()->withArgs(function ($args) {
-            return strlen($args['query']) <= 500;
-        });
-
         $longQuery = str_repeat('a', 600);
         $this->service->log($longQuery);
+
+        $row = SearchLog::query()->latest('id')->first();
+        $this->assertNotNull($row);
+        $this->assertSame(500, mb_strlen($row->query));
     }
 
     public function test_log_does_not_throw_on_failure(): void
     {
-        SearchLog::shouldReceive('create')->andThrow(new \RuntimeException('fail'));
+        SearchLog::creating(function () {
+            throw new \RuntimeException('fail');
+        });
 
-        // Should not throw
-        $this->service->log('test query');
-        $this->assertTrue(true);
+        try {
+            // Should not throw
+            $this->service->log('test query');
+            $this->assertTrue(true);
+        } finally {
+            SearchLog::flushEventListeners();
+        }
     }
 
     // ── getTrendingSearches ──

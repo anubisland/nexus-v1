@@ -102,8 +102,11 @@ class ContextualMessageServiceTest extends TestCase
 
         $result = $this->service->enrichMessagesWithContext($messages);
 
-        $this->assertNull($result[0]['context_info']);
-        $this->assertNull($result[1]['context_info']);
+        // With no contextual messages the batch lookup is skipped and the
+        // messages are returned as-is (no context_info key is added).
+        $this->assertSame($messages, $result);
+        $this->assertNull($result[0]['context_info'] ?? null);
+        $this->assertNull($result[1]['context_info'] ?? null);
     }
 
     public function test_enrichMessagesWithContext_returns_unchanged_when_no_contexts(): void

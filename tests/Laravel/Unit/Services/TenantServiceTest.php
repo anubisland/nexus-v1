@@ -39,9 +39,8 @@ class TenantServiceTest extends TestCase
 
     public function test_bootstrap_returns_tenant_and_settings(): void
     {
-        $tenantModel = Mockery::mock(Tenant::class);
-        $tenantModel->id = 2;
-        $tenantModel->shouldReceive('toArray')->andReturn(['id' => 2, 'name' => 'Test']);
+        $tenantModel = new Tenant();
+        $tenantModel->forceFill(['id' => 2, 'name' => 'Test']);
 
         $builder = Mockery::mock(Builder::class);
         $builder->shouldReceive('where')->andReturnSelf();
@@ -65,7 +64,7 @@ class TenantServiceTest extends TestCase
         $builder = Mockery::mock(Builder::class);
         $builder->shouldReceive('where')->with('is_active', true)->andReturnSelf();
         $builder->shouldReceive('orderBy')->with('name')->andReturnSelf();
-        $builder->shouldReceive('get')->andReturn(collect([]));
+        $builder->shouldReceive('get')->andReturn(new \Illuminate\Database\Eloquent\Collection());
 
         $this->mockTenant->shouldReceive('newQuery')->andReturn($builder);
 

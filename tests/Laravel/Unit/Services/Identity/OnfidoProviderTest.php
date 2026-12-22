@@ -10,6 +10,7 @@ use Tests\Laravel\TestCase;
 use App\Services\Identity\OnfidoProvider;
 use App\Services\Identity\IdentityVerificationProviderInterface;
 use Illuminate\Support\Facades\DB;
+use Mockery;
 
 class OnfidoProviderTest extends TestCase
 {
@@ -71,13 +72,11 @@ class OnfidoProviderTest extends TestCase
     {
         putenv('ONFIDO_API_TOKEN=');
 
-        DB::shouldReceive('statement')->andReturnSelf();
-        DB::shouldReceive('fetch')->andReturn([
-            'id' => 1,
-            'tenant_id' => 2,
-            'provider_slug' => 'onfido',
-            'credentials' => json_encode(['api_key' => 'live_abc']),
-        ]);
+        // TenantProviderCredentialService::hasCredentials() looks for an active row
+        DB::shouldReceive('selectOne')
+            ->once()
+            ->with(Mockery::type('string'), [2, 'onfido'])
+            ->andReturn((object) ['1' => 1]);
 
         $result = $this->provider->isAvailable(2);
 

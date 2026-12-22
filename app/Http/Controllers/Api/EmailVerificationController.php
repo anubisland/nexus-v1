@@ -186,7 +186,8 @@ class EmailVerificationController extends BaseApiController
     {
         // Rate limit by IP — 3 per 5 minutes (aggressive since unauthenticated)
         $ip = \App\Core\ClientIp::get();
-        if ($this->rateLimitService->check("resend_verify:$ip", 3, 300)) {
+        // check() returns true while attempts remain — reject when it is false.
+        if (!$this->rateLimitService->check("resend_verify:$ip", 3, 300)) {
             return $this->respondWithError(
                 ApiErrorCodes::RATE_LIMIT_EXCEEDED,
                 __('api.rate_limit_exceeded'),
@@ -194,7 +195,7 @@ class EmailVerificationController extends BaseApiController
                 429
             );
         }
-        $this->rateLimitService->increment("resend_verify:$ip", 300);
+        $this->rateLimitService->increment("resend_verify:$ip", 3, 300);
 
         $email = strtolower(trim($this->input('email', '')));
         $tenantId = TenantContext::getId();

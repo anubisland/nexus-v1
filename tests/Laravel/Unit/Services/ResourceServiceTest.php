@@ -30,6 +30,7 @@ class ResourceServiceTest extends TestCase
         $collection = Mockery::mock(\Illuminate\Database\Eloquent\Collection::class);
         $collection->shouldReceive('count')->andReturn(0);
         $collection->shouldReceive('isNotEmpty')->andReturn(false);
+        $collection->shouldReceive('toArray')->andReturn([]);
 
         $mockQuery = Mockery::mock();
         $mockQuery->shouldReceive('with')->andReturnSelf();
@@ -59,8 +60,8 @@ class ResourceServiceTest extends TestCase
 
     public function test_download_returns_file_path(): void
     {
-        $resource = Mockery::mock(ResourceItem::class);
-        $resource->file_path = '/uploads/test.pdf';
+        $resource = Mockery::mock(ResourceItem::class)->shouldAllowMockingProtectedMethods();
+        $resource->shouldReceive('getAttribute')->with('file_path')->andReturn('/uploads/test.pdf');
         $resource->shouldReceive('increment')->with('downloads')->once();
 
         $mockQuery = Mockery::mock();

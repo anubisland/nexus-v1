@@ -6,6 +6,7 @@
 
 namespace Tests\Laravel\Feature\Controllers;
 
+use App\Core\TenantContext;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,18 @@ use Tests\Laravel\TestCase;
 class MessagesControllerTest extends TestCase
 {
     use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // 'message_translation' is off by default (TenantFeatureConfig); enable it for the test tenant.
+        $tenant = DB::table('tenants')->where('id', $this->testTenantId)->first();
+        $features = $tenant && !empty($tenant->features) ? (json_decode($tenant->features, true) ?: []) : [];
+        $features['message_translation'] = true;
+        DB::table('tenants')->where('id', $this->testTenantId)->update(['features' => json_encode($features)]);
+        TenantContext::setById($this->testTenantId);
+    }
 
     private function authenticatedUser(array $overrides = []): User
     {
@@ -437,7 +450,7 @@ class MessagesControllerTest extends TestCase
         ]);
 
         // Mock the OpenAI API response
-        config(['services.openai.key' => 'test-key']);
+        config(['services.openai.api_key' => 'test-key']);
         Http::fake([
             'api.openai.com/*' => Http::response([
                 'choices' => [['message' => ['content' => 'Hello, how are you?']]],
@@ -481,7 +494,7 @@ class MessagesControllerTest extends TestCase
             'created_at' => now(),
         ]);
 
-        config(['services.openai.key' => 'test-key']);
+        config(['services.openai.api_key' => 'test-key']);
         Http::fake([
             'api.openai.com/*' => Http::response([
                 'choices' => [['message' => ['content' => 'Hello, how are you?']]],
@@ -533,7 +546,7 @@ class MessagesControllerTest extends TestCase
             'created_at' => now(),
         ]);
 
-        config(['services.openai.key' => 'test-key']);
+        config(['services.openai.api_key' => 'test-key']);
         Http::fake([
             'api.openai.com/*' => Http::response([
                 'choices' => [['message' => ['content' => 'Translated transcript']]],
@@ -572,7 +585,7 @@ class MessagesControllerTest extends TestCase
             'created_at' => now(),
         ]);
 
-        config(['services.openai.key' => 'test-key']);
+        config(['services.openai.api_key' => 'test-key']);
         Http::fake([
             'api.openai.com/*' => Http::response([
                 'choices' => [['message' => ['content' => 'Good morning!']]],
@@ -635,7 +648,7 @@ class MessagesControllerTest extends TestCase
             'created_at' => now(),
         ]);
 
-        config(['services.openai.key' => 'test-key']);
+        config(['services.openai.api_key' => 'test-key']);
         Http::fake([
             'api.openai.com/*' => Http::response([
                 'choices' => [['message' => ['content' => 'Good morning!']]],

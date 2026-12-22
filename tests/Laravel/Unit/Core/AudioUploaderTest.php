@@ -89,8 +89,11 @@ class AudioUploaderTest extends TestCase
     {
         $this->expectException(\Exception::class);
         $this->expectExceptionMessage('too long');
+        // Content is sniffed before the duration check, so send a real
+        // WebM EBML header (DocType "webm") rather than arbitrary text.
+        $webmHeader = hex2bin('1a45dfa39f4286810142f7810142f2810442f381084282847765626d4287810442858102');
         AudioUploader::uploadFromBase64(
-            base64_encode('small-data'),
+            base64_encode($webmHeader),
             'audio/webm',
             301
         );

@@ -27,6 +27,7 @@ class InactiveMemberServiceTest extends TestCase
         DB::shouldReceive('table')->andReturnSelf();
         DB::shouldReceive('where')->andReturnSelf();
         DB::shouldReceive('select')->andReturnSelf();
+        DB::shouldReceive('selectRaw')->andReturnSelf();
         DB::shouldReceive('get')->andReturn(collect([]));
 
         $result = $this->service->detectInactive(2, 90);

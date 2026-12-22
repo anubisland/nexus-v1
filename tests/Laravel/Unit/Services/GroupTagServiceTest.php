@@ -92,26 +92,28 @@ class GroupTagServiceTest extends TestCase
 
     public function test_delete_scopes_by_tenant(): void
     {
+        // Ownership check + main delete, both tenant-scoped
+        DB::shouldReceive('table')->with('group_tags')->twice()->andReturnSelf();
+        DB::shouldReceive('where')->with('id', 5)->twice()->andReturnSelf();
+        DB::shouldReceive('where')->with('tenant_id', $this->testTenantId)->twice()->andReturnSelf();
+        DB::shouldReceive('first')->once()->andReturn((object) ['id' => 5]);
+
         // Assignments cleanup (no tenant scope on join table)
         DB::shouldReceive('table')->with('group_tag_assignments')->once()->andReturnSelf();
         DB::shouldReceive('where')->with('tag_id', 5)->once()->andReturnSelf();
-        DB::shouldReceive('delete')->once()->andReturn(1);
-
-        // Main delete with tenant scope
-        DB::shouldReceive('table')->with('group_tags')->once()->andReturnSelf();
-        DB::shouldReceive('where')->with('id', 5)->once()->andReturnSelf();
-        DB::shouldReceive('where')->with('tenant_id', $this->testTenantId)->once()->andReturnSelf();
-        DB::shouldReceive('delete')->once()->andReturn(1);
+        DB::shouldReceive('delete')->twice()->andReturn(1, 1);
 
         $this->assertTrue(GroupTagService::delete(5));
     }
 
-    public function test_delete_returns_false_when_no_rows(): void
+    public function test_delete_returns_false_when_tag_not_in_tenant(): void
     {
-        DB::shouldReceive('table')->with('group_tag_assignments')->once()->andReturnSelf();
-        DB::shouldReceive('where')->andReturnSelf();
-        DB::shouldReceive('delete')->andReturn(0, 0);
         DB::shouldReceive('table')->with('group_tags')->once()->andReturnSelf();
+        DB::shouldReceive('where')->andReturnSelf();
+        DB::shouldReceive('first')->once()->andReturn(null);
+        // Must not touch assignments for a foreign/missing tag
+        DB::shouldReceive('table')->with('group_tag_assignments')->never();
+        DB::shouldReceive('delete')->never();
 
         $this->assertFalse(GroupTagService::delete(999));
     }

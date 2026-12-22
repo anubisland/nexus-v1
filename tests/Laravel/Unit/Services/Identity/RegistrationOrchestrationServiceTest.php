@@ -8,45 +8,44 @@ namespace Tests\Laravel\Unit\Services\Identity;
 
 use Tests\Laravel\TestCase;
 use App\Services\Identity\RegistrationOrchestrationService;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 
 class RegistrationOrchestrationServiceTest extends TestCase
 {
+    use DatabaseTransactions;
+
     /**
-     * Set up a DB mock that returns an 'open' policy, which causes
-     * processRegistration to activate the user immediately. This is
-     * the simplest path through the orchestration logic and requires
-     * no external provider calls.
+     * Store a registration policy for the test tenant (replacing any existing
+     * row; rolled back after the test) and return a fresh unapproved user id.
      */
-    private function mockOpenPolicyDb(): void
+    private function usePolicy(string $mode, array $overrides = []): int
     {
-        // getEffectivePolicy calls DB twice: getPolicy row + fallback construction
-        // We mock statement to chain-return self for fetch calls
-        DB::shouldReceive('statement')->andReturnSelf();
-        DB::shouldReceive('fetch')->andReturn([
-            'id' => 1,
-            'tenant_id' => 2,
-            'registration_mode' => 'open',
-            'verification_level' => 'none',
+        DB::table('tenant_registration_policies')->where('tenant_id', $this->testTenantId)->delete();
+        DB::table('tenant_registration_policies')->insert(array_merge([
+            'tenant_id' => $this->testTenantId,
+            'registration_mode' => $mode,
             'verification_provider' => null,
+            'verification_level' => 'none',
             'post_verification' => 'activate',
             'fallback_mode' => 'none',
-            'invite_code_required' => 0,
-            'email_verification_required' => 0,
-            'waitlist_enabled' => 0,
+            'require_email_verify' => 0,
             'provider_config' => null,
-        ]);
+            'is_active' => 1,
+        ], $overrides));
 
-        // The 'open' path calls UPDATE users SET is_approved = 1
-        // and IdentityVerificationEventService::log — both use DB::statement
-        // We allow any number of statement calls
+        return (int) User::factory()->forTenant($this->testTenantId)->create([
+            'is_approved' => false,
+            'status' => 'pending',
+        ])->id;
     }
 
     public function test_process_registration_returns_array_with_required_keys_for_open_mode(): void
     {
-        $this->mockOpenPolicyDb();
+        $userId = $this->usePolicy('open');
 
-        $result = RegistrationOrchestrationService::processRegistration(1, 2);
+        $result = RegistrationOrchestrationService::processRegistration($userId, $this->testTenantId);
 
         $this->assertArrayHasKey('action', $result);
         $this->assertArrayHasKey('requires_verification', $result);
@@ -57,9 +56,9 @@ class RegistrationOrchestrationServiceTest extends TestCase
 
     public function test_process_registration_open_mode_returns_activated_action(): void
     {
-        $this->mockOpenPolicyDb();
+        $userId = $this->usePolicy('open');
 
-        $result = RegistrationOrchestrationService::processRegistration(1, 2);
+        $result = RegistrationOrchestrationService::processRegistration($userId, $this->testTenantId);
 
         $this->assertSame('activated', $result['action']);
         $this->assertFalse($result['requires_verification']);
@@ -70,22 +69,9 @@ class RegistrationOrchestrationServiceTest extends TestCase
 
     public function test_process_registration_invite_only_requires_approval(): void
     {
-        DB::shouldReceive('statement')->andReturnSelf();
-        DB::shouldReceive('fetch')->andReturn([
-            'id' => 1,
-            'tenant_id' => 2,
-            'registration_mode' => 'invite_only',
-            'verification_level' => 'none',
-            'verification_provider' => null,
-            'post_verification' => 'activate',
-            'fallback_mode' => 'none',
-            'invite_code_required' => 1,
-            'email_verification_required' => 0,
-            'waitlist_enabled' => 0,
-            'provider_config' => null,
-        ]);
+        $userId = $this->usePolicy('invite_only');
 
-        $result = RegistrationOrchestrationService::processRegistration(1, 2);
+        $result = RegistrationOrchestrationService::processRegistration($userId, $this->testTenantId);
 
         $this->assertSame('pending_approval', $result['action']);
         $this->assertTrue($result['requires_approval']);
@@ -93,22 +79,9 @@ class RegistrationOrchestrationServiceTest extends TestCase
 
     public function test_process_registration_open_with_approval_requires_approval(): void
     {
-        DB::shouldReceive('statement')->andReturnSelf();
-        DB::shouldReceive('fetch')->andReturn([
-            'id' => 1,
-            'tenant_id' => 2,
-            'registration_mode' => 'open_with_approval',
-            'verification_level' => 'none',
-            'verification_provider' => null,
-            'post_verification' => 'activate',
-            'fallback_mode' => 'none',
-            'invite_code_required' => 0,
-            'email_verification_required' => 0,
-            'waitlist_enabled' => 0,
-            'provider_config' => null,
-        ]);
+        $userId = $this->usePolicy('open_with_approval');
 
-        $result = RegistrationOrchestrationService::processRegistration(1, 2);
+        $result = RegistrationOrchestrationService::processRegistration($userId, $this->testTenantId);
 
         $this->assertSame('pending_approval', $result['action']);
         $this->assertFalse($result['requires_verification']);
@@ -117,22 +90,12 @@ class RegistrationOrchestrationServiceTest extends TestCase
 
     public function test_process_registration_verified_identity_no_provider_falls_back_to_approval(): void
     {
-        DB::shouldReceive('statement')->andReturnSelf();
-        DB::shouldReceive('fetch')->andReturn([
-            'id' => 1,
-            'tenant_id' => 2,
-            'registration_mode' => 'verified_identity',
+        $userId = $this->usePolicy('verified_identity', [
             'verification_level' => 'document_selfie',
             'verification_provider' => null, // No provider configured
-            'post_verification' => 'activate',
-            'fallback_mode' => 'none',
-            'invite_code_required' => 0,
-            'email_verification_required' => 0,
-            'waitlist_enabled' => 0,
-            'provider_config' => null,
         ]);
 
-        $result = RegistrationOrchestrationService::processRegistration(1, 2);
+        $result = RegistrationOrchestrationService::processRegistration($userId, $this->testTenantId);
 
         // With no provider and no fallback, it falls through to handleOpenWithApproval
         $this->assertSame('pending_approval', $result['action']);
@@ -148,33 +111,21 @@ class RegistrationOrchestrationServiceTest extends TestCase
 
     public function test_admin_review_throws_when_session_not_found(): void
     {
-        DB::shouldReceive('statement')->andReturnSelf();
-        DB::shouldReceive('fetch')->andReturn(false);
-
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Verification session not found.');
 
-        RegistrationOrchestrationService::adminReview(999, 1, 'approve');
+        RegistrationOrchestrationService::adminReview(PHP_INT_MAX, 1, 'approve');
     }
 
     public function test_trigger_fallback_admin_review_returns_pending_approval(): void
     {
-        DB::shouldReceive('statement')->andReturnSelf();
-        DB::shouldReceive('fetch')->andReturn([
-            'id' => 1,
-            'tenant_id' => 2,
-            'registration_mode' => 'verified_identity',
+        $userId = $this->usePolicy('verified_identity', [
             'verification_level' => 'document_selfie',
             'verification_provider' => 'stripe_identity',
-            'post_verification' => 'activate',
             'fallback_mode' => 'admin_review',
-            'invite_code_required' => 0,
-            'email_verification_required' => 0,
-            'waitlist_enabled' => 0,
-            'provider_config' => null,
         ]);
 
-        $result = RegistrationOrchestrationService::triggerFallback(1, 2, 'provider_unavailable');
+        $result = RegistrationOrchestrationService::triggerFallback($userId, $this->testTenantId, 'provider_unavailable');
 
         $this->assertSame('pending_approval', $result['action']);
         $this->assertTrue($result['requires_approval']);
@@ -183,10 +134,7 @@ class RegistrationOrchestrationServiceTest extends TestCase
 
     public function test_get_registration_status_returns_not_found_for_unknown_user(): void
     {
-        DB::shouldReceive('statement')->andReturnSelf();
-        DB::shouldReceive('fetch')->andReturn(false);
-
-        $result = RegistrationOrchestrationService::getRegistrationStatus(99999, 2);
+        $result = RegistrationOrchestrationService::getRegistrationStatus(PHP_INT_MAX, $this->testTenantId);
 
         $this->assertSame('not_found', $result['status']);
     }

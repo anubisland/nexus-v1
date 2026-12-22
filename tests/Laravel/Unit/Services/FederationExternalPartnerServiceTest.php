@@ -298,12 +298,20 @@ class FederationExternalPartnerServiceTest extends \Tests\Laravel\TestCase
     // Encryption Tests
     // ==========================================
 
+    /**
+     * Crypt needs a valid AES key; the ambient APP_KEY (e.g. a dev container's
+     * placeholder) may not be one, so pin a throwaway key for these tests.
+     */
+    private function useValidEncryptionKey(): void
+    {
+        config(['app.key' => 'base64:' . base64_encode(random_bytes(32))]);
+        $this->app->forgetInstance('encrypter');
+        \Illuminate\Support\Facades\Crypt::clearResolvedInstance('encrypter');
+    }
+
     public function testDecryptApiKeyRoundTrip(): void
     {
-        // Ensure encryption key is available for CI environments
-        if (!getenv('APP_KEY') && !getenv('ENCRYPTION_KEY')) {
-            putenv('APP_KEY=test-encryption-key-for-ci-only');
-        }
+        $this->useValidEncryptionKey();
 
         $originalKey = 'test-api-key-' . time();
 
@@ -324,10 +332,7 @@ class FederationExternalPartnerServiceTest extends \Tests\Laravel\TestCase
 
     public function testEncryptionProducesDifferentOutputs(): void
     {
-        // Ensure encryption key is available for CI environments
-        if (!getenv('APP_KEY') && !getenv('ENCRYPTION_KEY')) {
-            putenv('APP_KEY=test-encryption-key-for-ci-only');
-        }
+        $this->useValidEncryptionKey();
 
         $key = 'same-key-input';
 

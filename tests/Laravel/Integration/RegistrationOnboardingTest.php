@@ -32,16 +32,11 @@ class RegistrationOnboardingTest extends TestCase
         // Seed tenant settings needed for registration
         DB::table('tenant_settings')->insertOrIgnore([
             [
-                'tenant_id' => $this->testTenantId,
-                'category'  => 'general',
-                'name'      => 'registration_enabled',
-                'value'     => '1',
-            ],
-            [
-                'tenant_id' => $this->testTenantId,
-                'category'  => 'general',
-                'name'      => 'registration_policy',
-                'value'     => 'open',
+                'tenant_id'     => $this->testTenantId,
+                'category'      => 'general',
+                'setting_key'   => 'general.registration_mode',
+                'setting_value' => 'open',
+                'setting_type'  => 'string',
             ],
         ]);
 
@@ -121,8 +116,9 @@ class RegistrationOnboardingTest extends TestCase
     public function test_login_with_newly_registered_credentials(): void
     {
         // Create user directly (registration may require email verification)
+        $email = 'newuser.' . uniqid() . '@example.com';
         $user = User::factory()->forTenant($this->testTenantId)->create([
-            'email'             => 'newuser@example.com',
+            'email'             => $email,
             'password_hash'     => Hash::make('SecurePass123!'),
             'status'            => 'active',
             'is_approved'       => true,
@@ -130,7 +126,7 @@ class RegistrationOnboardingTest extends TestCase
         ]);
 
         $response = $this->apiPost('/auth/login', [
-            'email'    => 'newuser@example.com',
+            'email'    => $email,
             'password' => 'SecurePass123!',
         ]);
 
@@ -153,8 +149,9 @@ class RegistrationOnboardingTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        $otherEmail = 'otheruser.' . uniqid() . '@example.com';
         User::factory()->forTenant($otherTenantId)->create([
-            'email'             => 'otheruser@example.com',
+            'email'             => $otherEmail,
             'password_hash'     => Hash::make('SecurePass123!'),
             'status'            => 'active',
             'email_verified_at' => now(),
@@ -162,7 +159,7 @@ class RegistrationOnboardingTest extends TestCase
 
         // Try to login with the test tenant's header (tenant 2)
         $response = $this->apiPost('/auth/login', [
-            'email'    => 'otheruser@example.com',
+            'email'    => $otherEmail,
             'password' => 'SecurePass123!',
         ]);
 
@@ -215,6 +212,9 @@ class RegistrationOnboardingTest extends TestCase
             'status'               => 'active',
             'is_approved'          => true,
             'onboarding_completed' => false,
+            // Onboarding completion requires a profile photo and bio.
+            'avatar_url'           => '/uploads/avatars/test.png',
+            'bio'                  => 'Test bio',
         ]);
 
         Sanctum::actingAs($user, ['*']);
@@ -239,6 +239,9 @@ class RegistrationOnboardingTest extends TestCase
             'status'               => 'active',
             'is_approved'          => true,
             'onboarding_completed' => false,
+            // Onboarding completion requires a profile photo and bio.
+            'avatar_url'           => '/uploads/avatars/test.png',
+            'bio'                  => 'Test bio',
         ]);
 
         Sanctum::actingAs($user, ['*']);
@@ -276,6 +279,9 @@ class RegistrationOnboardingTest extends TestCase
             'status'               => 'active',
             'is_approved'          => true,
             'onboarding_completed' => false,
+            // Onboarding completion requires a profile photo and bio.
+            'avatar_url'           => '/uploads/avatars/test.png',
+            'bio'                  => 'Test bio',
         ]);
 
         Sanctum::actingAs($user, ['*']);
@@ -332,7 +338,7 @@ class RegistrationOnboardingTest extends TestCase
             'type'         => 'offer',
             'price'        => 1.50,
             'hours_estimate' => 1.50,
-            'service_type' => 'in-person',
+            'service_type' => 'physical_only',
         ]);
 
         $this->assertContains($response->getStatusCode(), [200, 201]);

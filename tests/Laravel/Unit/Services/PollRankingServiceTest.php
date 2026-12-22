@@ -7,25 +7,42 @@
 namespace Tests\Laravel\Unit\Services;
 
 use Tests\Laravel\TestCase;
+use App\Models\User;
 use App\Services\PollRankingService;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Mockery;
 
 class PollRankingServiceTest extends TestCase
 {
+    use DatabaseTransactions;
+
     private PollRankingService $service;
+    private int $pollId;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->service = new PollRankingService();
+
+        // Every public method first validates tenant ownership with Poll::findOrFail(),
+        // which goes through Eloquent's own connection (not the DB facade mocked below),
+        // so a real poll row is needed.
+        $owner = User::factory()->forTenant($this->testTenantId)->create();
+        $this->pollId = (int) DB::table('polls')->insertGetId([
+            'tenant_id' => $this->testTenantId,
+            'user_id' => $owner->id,
+            'question' => 'Ranked test poll?',
+            'poll_type' => 'ranked',
+            'is_active' => 1,
+        ]);
     }
 
     public function test_submitRanking_returns_false_if_already_voted(): void
     {
         DB::shouldReceive('table->where->where->exists')->andReturn(true);
 
-        $result = $this->service->submitRanking(1, 1, []);
+        $result = $this->service->submitRanking($this->pollId, 1, []);
         $this->assertFalse($result);
     }
 
@@ -40,7 +57,7 @@ class PollRankingServiceTest extends TestCase
             ['option_id' => 11, 'rank' => 2],
         ];
 
-        $result = $this->service->submitRanking(1, 1, $rankings);
+        $result = $this->service->submitRanking($this->pollId, 1, $rankings);
         $this->assertTrue($result);
     }
 
@@ -48,7 +65,7 @@ class PollRankingServiceTest extends TestCase
     {
         DB::shouldReceive('table->where->where->orderBy->get->all')->andReturn([]);
 
-        $result = $this->service->getUserRankings(1, 1);
+        $result = $this->service->getUserRankings($this->pollId, 1);
         $this->assertNull($result);
     }
 
@@ -58,7 +75,7 @@ class PollRankingServiceTest extends TestCase
         DB::shouldReceive('table->where->orderBy->orderBy->get->groupBy')->andReturn($rankings);
         DB::shouldReceive('table->where->pluck->all')->andReturn([]);
 
-        $result = $this->service->calculateResults(1);
+        $result = $this->service->calculateResults($this->pollId);
         $this->assertArrayHasKey('total_voters', $result);
         $this->assertArrayHasKey('results', $result);
     }

@@ -76,10 +76,10 @@ class PickupSlotReservationTest extends TestCase
             'seller_id' => $sellerId,
             'marketplace_listing_id' => $listingId,
             'order_number' => 'TEST-' . uniqid(),
-            'subtotal' => 5.00,
-            'total' => 5.00,
+            'unit_price' => 5.00,
+            'total_price' => 5.00,
             'currency' => 'EUR',
-            'status' => 'pending',
+            'status' => 'pending_payment',
             'created_at' => now(),
             'updated_at' => now(),
         ]);

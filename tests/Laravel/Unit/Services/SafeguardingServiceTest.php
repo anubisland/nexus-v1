@@ -10,11 +10,14 @@ use Tests\Laravel\TestCase;
 use App\Services\SafeguardingService;
 use App\Models\SafeguardingAssignment;
 use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Mockery;
 
 class SafeguardingServiceTest extends TestCase
 {
+    use DatabaseTransactions;
+
     private SafeguardingService $service;
     private $mockAssignment;
 
@@ -89,10 +92,21 @@ class SafeguardingServiceTest extends TestCase
 
     public function test_updateIncident_sets_resolved_at_for_closed_status(): void
     {
-        DB::shouldReceive('table->where->where->update')->once();
+        $incidentId = DB::table('vol_safeguarding_incidents')->insertGetId([
+            'tenant_id' => $this->testTenantId,
+            'reported_by' => 1,
+            'incident_type' => 'concern',
+            'severity' => 'low',
+            'description' => 'Test incident',
+            'status' => 'open',
+        ]);
 
-        $result = $this->service->updateIncident(1, ['status' => 'resolved'], 1, $this->testTenantId);
+        $result = $this->service->updateIncident($incidentId, ['status' => 'resolved'], 1, $this->testTenantId);
         $this->assertTrue($result);
+
+        $row = DB::table('vol_safeguarding_incidents')->where('id', $incidentId)->first();
+        $this->assertSame('resolved', $row->status);
+        $this->assertNotNull($row->resolved_at);
     }
 
     // ── getErrors ──

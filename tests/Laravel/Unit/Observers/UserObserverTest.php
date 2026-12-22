@@ -6,43 +6,40 @@
 
 namespace Tests\Laravel\Unit\Observers;
 
+use App\Jobs\SyncUserSearchIndexJob;
 use App\Models\User;
 use App\Observers\UserObserver;
-use App\Services\SearchService;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
 use Mockery;
 use Tests\Laravel\TestCase;
 
 /**
- * @runInSeparateProcess
- * @preserveGlobalState disabled
+ * UserObserver no longer calls SearchService directly — it dispatches
+ * SyncUserSearchIndexJob so a Meilisearch outage is retried by the queue.
  */
 class UserObserverTest extends TestCase
 {
-    public function test_created_indexes_new_user(): void
+    public function test_created_dispatches_index_job(): void
     {
+        Bus::fake();
         $user = new User();
         $user->id = 123;
-
-        $searchMock = Mockery::mock('alias:' . SearchService::class);
-        $searchMock->shouldReceive('indexUser')->once()->with($user);
 
         (new UserObserver())->created($user);
 
-        $this->assertTrue(true);
+        Bus::assertDispatched(SyncUserSearchIndexJob::class, fn ($job) => $job->userId === 123 && $job->action === 'index');
     }
 
-    public function test_created_catches_exception_and_logs(): void
+    public function test_created_catches_dispatch_exception_and_logs(): void
     {
         $user = new User();
         $user->id = 123;
 
-        $searchMock = Mockery::mock('alias:' . SearchService::class);
-        $searchMock->shouldReceive('indexUser')->andThrow(new \RuntimeException('Meili down'));
-
+        Bus::shouldReceive('dispatch')->andThrow(new \RuntimeException('Redis down'));
         Log::shouldReceive('error')
             ->once()
-            ->with('UserObserver: failed to index new user', Mockery::type('array'));
+            ->with('UserObserver: failed to dispatch index job', Mockery::type('array'));
 
         (new UserObserver())->created($user);
 
@@ -51,57 +48,48 @@ class UserObserverTest extends TestCase
 
     public function test_updated_skips_reindex_when_no_searchable_fields_dirty(): void
     {
+        Bus::fake();
         $user = Mockery::mock(User::class)->makePartial();
         $user->id = 123;
         $user->shouldReceive('getDirty')->andReturn(['last_login_at' => '2026-04-12']);
 
-        // SearchService should NOT be called — assert by not declaring any expectations
-        $searchMock = Mockery::mock('alias:' . SearchService::class);
-        $searchMock->shouldNotReceive('indexUser');
-
         (new UserObserver())->updated($user);
 
-        $this->assertTrue(true);
+        Bus::assertNotDispatched(SyncUserSearchIndexJob::class);
     }
 
     public function test_updated_reindexes_when_searchable_field_changed(): void
     {
+        Bus::fake();
         $user = Mockery::mock(User::class)->makePartial();
         $user->id = 123;
         $user->shouldReceive('getDirty')->andReturn(['first_name' => 'Alice', 'email' => 'a@b.c']);
 
-        $searchMock = Mockery::mock('alias:' . SearchService::class);
-        $searchMock->shouldReceive('indexUser')->once()->with($user);
-
         (new UserObserver())->updated($user);
 
-        $this->assertTrue(true);
+        Bus::assertDispatched(SyncUserSearchIndexJob::class, fn ($job) => $job->userId === 123 && $job->action === 'index');
     }
 
-    public function test_deleted_removes_user_from_index(): void
+    public function test_deleted_dispatches_remove_job(): void
     {
+        Bus::fake();
         $user = new User();
         $user->id = 456;
-
-        $searchMock = Mockery::mock('alias:' . SearchService::class);
-        $searchMock->shouldReceive('removeUser')->once()->with(456);
 
         (new UserObserver())->deleted($user);
 
-        $this->assertTrue(true);
+        Bus::assertDispatched(SyncUserSearchIndexJob::class, fn ($job) => $job->userId === 456 && $job->action === 'remove');
     }
 
-    public function test_deleted_catches_exception_and_logs(): void
+    public function test_deleted_catches_dispatch_exception_and_logs(): void
     {
         $user = new User();
         $user->id = 456;
 
-        $searchMock = Mockery::mock('alias:' . SearchService::class);
-        $searchMock->shouldReceive('removeUser')->andThrow(new \RuntimeException('fail'));
-
+        Bus::shouldReceive('dispatch')->andThrow(new \RuntimeException('fail'));
         Log::shouldReceive('error')
             ->once()
-            ->with('UserObserver: failed to remove deleted user from index', Mockery::type('array'));
+            ->with('UserObserver: failed to dispatch remove-from-index job', Mockery::type('array'));
 
         (new UserObserver())->deleted($user);
 

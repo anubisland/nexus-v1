@@ -26,9 +26,12 @@ class UserStreakTest extends TestCase
         $this->assertEquals('user_streaks', $this->model->getTable());
     }
 
-    public function test_timestamps_disabled(): void
+    public function test_only_updated_at_timestamp_is_maintained(): void
     {
-        $this->assertFalse($this->model->usesTimestamps());
+        // user_streaks has an updated_at column but no created_at
+        $this->assertTrue($this->model->usesTimestamps());
+        $this->assertNull($this->model->getCreatedAtColumn());
+        $this->assertSame('updated_at', $this->model->getUpdatedAtColumn());
     }
 
     public function test_fillable_contains_expected_fields(): void

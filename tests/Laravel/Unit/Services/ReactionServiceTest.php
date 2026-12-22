@@ -29,6 +29,9 @@ class ReactionServiceTest extends TestCase
         DB::shouldReceive('raw')->andReturnUsing(
             fn ($v) => new \Illuminate\Database\Query\Expression($v)
         );
+
+        // toggleReaction wraps its read-modify-write in DB::transaction()
+        DB::shouldReceive('transaction')->andReturnUsing(fn (callable $cb) => $cb());
     }
 
     // ======================================================================
@@ -52,8 +55,8 @@ class ReactionServiceTest extends TestCase
 
     public function test_toggleReaction_adds_new_reaction(): void
     {
-        // 4 where() calls: tenant_id, target_type, target_id, user_id → first()
-        DB::shouldReceive('table->where->where->where->where->first')->once()->andReturn(null);
+        // 4 where() calls: tenant_id, target_type, target_id, user_id → lockForUpdate() → first()
+        DB::shouldReceive('table->where->where->where->where->lockForUpdate->first')->once()->andReturn(null);
 
         // Insert
         DB::shouldReceive('table->insert')->once();
@@ -82,7 +85,7 @@ class ReactionServiceTest extends TestCase
 
     public function test_toggleReaction_removes_same_type(): void
     {
-        DB::shouldReceive('table->where->where->where->where->first')
+        DB::shouldReceive('table->where->where->where->where->lockForUpdate->first')
             ->once()
             ->andReturn((object) ['id' => 42, 'emoji' => 'love']);
 
@@ -112,7 +115,7 @@ class ReactionServiceTest extends TestCase
 
     public function test_toggleReaction_updates_different_type(): void
     {
-        DB::shouldReceive('table->where->where->where->where->first')
+        DB::shouldReceive('table->where->where->where->where->lockForUpdate->first')
             ->once()
             ->andReturn((object) ['id' => 42, 'emoji' => 'love']);
 
@@ -150,7 +153,7 @@ class ReactionServiceTest extends TestCase
 
     public function test_toggleReaction_works_for_comment_entity(): void
     {
-        DB::shouldReceive('table->where->where->where->where->first')->once()->andReturn(null);
+        DB::shouldReceive('table->where->where->where->where->lockForUpdate->first')->once()->andReturn(null);
         DB::shouldReceive('table->insert')->once();
         DB::shouldReceive('table->where->where->where->select->groupBy->get')
             ->once()->andReturn(collect([(object) ['emoji' => 'clap', 'count' => 1]]));

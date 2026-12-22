@@ -9,7 +9,8 @@ declare(strict_types=1);
 namespace Tests\Laravel\Unit\Services;
 
 use Tests\Laravel\TestCase;
-use App\Core\Database;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use App\Core\TenantContext;
 use App\Services\GroupAssignmentService;
 
@@ -21,56 +22,38 @@ use App\Services\GroupAssignmentService;
  */
 class GroupAssignmentServiceTest extends \Tests\Laravel\TestCase
 {
-    protected static ?int $staticTenantId = null;
-    protected static ?int $testUserId = null;
-    protected static ?int $testGroupId = null;
+    use DatabaseTransactions;
 
-    public static function setUpBeforeClass(): void
+    private int $testUserId;
+    private int $testGroupId;
+
+    protected function setUp(): void
     {
-        parent::setUpBeforeClass();
+        parent::setUp();
 
-        self::$staticTenantId = 2;
-        TenantContext::setById(self::$staticTenantId);
-
-        self::createTestData();
-    }
-
-    protected static function createTestData(): void
-    {
-        $ts = time();
+        TenantContext::setById($this->testTenantId);
+        $ts = uniqid();
 
         // Create test user with location
-        Database::query(
-            "INSERT INTO users (tenant_id, email, username, first_name, last_name, name, location, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, NOW())",
-            [self::$staticTenantId, "grpassign_{$ts}@test.com", "grpassign_{$ts}", 'Assign', 'User', 'Assign User', 'Dublin, Ireland']
-        );
-        self::$testUserId = (int)Database::getInstance()->lastInsertId();
+        $this->testUserId = (int) DB::table('users')->insertGetId([
+            'tenant_id'  => $this->testTenantId,
+            'email'      => "grpassign_{$ts}@test.com",
+            'username'   => "grpassign_{$ts}",
+            'first_name' => 'Assign',
+            'last_name'  => 'User',
+            'name'       => 'Assign User',
+            'location'   => 'Dublin, Ireland',
+            'created_at' => now(),
+        ]);
 
         // Create test hub group
-        Database::query(
-            "INSERT INTO `groups` (tenant_id, name, description, owner_id, created_at)
-             VALUES (?, ?, ?, ?, NOW())",
-            [self::$staticTenantId, "Dublin {$ts}", 'Dublin hub group', self::$testUserId]
-        );
-        self::$testGroupId = (int)Database::getInstance()->lastInsertId();
-    }
-
-    public static function tearDownAfterClass(): void
-    {
-        if (self::$testGroupId) {
-            try {
-                Database::query("DELETE FROM group_members WHERE group_id = ?", [self::$testGroupId]);
-                Database::query("DELETE FROM `groups` WHERE id = ?", [self::$testGroupId]);
-            } catch (\Exception $e) {}
-        }
-        if (self::$testUserId) {
-            try {
-                Database::query("DELETE FROM users WHERE id = ?", [self::$testUserId]);
-            } catch (\Exception $e) {}
-        }
-
-        parent::tearDownAfterClass();
+        $this->testGroupId = (int) DB::table('groups')->insertGetId([
+            'tenant_id'   => $this->testTenantId,
+            'name'        => "Dublin {$ts}",
+            'description' => 'Dublin hub group',
+            'owner_id'    => $this->testUserId,
+            'created_at'  => now(),
+        ]);
     }
 
     // ==========================================
@@ -80,7 +63,7 @@ class GroupAssignmentServiceTest extends \Tests\Laravel\TestCase
     public function testAssignUserReturnsString(): void
     {
         $service = new GroupAssignmentService();
-        $user = ['id' => self::$testUserId, 'location' => 'Dublin'];
+        $user = ['id' => $this->testUserId, 'location' => 'Dublin'];
 
         $result = $service->assignUser($user);
         $this->assertIsString($result);
@@ -89,7 +72,7 @@ class GroupAssignmentServiceTest extends \Tests\Laravel\TestCase
     public function testAssignUserSkipsWhenNoLocation(): void
     {
         $service = new GroupAssignmentService();
-        $user = ['id' => self::$testUserId, 'location' => ''];
+        $user = ['id' => $this->testUserId, 'location' => ''];
 
         $result = $service->assignUser($user);
         $this->assertStringContainsString('SKIPPED', $result);
@@ -98,7 +81,7 @@ class GroupAssignmentServiceTest extends \Tests\Laravel\TestCase
     public function testAssignUserSkipsWhenNoLeafGroups(): void
     {
         $service = new GroupAssignmentService();
-        $user = ['id' => self::$testUserId, 'location' => 'NonExistentCity'];
+        $user = ['id' => $this->testUserId, 'location' => 'NonExistentCity'];
 
         $result = $service->assignUser($user);
         $this->assertIsString($result);
@@ -107,7 +90,7 @@ class GroupAssignmentServiceTest extends \Tests\Laravel\TestCase
     public function testAssignUserHandlesCommaSeparatedLocation(): void
     {
         $service = new GroupAssignmentService();
-        $user = ['id' => self::$testUserId, 'location' => 'Dublin, Ireland'];
+        $user = ['id' => $this->testUserId, 'location' => 'Dublin, Ireland'];
 
         $result = $service->assignUser($user);
         $this->assertIsString($result);

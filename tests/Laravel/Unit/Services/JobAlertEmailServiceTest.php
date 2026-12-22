@@ -12,7 +12,6 @@ use App\Models\JobAlert;
 use App\Models\JobVacancy;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Mockery;
 
 /**
@@ -25,9 +24,9 @@ class JobAlertEmailServiceTest extends TestCase
 
     public function test_sendImmediateAlert_sends_email_and_returns_true(): void
     {
-        Mail::shouldReceive('html')->once()->withArgs(function ($html, $callback) {
-            return is_string($html) && is_callable($callback);
-        });
+        $this->mockMailer()->shouldReceive('send')->once()
+            ->withArgs(fn ($to, $subject, $html) => $to === 'jane@example.com' && is_string($html))
+            ->andReturn(true);
 
         $recipient = $this->makeUser(5, 'jane@example.com', 'Jane', 'Doe');
         $vacancy = $this->makeVacancy(10, 'Senior Developer');
@@ -39,16 +38,9 @@ class JobAlertEmailServiceTest extends TestCase
 
     public function test_sendImmediateAlert_subject_includes_job_title(): void
     {
-        Mail::shouldReceive('html')->once()->withArgs(function ($html, $callback) {
-            // Execute the callback to verify subject is set
-            $message = Mockery::mock();
-            $message->shouldReceive('to')->andReturnSelf();
-            $message->shouldReceive('subject')->with(Mockery::on(function ($subject) {
-                return str_contains($subject, 'Backend Engineer');
-            }))->andReturnSelf();
-            $callback($message);
-            return true;
-        });
+        $this->mockMailer()->shouldReceive('send')->once()
+            ->withArgs(fn ($to, $subject, $html) => str_contains($subject, 'Backend Engineer'))
+            ->andReturn(true);
 
         $recipient = $this->makeUser(5, 'jane@example.com', 'Jane');
         $vacancy = $this->makeVacancy(10, 'Backend Engineer');
@@ -61,7 +53,7 @@ class JobAlertEmailServiceTest extends TestCase
     public function test_sendImmediateAlert_returns_false_on_mail_exception(): void
     {
         Log::shouldReceive('warning')->once();
-        Mail::shouldReceive('html')->andThrow(new \Exception('SMTP error'));
+        $this->mockMailer()->shouldReceive('send')->andThrow(new \Exception('SMTP error'));
 
         $recipient = $this->makeUser(5, 'jane@example.com', 'Jane');
         $vacancy = $this->makeVacancy(10, 'Dev');
@@ -69,6 +61,17 @@ class JobAlertEmailServiceTest extends TestCase
 
         $result = JobAlertEmailService::sendImmediateAlert($recipient, $vacancy, $alert);
         $this->assertFalse($result);
+    }
+
+    /** Replace Mailer::forCurrentTenant() with a mock mailer instance. */
+    private function mockMailer(): \Mockery\MockInterface
+    {
+        $mailer = Mockery::mock();
+        Mockery::mock('alias:' . \App\Core\Mailer::class)
+            ->shouldReceive('forCurrentTenant')
+            ->andReturn($mailer);
+
+        return $mailer;
     }
 
     // ── buildAlertEmailHtml ─────────────────────────────────────

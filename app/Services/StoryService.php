@@ -404,8 +404,8 @@ class StoryService
             );
         } else {
             DB::insert(
-                'INSERT INTO story_reactions (story_id, user_id, reaction_type, created_at) VALUES (?, ?, ?, NOW())',
-                [$storyId, $userId, $reactionType]
+                'INSERT INTO story_reactions (tenant_id, story_id, user_id, reaction_type, created_at) VALUES (?, ?, ?, ?, NOW())',
+                [$tenantId, $storyId, $userId, $reactionType]
             );
         }
 

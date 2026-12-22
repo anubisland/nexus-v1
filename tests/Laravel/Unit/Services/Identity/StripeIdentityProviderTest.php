@@ -59,8 +59,7 @@ class StripeIdentityProviderTest extends TestCase
     {
         putenv('STRIPE_IDENTITY_SECRET_KEY=');
 
-        DB::shouldReceive('statement')->andReturnSelf();
-        DB::shouldReceive('fetch')->andReturn(false);
+        DB::shouldReceive('selectOne')->andReturn(null); // no tenant credentials row
 
         $result = $this->provider->isAvailable(2);
 
@@ -71,13 +70,11 @@ class StripeIdentityProviderTest extends TestCase
     {
         putenv('STRIPE_IDENTITY_SECRET_KEY=');
 
-        DB::shouldReceive('statement')->andReturnSelf();
-        DB::shouldReceive('fetch')->andReturn([
-            'id' => 1,
-            'tenant_id' => 2,
-            'provider_slug' => 'stripe_identity',
-            'credentials' => json_encode(['api_key' => 'sk_live_xyz', 'webhook_secret' => 'whsec_abc']),
-        ]);
+        // TenantProviderCredentialService::hasCredentials() probes for an active row
+        DB::shouldReceive('selectOne')
+            ->withArgs(fn ($sql, $bindings) => str_contains($sql, 'tenant_provider_credentials')
+                && $bindings === [2, 'stripe_identity'])
+            ->andReturn((object) ['1' => 1]);
 
         $result = $this->provider->isAvailable(2);
 

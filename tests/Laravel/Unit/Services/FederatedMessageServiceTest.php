@@ -6,47 +6,61 @@
 
 namespace Tests\Laravel\Unit\Services;
 
+use App\Models\User;
 use Tests\Laravel\TestCase;
 use App\Services\FederatedMessageService;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
+/**
+ * Runs against the real test DB: the service chains several tenant-scoped
+ * query-builder calls per method, which chained facade mocks cannot follow.
+ */
 class FederatedMessageServiceTest extends TestCase
 {
+    use DatabaseTransactions;
+
+    private function member(int $tenantId, array $overrides = []): User
+    {
+        return User::factory()->forTenant($tenantId)->create(array_merge(['status' => 'active'], $overrides));
+    }
+
+    private function federationSettings(int $userId, bool $optIn, bool $messaging): void
+    {
+        DB::table('federation_user_settings')->insert([
+            'user_id' => $userId,
+            'federation_optin' => $optIn ? 1 : 0,
+            'messaging_enabled_federated' => $messaging ? 1 : 0,
+        ]);
+    }
+
     // =========================================================================
     // sendMessage()
     // =========================================================================
 
     public function test_sendMessage_fails_when_sender_not_found(): void
     {
-        DB::shouldReceive('table->where->first')->andReturn(null);
-
-        $result = FederatedMessageService::sendMessage(999, 1, 2, 'Hi', 'Body');
+        $result = FederatedMessageService::sendMessage(999999999, 1, 2, 'Hi', 'Body');
         $this->assertFalse($result['success']);
         $this->assertEquals('Sender not found', $result['error']);
     }
 
     public function test_sendMessage_fails_when_receiver_not_found(): void
     {
-        $sender = (object) ['id' => 1, 'tenant_id' => 2];
-        DB::shouldReceive('table->where->first')->andReturn($sender);
-        DB::shouldReceive('table->where->where->first')->andReturn(null);
+        $sender = $this->member($this->testTenantId);
 
-        $result = FederatedMessageService::sendMessage(1, 999, 3, 'Hi', 'Body');
+        $result = FederatedMessageService::sendMessage($sender->id, 999999999, 999, 'Hi', 'Body');
         $this->assertFalse($result['success']);
         $this->assertStringContainsString('Receiver not found', $result['error']);
     }
 
     public function test_sendMessage_fails_when_sender_not_opted_in(): void
     {
-        $sender = (object) ['id' => 1, 'tenant_id' => 2];
-        $receiver = (object) ['id' => 2, 'tenant_id' => 3];
-        $settings = (object) ['federation_optin' => false, 'messaging_enabled_federated' => false];
+        $sender = $this->member($this->testTenantId);
+        $receiver = $this->member(999);
+        $this->federationSettings($sender->id, false, false);
 
-        DB::shouldReceive('table->where->first')->andReturn($sender, $settings);
-        DB::shouldReceive('table->where->where->first')->andReturn($receiver);
-
-        $result = FederatedMessageService::sendMessage(1, 2, 3, 'Hi', 'Body');
+        $result = FederatedMessageService::sendMessage($sender->id, $receiver->id, 999, 'Hi', 'Body');
         $this->assertFalse($result['success']);
         $this->assertStringContainsString('federated messaging', $result['error']);
     }
@@ -57,14 +71,26 @@ class FederatedMessageServiceTest extends TestCase
 
     public function test_getUnreadCount_returns_integer(): void
     {
-        DB::shouldReceive('table->where->where->count')->andReturn(7);
+        $receiver = $this->member($this->testTenantId);
+        foreach (['pending', 'delivered', 'unread', 'read'] as $status) {
+            DB::table('federation_messages')->insert([
+                'sender_tenant_id' => 999,
+                'sender_user_id' => 1,
+                'receiver_tenant_id' => $this->testTenantId,
+                'receiver_user_id' => $receiver->id,
+                'body' => 'Body',
+                'direction' => 'inbound',
+                'status' => $status,
+            ]);
+        }
 
-        $this->assertEquals(7, FederatedMessageService::getUnreadCount(1));
+        // 'read' messages are not unread
+        $this->assertSame(3, FederatedMessageService::getUnreadCount($receiver->id));
     }
 
     public function test_getUnreadCount_returns_zero_on_error(): void
     {
-        DB::shouldReceive('table->where->where->count')->andThrow(new \Exception('error'));
+        DB::shouldReceive('table')->andThrow(new \Exception('error'));
 
         $this->assertEquals(0, FederatedMessageService::getUnreadCount(1));
     }
@@ -75,20 +101,24 @@ class FederatedMessageServiceTest extends TestCase
 
     public function test_storeExternalMessage_fails_when_receiver_not_found(): void
     {
-        DB::shouldReceive('table->where->first')->andReturn(null);
-
-        $result = FederatedMessageService::storeExternalMessage(999, 1, 2, 'Sender', 'Partner', 'Subject', 'Body');
+        $result = FederatedMessageService::storeExternalMessage(999999999, 1, 2, 'Sender', 'Partner', 'Subject', 'Body');
         $this->assertFalse($result['success']);
     }
 
     public function test_storeExternalMessage_succeeds(): void
     {
-        $receiver = (object) ['id' => 1, 'tenant_id' => 2];
-        DB::shouldReceive('table->where->first')->andReturn($receiver);
-        DB::shouldReceive('table->insertGetId')->andReturn(10);
+        $receiver = $this->member($this->testTenantId);
+        $this->federationSettings($receiver->id, true, true);
 
-        $result = FederatedMessageService::storeExternalMessage(1, 5, 100, 'Sender Name', 'Partner Name', 'Subject', 'Body');
+        $result = FederatedMessageService::storeExternalMessage($receiver->id, 5, 100, 'Sender Name', 'Partner Name', 'Subject', 'Body');
+
         $this->assertTrue($result['success']);
-        $this->assertEquals(10, $result['message_id']);
+        $this->assertDatabaseHas('federation_messages', [
+            'id' => $result['message_id'],
+            'receiver_user_id' => $receiver->id,
+            'receiver_tenant_id' => $this->testTenantId,
+            'direction' => 'inbound',
+            'external_partner_id' => 5,
+        ]);
     }
 }

@@ -93,9 +93,10 @@ class ExchangeServiceTest extends TestCase
             ->withArgs(function ($data) {
                 return $data['proposed_hours'] <= 24 && $data['proposed_hours'] >= 0.25;
             })
+            ->once()
             ->andReturn(1);
 
-        $this->service->create(5, 1, ['proposed_hours' => 100]);
+        $this->assertSame(1, $this->service->create(5, 1, ['proposed_hours' => 100]));
     }
 
     // =========================================================================

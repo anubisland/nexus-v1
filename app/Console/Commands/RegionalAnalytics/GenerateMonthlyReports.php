@@ -110,7 +110,7 @@ class GenerateMonthlyReports extends Command
                     ]);
                 }
             } finally {
-                TenantContext::clear();
+                TenantContext::reset();
             }
         }
 

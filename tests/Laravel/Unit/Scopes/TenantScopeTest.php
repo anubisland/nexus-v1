@@ -41,7 +41,8 @@ class TenantScopeTest extends TestCase
 
     public function test_apply_uses_correct_table_name(): void
     {
-        TenantContext::setById(5);
+        // setById() only switches to tenants that exist — use the seeded test tenant.
+        TenantContext::setById($this->testTenantId);
 
         $model = Mockery::mock(Model::class);
         $model->shouldReceive('getTable')->andReturn('listings');
@@ -49,7 +50,7 @@ class TenantScopeTest extends TestCase
         $builder = Mockery::mock(Builder::class);
         $builder->shouldReceive('where')
             ->once()
-            ->with('listings.tenant_id', 5)
+            ->with('listings.tenant_id', $this->testTenantId)
             ->andReturnSelf();
 
         $scope = new TenantScope();

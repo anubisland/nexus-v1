@@ -42,21 +42,24 @@ class EmailVerificationControllerTest extends TestCase
     //  POST /auth/resend-verification (public, rate-limited)
     // ------------------------------------------------------------------
 
-    public function test_resend_verification_requires_email(): void
+    public function test_resend_verification_requires_auth(): void
     {
+        // The route is public but the controller resends for the authenticated user only.
         $response = $this->apiPost('/auth/resend-verification', []);
 
-        $this->assertContains($response->getStatusCode(), [400, 422]);
+        $response->assertStatus(401);
     }
 
     // ------------------------------------------------------------------
     //  POST /auth/resend-verification-by-email (public, rate-limited)
     // ------------------------------------------------------------------
 
-    public function test_resend_verification_by_email_requires_email(): void
+    public function test_resend_verification_by_email_returns_generic_response_without_email(): void
     {
+        // Anti-enumeration: a missing/invalid email gets the same generic 200 response.
         $response = $this->apiPost('/auth/resend-verification-by-email', []);
 
-        $this->assertContains($response->getStatusCode(), [400, 422]);
+        $response->assertStatus(200);
+        $response->assertJsonStructure(['data' => ['message']]);
     }
 }

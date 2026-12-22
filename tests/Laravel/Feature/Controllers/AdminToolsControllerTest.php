@@ -98,9 +98,10 @@ class AdminToolsControllerTest extends TestCase
     // 404 ERRORS — GET /v2/admin/tools/404-errors
     // ================================================================
 
-    public function test_404_errors_returns_200_for_admin(): void
+    public function test_404_errors_returns_200_for_super_admin(): void
     {
-        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        // Platform super-admin only (requireSuperAdmin / requirePlatformSuperAdmin).
+        $admin = User::factory()->forTenant($this->testTenantId)->create(['role' => 'super_admin', 'is_super_admin' => true]);
         Sanctum::actingAs($admin);
 
         $response = $this->apiGet('/v2/admin/tools/404-errors');
@@ -167,9 +168,20 @@ class AdminToolsControllerTest extends TestCase
     // SEED GENERATOR — POST /v2/admin/tools/seed
     // ================================================================
 
-    public function test_seed_generator_requires_types(): void
+    public function test_seed_generator_returns_403_for_tenant_admin(): void
     {
         $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin);
+
+        $response = $this->apiPost('/v2/admin/tools/seed', ['types' => ['users']]);
+
+        $response->assertStatus(403);
+    }
+
+    public function test_seed_generator_requires_types(): void
+    {
+        // Platform super-admin only (requireSuperAdmin / requirePlatformSuperAdmin).
+        $admin = User::factory()->forTenant($this->testTenantId)->create(['role' => 'super_admin', 'is_super_admin' => true]);
         Sanctum::actingAs($admin);
 
         $response = $this->apiPost('/v2/admin/tools/seed', []);
@@ -179,7 +191,8 @@ class AdminToolsControllerTest extends TestCase
 
     public function test_seed_generator_rejects_invalid_types(): void
     {
-        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        // Platform super-admin only (requireSuperAdmin / requirePlatformSuperAdmin).
+        $admin = User::factory()->forTenant($this->testTenantId)->create(['role' => 'super_admin', 'is_super_admin' => true]);
         Sanctum::actingAs($admin);
 
         $response = $this->apiPost('/v2/admin/tools/seed', [
@@ -191,7 +204,8 @@ class AdminToolsControllerTest extends TestCase
 
     public function test_seed_generator_returns_200_for_valid_types(): void
     {
-        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        // Platform super-admin only (requireSuperAdmin / requirePlatformSuperAdmin).
+        $admin = User::factory()->forTenant($this->testTenantId)->create(['role' => 'super_admin', 'is_super_admin' => true]);
         Sanctum::actingAs($admin);
 
         $response = $this->apiPost('/v2/admin/tools/seed', [

@@ -57,9 +57,13 @@ class JobPipelineRuleServiceTest extends TestCase
     {
         Log::shouldReceive('error')->once();
 
-        // Force an exception via a non-existent model operation
+        // Force the query to throw
+        Mockery::mock('alias:' . \App\Models\JobPipelineRule::class)
+            ->shouldReceive('where')
+            ->andThrow(new \RuntimeException('DB down'));
+
         $result = JobPipelineRuleService::listForVacancy(99999);
-        $this->assertIsArray($result);
+        $this->assertSame([], $result);
     }
 
     // ── create ──────────────────────────────────────────────────

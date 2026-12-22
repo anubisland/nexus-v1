@@ -77,13 +77,8 @@ class IdenfyProviderTest extends TestCase
         putenv('IDENFY_API_KEY=');
         putenv('IDENFY_API_SECRET=');
 
-        DB::shouldReceive('statement')->andReturnSelf();
-        DB::shouldReceive('fetch')->andReturn([
-            'id' => 1,
-            'tenant_id' => 2,
-            'provider_slug' => 'idenfy',
-            'credentials' => json_encode(['api_key' => 'sk', 'webhook_secret' => 'wh']),
-        ]);
+        // TenantProviderCredentialService::hasCredentials() probes with DB::selectOne()
+        DB::shouldReceive('selectOne')->once()->andReturn((object) ['1' => 1]);
 
         $result = $this->provider->isAvailable(2);
 

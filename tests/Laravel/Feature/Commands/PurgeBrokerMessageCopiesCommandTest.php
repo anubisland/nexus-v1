@@ -42,8 +42,11 @@ class PurgeBrokerMessageCopiesCommandTest extends TestCase
     private function insertCopy(array $overrides = []): int
     {
         $tenantId = $overrides['tenant_id'] ?? $this->testTenantId;
-        $senderId = $overrides['sender_id'] ?? 1;
-        $receiverId = $overrides['receiver_id'] ?? 2;
+        // Real users are required by the FKs on messages / broker_message_copies.
+        $senderId = $overrides['sender_id']
+            ?? \App\Models\User::factory()->forTenant($tenantId)->create()->id;
+        $receiverId = $overrides['receiver_id']
+            ?? \App\Models\User::factory()->forTenant($tenantId)->create()->id;
 
         $msgId = DB::table('messages')->insertGetId([
             'tenant_id'   => $tenantId,
@@ -63,7 +66,7 @@ class PurgeBrokerMessageCopiesCommandTest extends TestCase
             'sent_at'             => now()->subDays(100),  // old by default
             'copy_reason'         => 'first_contact',
             'flagged'             => false,
-            'reviewed_by'         => 1,
+            'reviewed_by'         => $senderId,
             'reviewed_at'         => now()->subDays(100),
             'conversation_key'    => 'key-' . uniqid(),
             'created_at'          => now()->subDays(100),
@@ -137,9 +140,8 @@ class PurgeBrokerMessageCopiesCommandTest extends TestCase
 
         Artisan::call(self::COMMAND, ['--days' => 30]);
 
-        $this->assertDatabaseHas('broker_message_copies', ['id' => $unreviewedId],
-            'Unreviewed broker copies must never be purged regardless of age'
-        );
+        // Unreviewed broker copies must never be purged regardless of age
+        $this->assertDatabaseHas('broker_message_copies', ['id' => $unreviewedId]);
     }
 
     // ----------------------------------------------------------------
@@ -166,9 +168,8 @@ class PurgeBrokerMessageCopiesCommandTest extends TestCase
         Artisan::call(self::COMMAND, ['--days' => 0]);
 
         // 3-day row is protected by 7-day floor
-        $this->assertDatabaseHas('broker_message_copies', ['id' => $recentId],
-            'Safety floor: rows newer than 7 days must never be deleted even if config says 0'
-        );
+        // Safety floor: rows newer than 7 days must never be deleted even if config says 0
+        $this->assertDatabaseHas('broker_message_copies', ['id' => $recentId]);
 
         // 10-day row exceeds the 7-day floor and should be gone
         $this->assertDatabaseMissing('broker_message_copies', ['id' => $oldId]);
@@ -194,9 +195,8 @@ class PurgeBrokerMessageCopiesCommandTest extends TestCase
 
         Artisan::call(self::COMMAND, ['--days' => 30, '--flagged-days' => 365]);
 
-        $this->assertDatabaseHas('broker_message_copies', ['id' => $flaggedId],
-            'Flagged copies must survive the standard retention window'
-        );
+        // Flagged copies must survive the standard retention window
+        $this->assertDatabaseHas('broker_message_copies', ['id' => $flaggedId]);
     }
 
     public function test_flagged_copies_are_deleted_after_flagged_retention(): void
@@ -212,9 +212,8 @@ class PurgeBrokerMessageCopiesCommandTest extends TestCase
 
         Artisan::call(self::COMMAND, ['--days' => 90, '--flagged-days' => 365]);
 
-        $this->assertDatabaseMissing('broker_message_copies', ['id' => $flaggedId],
-            'Flagged copies older than flagged-days retention should be deleted'
-        );
+        // Flagged copies older than flagged-days retention should be deleted
+        $this->assertDatabaseMissing('broker_message_copies', ['id' => $flaggedId]);
     }
 
     // ----------------------------------------------------------------

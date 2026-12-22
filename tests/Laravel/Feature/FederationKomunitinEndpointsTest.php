@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Tests\Laravel\Feature;
 
 use App\Core\FederationApiMiddleware;
+use App\Core\TenantContext;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +59,14 @@ class FederationKomunitinEndpointsTest extends TestCase
         } catch (\Throwable $e) {
             // ignore — table may not exist in minimal test schema
         }
+
+        // Federation is off by default; enable it for the test tenant
+        // (rolled back by DatabaseTransactions).
+        $tenant = DB::table('tenants')->where('id', $this->testTenantId)->first();
+        $features = json_decode($tenant->features ?? '{}', true) ?: [];
+        $features['federation'] = true;
+        DB::table('tenants')->where('id', $this->testTenantId)->update(['features' => json_encode($features)]);
+        TenantContext::setById($this->testTenantId);
 
         $this->apiKey = 'test-fed-key-' . bin2hex(random_bytes(8));
 

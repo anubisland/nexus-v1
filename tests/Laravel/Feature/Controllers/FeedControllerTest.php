@@ -35,6 +35,17 @@ class FeedControllerTest extends TestCase
         return $user;
     }
 
+    /** Hide/report verify the post exists in the caller's tenant. */
+    private function createFeedPost(int $userId): int
+    {
+        return (int) DB::table('feed_posts')->insertGetId([
+            'tenant_id'  => $this->testTenantId,
+            'user_id'    => $userId,
+            'content'    => 'Test post',
+            'created_at' => now(),
+        ]);
+    }
+
     // ================================================================
     // FEED (GET /v2/feed) — Happy path
     // ================================================================
@@ -182,11 +193,11 @@ class FeedControllerTest extends TestCase
 
     public function test_hide_post_succeeds_with_valid_post_id(): void
     {
-        $this->authenticatedUser();
+        $user = $this->authenticatedUser();
+        $postId = $this->createFeedPost($user->id);
 
-        // Create the user_hidden_posts table expectation - the endpoint uses insertOrIgnore
         $response = $this->apiPost('/feed/hide', [
-            'post_id' => 1,
+            'post_id' => $postId,
         ]);
 
         $response->assertStatus(200);
@@ -262,10 +273,11 @@ class FeedControllerTest extends TestCase
 
     public function test_report_post_succeeds_with_valid_post_id(): void
     {
-        $this->authenticatedUser();
+        $user = $this->authenticatedUser();
+        $postId = $this->createFeedPost($user->id);
 
         $response = $this->apiPost('/feed/report', [
-            'post_id' => 1,
+            'post_id' => $postId,
         ]);
 
         $response->assertStatus(200);

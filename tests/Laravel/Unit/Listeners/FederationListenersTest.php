@@ -280,7 +280,7 @@ class FederationListenersTest extends TestCase
         $conn->receiver_id = 2;
 
         $listener = new PushConnectionAcceptedToFederatedPartner($featureService);
-        $listener->handle(new ConnectionAccepted($conn, $this->testTenantId));
+        $listener->handle(new ConnectionAccepted($conn, new User(), new User(), $this->testTenantId));
 
         Http::assertNothingSent();
     }
@@ -300,7 +300,7 @@ class FederationListenersTest extends TestCase
         $conn->receiver_id = 9999999;
 
         $listener = new PushConnectionAcceptedToFederatedPartner($featureService);
-        $listener->handle(new ConnectionAccepted($conn, $this->testTenantId));
+        $listener->handle(new ConnectionAccepted($conn, new User(), new User(), $this->testTenantId));
 
         Http::assertNothingSent();
     }

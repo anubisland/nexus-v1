@@ -171,6 +171,8 @@ return [
     'cannot_ban_own_account'               => 'لا يمكنك حظر حسابك الخاص',
     'cannot_ban_super_admin'               => 'لا يمكن حظر مسؤول عام',
     'cannot_delete_own_account'            => 'لا يمكنك حذف حسابك الخاص',
+    'listing_reject_reason_required' => 'يجب ذكر سبب لرفض الإعلان.',
+    'listing_not_pending_review' => 'هذا الإعلان ليس بانتظار المراجعة.',
     'account_delete_failed' => 'تعذّر حذف حسابك. يرجى المحاولة لاحقًا.',
     'deleted_member_first_name'            => 'عضو',
     'deleted_member_last_name'             => 'محذوف',
@@ -1690,6 +1692,7 @@ return [
     'group_modify_forbidden'            => 'ليس لديك صلاحية تعديل هذه المجموعة',
 
     // GroupService — validation
+    'group_name_required'               => 'اسم المجموعة مطلوب',
     'group_name_max_255'                => 'يجب ألا يتجاوز الاسم 255 حرفًا',
     'group_visibility_invalid'          => 'يجب أن تكون الرؤية عامة أو خاصة',
     'group_user_not_member'             => 'المستخدم ليس عضوًا في هذه المجموعة',

@@ -102,13 +102,23 @@ class ReputationPortabilityTest extends TestCase
             'created_at'         => now(),
         ]);
 
+        \Illuminate\Support\Facades\Cache::flush(); // rankings are cached per tenant
         $service = new MemberRankingService(new User());
-        $ranked = $service->rankMembers($this->testTenantId);
+        $ranked = $service->rankMembers($this->testTenantId, PHP_INT_MAX);
 
-        $row = collect($ranked)->firstWhere('user_id', $receiver->id);
+        $row = collect($ranked['items'])->firstWhere('user_id', $receiver->id);
         $this->assertNotNull($row);
-        // Avg of [2, 5] = 3.5 → reputation = 3.5 / 5 = 0.7
-        $this->assertEqualsWithDelta(0.7, $row['reputation'], 0.01);
+
+        // Reputation is a Bayesian/Wilson blend of the review stats; it must be
+        // computed from BOTH reviews (avg 3.5 over 2), not the local one alone.
+        $score = new \ReflectionMethod(MemberRankingService::class, 'calculateReputationScore');
+        $score->setAccessible(true);
+        $positive = (int) (5 >= $this->positiveThreshold()) + (int) (2 >= $this->positiveThreshold());
+        $expected = $score->invoke($service, (object) ['avg_rating' => 3.5, 'review_count' => 2, 'positive_count' => $positive]);
+        $localOnly = $score->invoke($service, (object) ['avg_rating' => 2.0, 'review_count' => 1, 'positive_count' => (int) (2 >= $this->positiveThreshold())]);
+
+        $this->assertEqualsWithDelta($expected, $row['reputation'], 0.0001);
+        $this->assertNotEqualsWithDelta($localOnly, $row['reputation'], 0.0001);
     }
 
     public function test_review_created_event_is_dispatched_on_create(): void
@@ -165,5 +175,10 @@ class ReputationPortabilityTest extends TestCase
         // Relationship — receiver pointed to the Komunitin account
         $this->assertSame('remote-user-777', $envelope['data']['relationships']['receiver']['data']['id']);
         $this->assertSame('accounts', $envelope['data']['relationships']['receiver']['data']['type']);
+    }
+
+    private function positiveThreshold(): int
+    {
+        return (int) (new \ReflectionClassConstant(MemberRankingService::class, 'POSITIVE_REVIEW_THRESHOLD'))->getValue();
     }
 }

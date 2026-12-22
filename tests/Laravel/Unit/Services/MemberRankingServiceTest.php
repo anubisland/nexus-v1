@@ -85,9 +85,10 @@ class MemberRankingServiceTest extends TestCase
         $this->assertSame(0.15, $config['connectivity_weight']);
     }
 
-    public function test_clearCache_clears_key(): void
+    public function test_clearCache_clears_keys(): void
     {
         Cache::shouldReceive('forget')->once()->with('community_rank:2');
+        Cache::shouldReceive('forget')->once()->with('community_rank_last_persist:2');
         $this->service->clearCache();
     }
 }

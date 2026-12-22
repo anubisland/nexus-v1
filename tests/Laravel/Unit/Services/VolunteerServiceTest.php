@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Mockery;
 
 /**
- * @runInSeparateProcess
+ * @runTestsInSeparateProcesses
  * @preserveGlobalState disabled
  */
 class VolunteerServiceTest extends TestCase
@@ -43,7 +43,8 @@ class VolunteerServiceTest extends TestCase
     {
         $builder = Mockery::mock(Builder::class);
         $builder->shouldReceive('with')->andReturnSelf();
-        $builder->shouldReceive('find')->with(999)->andReturn(null);
+        $builder->shouldReceive('where')->andReturnSelf();
+        $builder->shouldReceive('first')->andReturn(null);
 
         Mockery::mock('alias:' . VolOpportunity::class)
             ->shouldReceive('query')->andReturn($builder);

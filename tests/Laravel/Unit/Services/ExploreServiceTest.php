@@ -554,6 +554,8 @@ class ExploreServiceTest extends TestCase
 
         // Expect warning logs for each failed section
         Log::shouldReceive('warning')->zeroOrMoreTimes();
+        Log::shouldReceive('error')->zeroOrMoreTimes();
+        Log::shouldReceive('debug')->zeroOrMoreTimes();
 
         Cache::shouldReceive('put')->zeroOrMoreTimes();
 
@@ -613,6 +615,7 @@ class ExploreServiceTest extends TestCase
         DB::shouldReceive('selectOne')->andThrow(new \RuntimeException('DB down'));
         DB::shouldReceive('table')->andThrow(new \RuntimeException('DB down'));
         Log::shouldReceive('warning')->zeroOrMoreTimes();
+        Log::shouldReceive('error')->zeroOrMoreTimes();
         Cache::shouldReceive('put')->zeroOrMoreTimes();
 
         $result = $this->service->getForYouFeed($this->testTenantId, 1, 1, 20);

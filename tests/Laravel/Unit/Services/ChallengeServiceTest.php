@@ -80,6 +80,17 @@ class ChallengeServiceTest extends TestCase
     }
 
     /**
+     * claim() first verifies the user belongs to the tenant via DB::table('users').
+     */
+    private function mockUserInTenant(bool $inTenant = true): void
+    {
+        $users = Mockery::mock();
+        $users->shouldReceive('where')->andReturnSelf();
+        $users->shouldReceive('exists')->andReturn($inTenant);
+        DB::shouldReceive('table')->with('users')->andReturn($users);
+    }
+
+    /**
      * Standard challenge row matching the actual DB schema.
      */
     private function challengeRow(array $overrides = []): object
@@ -177,6 +188,7 @@ class ChallengeServiceTest extends TestCase
     public function test_claim_returns_false_when_challenge_not_active(): void
     {
         $this->mockEloquentConnection([[]]);
+        $this->mockUserInTenant();
 
         $result = ChallengeService::claim(5, 1, 2);
 
@@ -187,6 +199,7 @@ class ChallengeServiceTest extends TestCase
     {
         $row = $this->challengeRow(['id' => 5]);
         $this->mockEloquentConnection([[$row]]);
+        $this->mockUserInTenant();
 
         // Override DB facade for the claims table check
         DB::shouldReceive('table')->with('challenge_claims')->andReturnSelf();
@@ -203,6 +216,7 @@ class ChallengeServiceTest extends TestCase
     {
         $row = $this->challengeRow(['id' => 5]);
         $this->mockEloquentConnection([[$row]]);
+        $this->mockUserInTenant();
 
         DB::shouldReceive('table')->with('challenge_claims')->andReturnSelf();
         DB::shouldReceive('where')->with('challenge_id', 5)->andReturnSelf();

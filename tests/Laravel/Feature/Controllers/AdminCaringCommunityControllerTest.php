@@ -371,10 +371,10 @@ class AdminCaringCommunityControllerTest extends TestCase
 
         $compare->assertStatus(200);
         $compare->assertJsonPath('data.comparison.volunteer_hours.current', 3.5);
-        $compare->assertJsonPath('data.agoris_claim_targets.1.key', 'volunteer_engagement');
-        $compare->assertJsonPath('data.agoris_claim_targets.1.achieved', true);
-        $compare->assertJsonPath('data.agoris_claim_targets.2.key', 'satisfaction');
-        $compare->assertJsonPath('data.agoris_claim_targets.2.achieved', true);
+        $compare->assertJsonPath('data.pilot_claim_targets.1.key', 'volunteer_engagement');
+        $compare->assertJsonPath('data.pilot_claim_targets.1.achieved', true);
+        $compare->assertJsonPath('data.pilot_claim_targets.2.key', 'satisfaction');
+        $compare->assertJsonPath('data.pilot_claim_targets.2.achieved', true);
     }
 
     public function test_support_relationships_can_be_created_listed_and_paused(): void
@@ -751,6 +751,37 @@ class AdminCaringCommunityControllerTest extends TestCase
             ->assertJsonPath('data.stats.opted_out_members', 2);
     }
 
+    /**
+     * The verein_admin role and its permissions are seeded by the
+     * 2026_04_28_150000_add_verein_admin_scope migration, but a test DB built
+     * from database/schema/mysql-schema.sql has the structure only (no rows).
+     */
+    private function seedVereinAdminRole(): void
+    {
+        DB::table('roles')->insertOrIgnore([
+            'name' => 'verein_admin',
+            'display_name' => 'Verein Admin',
+            'level' => 4,
+            'is_system' => 1,
+            'tenant_id' => null,
+        ]);
+        $roleId = (int) DB::table('roles')->where('name', 'verein_admin')->value('id');
+
+        foreach (['verein.members.import', 'verein.members.manage', 'verein.view'] as $name) {
+            DB::table('permissions')->insertOrIgnore([
+                'name' => $name,
+                'display_name' => $name,
+                'category' => 'vereine',
+            ]);
+            $permissionId = (int) DB::table('permissions')->where('name', $name)->value('id');
+            DB::table('role_permissions')->insertOrIgnore([
+                'role_id' => $roleId,
+                'permission_id' => $permissionId,
+                'tenant_id' => null,
+            ]);
+        }
+    }
+
     private function createVerein(int $ownerId): int
     {
         return (int) DB::table('vol_organizations')->insertGetId([
@@ -845,6 +876,7 @@ class AdminCaringCommunityControllerTest extends TestCase
     public function test_scoped_verein_admin_can_import_only_their_verein(): void
     {
         $this->setCaringCommunityFeature(true);
+        $this->seedVereinAdminRole();
         $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
         $vereinAdmin = User::factory()->forTenant($this->testTenantId)->create();
         $vereinId = $this->createVerein($admin->id);

@@ -247,10 +247,22 @@ class SitemapServiceTest extends TestCase
 
     public function test_generateForTenant_includes_public_groups(): void
     {
-        Cache::flush();
-        $xml = $this->service->generateForTenant($this->testTenantId);
-        // Tenant 2 has public groups
-        $this->assertStringContainsString('/groups/', $xml);
+        $group = \App\Models\Group::factory()->forTenant($this->testTenantId)->create([
+            'visibility' => 'public',
+            'is_active' => 1,
+        ]);
+
+        try {
+            Cache::flush();
+            $xml = $this->service->generateForTenant($this->testTenantId);
+            $this->assertStringContainsString("/groups/{$group->id}<", $xml);
+        } finally {
+            // This class does not run inside a transaction; clean up explicitly
+            DB::table('group_members')->where('group_id', $group->id)->delete();
+            DB::table('groups')->where('id', $group->id)->delete();
+            DB::table('users')->where('id', $group->owner_id)->delete();
+            Cache::flush();
+        }
     }
 
     public function test_generateForTenant_includes_events_listing(): void

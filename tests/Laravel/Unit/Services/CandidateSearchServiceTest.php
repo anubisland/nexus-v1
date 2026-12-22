@@ -168,9 +168,10 @@ class CandidateSearchServiceTest extends TestCase
     public function test_search_applies_location_filter(): void
     {
         $query = Mockery::mock();
+        // Specific expectation first — Mockery matches expectations in declaration order.
+        $query->shouldReceive('where')->with('location', 'LIKE', '%Berlin%')->once()->andReturnSelf();
         $query->shouldReceive('where')->andReturnSelf();
         $query->shouldReceive('select')->andReturnSelf();
-        $query->shouldReceive('where')->with('location', 'LIKE', '%Berlin%')->once()->andReturnSelf();
         $query->shouldReceive('count')->andReturn(0);
         $query->shouldReceive('orderByDesc')->andReturnSelf();
         $query->shouldReceive('offset')->andReturnSelf();

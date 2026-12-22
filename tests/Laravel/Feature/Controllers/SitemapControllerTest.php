@@ -44,22 +44,24 @@ class SitemapControllerTest extends TestCase
         $response->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
     }
 
-    public function test_sitemap_index_contains_sitemapindex_root(): void
+    public function test_sitemap_index_contains_urlset_root(): void
     {
+        // Since the per-domain sitemap redesign, /sitemap.xml serves a <urlset>
+        // of the domain's own URLs instead of a <sitemapindex>.
         $response = $this->get('/sitemap.xml');
         $content = $response->getContent();
 
-        $this->assertStringContainsString('<sitemapindex', $content);
-        $this->assertStringContainsString('</sitemapindex>', $content);
+        $this->assertStringContainsString('<urlset', $content);
+        $this->assertStringContainsString('</urlset>', $content);
         $this->assertStringContainsString('http://www.sitemaps.org/schemas/sitemap/0.9', $content);
     }
 
-    public function test_sitemap_index_contains_tenant_sitemaps(): void
+    public function test_sitemap_index_contains_url_entries(): void
     {
         $response = $this->get('/sitemap.xml');
         $content = $response->getContent();
 
-        $this->assertStringContainsString('<sitemap>', $content);
+        $this->assertStringContainsString('<url>', $content);
         $this->assertStringContainsString('<loc>', $content);
     }
 

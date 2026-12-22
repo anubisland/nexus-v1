@@ -97,8 +97,9 @@ class EnsureIsSuperAdminTest extends TestCase
         $this->assertEquals(200, $response->getStatusCode());
     }
 
-    public function test_handle_tenant_super_admin_passes_through(): void
+    public function test_handle_tenant_super_admin_is_rejected(): void
     {
+        // Platform routes deliberately exclude tenant-scoped super admins
         $user = User::factory()->create([
             'tenant_id' => $this->testTenantId,
             'is_tenant_super_admin' => true,
@@ -109,7 +110,7 @@ class EnsureIsSuperAdminTest extends TestCase
 
         $response = $this->middleware->handle($request, $this->makeNext());
 
-        $this->assertEquals(200, $response->getStatusCode());
+        $this->assertEquals(403, $response->getStatusCode());
     }
 
     public function test_handle_god_user_passes_through(): void

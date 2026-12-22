@@ -25,10 +25,11 @@ class PollOptionTest extends TestCase
         $this->assertEquals('poll_options', $this->model->getTable());
     }
 
-    public function test_does_not_use_has_tenant_scope(): void
+    public function test_uses_has_tenant_scope(): void
     {
+        // poll_options carries its own tenant_id and is tenant-scoped
         $traits = class_uses_recursive(PollOption::class);
-        $this->assertNotContains(\App\Models\Concerns\HasTenantScope::class, $traits);
+        $this->assertContains(\App\Models\Concerns\HasTenantScope::class, $traits);
     }
 
     public function test_poll_relationship(): void

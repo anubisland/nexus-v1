@@ -33,6 +33,7 @@ class UserInsightsServiceTest extends TestCase
         DB::shouldReceive('value')->andReturn(5.0);
         DB::shouldReceive('whereYear')->andReturnSelf();
         DB::shouldReceive('whereMonth')->andReturnSelf();
+        DB::shouldReceive('selectRaw')->andReturnSelf();
         DB::shouldReceive('select')->andReturnSelf();
         DB::shouldReceive('orWhere')->andReturnSelf();
         DB::shouldReceive('first')->andReturn((object) [

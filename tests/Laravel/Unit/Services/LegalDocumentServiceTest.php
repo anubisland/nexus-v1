@@ -72,9 +72,13 @@ class LegalDocumentServiceTest extends TestCase
 
     public function test_getVersions_returns_array(): void
     {
-        DB::shouldReceive('table')->with('legal_document_versions')->andReturnSelf();
-        DB::shouldReceive('where')->andReturnSelf();
+        // Versions are joined to their document to enforce tenant ownership
+        DB::shouldReceive('table')->with('legal_document_versions as ldv')->andReturnSelf();
+        DB::shouldReceive('join')->with('legal_documents as ld', 'ldv.document_id', '=', 'ld.id')->andReturnSelf();
+        DB::shouldReceive('where')->with('ldv.document_id', 1)->andReturnSelf();
+        DB::shouldReceive('where')->with('ld.tenant_id', $this->testTenantId)->andReturnSelf();
         DB::shouldReceive('orderByDesc')->andReturnSelf();
+        DB::shouldReceive('select')->andReturnSelf();
         DB::shouldReceive('get')->andReturn(collect([]));
 
         $this->assertSame([], LegalDocumentService::getVersions(1));

@@ -46,7 +46,6 @@ class BalanceAlertCronTest extends \Tests\Laravel\TestCase
             'checkBalance',
             'getThresholds',
             'setThresholds',
-            'getBalanceStatus',
             'areAlertsEnabled',
         ];
 
@@ -58,7 +57,7 @@ class BalanceAlertCronTest extends \Tests\Laravel\TestCase
                 "Method {$methodName} should exist"
             );
             $method = $ref->getMethod($methodName);
-            $this->assertTrue($method->isStatic(), "{$methodName} should be static");
+            $this->assertFalse($method->isStatic(), "{$methodName} should be an instance method");
             $this->assertTrue($method->isPublic(), "{$methodName} should be public");
         }
     }
@@ -70,7 +69,7 @@ class BalanceAlertCronTest extends \Tests\Laravel\TestCase
     {
         $ref = new \ReflectionClass(BalanceAlertService::class);
 
-        $privateMethods = ['hasAlertedToday', 'recordAlert', 'sendBalanceAlert', 'sendAlertEmail'];
+        $privateMethods = ['hasAlertedToday', 'recordAlert', 'sendBalanceAlertEmail'];
         foreach ($privateMethods as $methodName) {
             $this->assertTrue(
                 $ref->hasMethod($methodName),
@@ -78,7 +77,7 @@ class BalanceAlertCronTest extends \Tests\Laravel\TestCase
             );
             $method = $ref->getMethod($methodName);
             $this->assertTrue($method->isPrivate(), "{$methodName} should be private");
-            $this->assertTrue($method->isStatic(), "{$methodName} should be static");
+            $this->assertFalse($method->isStatic(), "{$methodName} should be an instance method");
         }
     }
 
@@ -221,18 +220,6 @@ class BalanceAlertCronTest extends \Tests\Laravel\TestCase
     // BALANCE STATUS — DISPLAY HELPER
     // =========================================================================
 
-    /**
-     * Test getBalanceStatus method signature
-     */
-    public function testGetBalanceStatusMethodSignature(): void
-    {
-        $ref = new \ReflectionMethod(BalanceAlertService::class, 'getBalanceStatus');
-        $params = $ref->getParameters();
-
-        $this->assertCount(1, $params, 'getBalanceStatus should accept organizationId');
-        $this->assertEquals('organizationId', $params[0]->getName());
-    }
-
     // =========================================================================
     // ALERT DEDUPLICATION LOGIC
     // =========================================================================
@@ -247,7 +234,7 @@ class BalanceAlertCronTest extends \Tests\Laravel\TestCase
 
         $method = $ref->getMethod('hasAlertedToday');
         $this->assertTrue($method->isPrivate(), 'hasAlertedToday should be private');
-        $this->assertTrue($method->isStatic(), 'hasAlertedToday should be static');
+        $this->assertFalse($method->isStatic(), 'hasAlertedToday should be an instance method');
 
         $params = $method->getParameters();
         $this->assertCount(1, $params, 'Should accept organizationId');
@@ -262,7 +249,7 @@ class BalanceAlertCronTest extends \Tests\Laravel\TestCase
         $method = $ref->getMethod('recordAlert');
 
         $this->assertTrue($method->isPrivate());
-        $this->assertTrue($method->isStatic());
+        $this->assertFalse($method->isStatic());
 
         $params = $method->getParameters();
         $this->assertGreaterThanOrEqual(2, count($params), 'Should accept organizationId and alertType');
@@ -273,30 +260,18 @@ class BalanceAlertCronTest extends \Tests\Laravel\TestCase
     // =========================================================================
 
     /**
-     * Test sendBalanceAlert private method exists
+     * Test sendBalanceAlertEmail private method exists
      */
     public function testSendBalanceAlertMethodExists(): void
     {
         $ref = new \ReflectionClass(BalanceAlertService::class);
-        $method = $ref->getMethod('sendBalanceAlert');
+        $method = $ref->getMethod('sendBalanceAlertEmail');
 
         $this->assertTrue($method->isPrivate());
-        $this->assertTrue($method->isStatic());
+        $this->assertFalse($method->isStatic());
 
         $params = $method->getParameters();
-        $this->assertGreaterThanOrEqual(4, count($params), 'Should accept organizationId, orgName, balance, severity');
-    }
-
-    /**
-     * Test sendAlertEmail private method exists
-     */
-    public function testSendAlertEmailMethodExists(): void
-    {
-        $ref = new \ReflectionClass(BalanceAlertService::class);
-        $method = $ref->getMethod('sendAlertEmail');
-
-        $this->assertTrue($method->isPrivate());
-        $this->assertTrue($method->isStatic());
+        $this->assertCount(4, $params, 'Should accept owner, orgName, balance, alertType');
     }
 
     // =========================================================================
@@ -439,7 +414,7 @@ class BalanceAlertCronTest extends \Tests\Laravel\TestCase
 
         $method = $ref->getMethod('areAlertsEnabled');
         $this->assertTrue($method->isPublic(), 'areAlertsEnabled should be public');
-        $this->assertTrue($method->isStatic(), 'areAlertsEnabled should be static');
+        $this->assertFalse($method->isStatic(), 'areAlertsEnabled should be an instance method');
 
         $params = $method->getParameters();
         $this->assertCount(1, $params, 'Should accept organizationId');
@@ -491,26 +466,20 @@ class BalanceAlertCronTest extends \Tests\Laravel\TestCase
     // =========================================================================
 
     /**
-     * Test that sendBalanceAlert scopes recipients by severity
-     *
-     * Low alerts: owner only
-     * Critical alerts: owner + admins
+     * Test that alert emails go to the organisation owner, rendered in the
+     * owner's preferred language, with severity-specific copy.
      */
     public function testSendBalanceAlertScopesRecipientsBySeverity(): void
     {
         $ref = new \ReflectionClass(BalanceAlertService::class);
-        $method = $ref->getMethod('sendBalanceAlert');
+        $params = $ref->getMethod('sendBalanceAlertEmail')->getParameters();
+        $this->assertEquals('owner', $params[0]->getName());
+        $this->assertEquals('alertType', $params[3]->getName());
 
-        // Verify the method exists and accepts severity parameter
-        $params = $method->getParameters();
-        $this->assertGreaterThanOrEqual(4, count($params));
-
-        // The implementation should call getOwner for low alerts
-        // and getAdminsAndOwners for critical alerts
         $sourceFile = file_get_contents($ref->getFileName());
-        $this->assertStringContainsString('getOwner', $sourceFile,
-            'sendBalanceAlert should use getOwner for low-severity alerts');
-        $this->assertStringContainsString('getAdminsAndOwners', $sourceFile,
-            'sendBalanceAlert should use getAdminsAndOwners for critical alerts');
+        $this->assertStringContainsString('LocaleContext::withLocale($owner', $sourceFile,
+            'Alert emails must render in the owner\'s preferred language');
+        $this->assertStringContainsString('critical_subject', $sourceFile);
+        $this->assertStringContainsString('low_subject', $sourceFile);
     }
 }

@@ -9,7 +9,6 @@ namespace Tests\Laravel\Unit\Services;
 use Tests\Laravel\TestCase;
 use App\Services\EmailService;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 
 class EmailServiceTest extends TestCase
@@ -26,21 +25,44 @@ class EmailServiceTest extends TestCase
     // send()
     // =========================================================================
 
+    /**
+     * send() delegates to App\Core\Mailer::forCurrentTenant(), which is static —
+     * alias-mock it in an isolated process.
+     *
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
     public function test_send_returns_true_on_success(): void
     {
-        Mail::shouldReceive('raw')->once();
+        $this->mockMailer()->shouldReceive('send')->once()
+            ->with('test@example.com', 'Hello', 'Body text', null, null, null)
+            ->andReturn(true);
 
         $result = $this->service->send('test@example.com', 'Hello', 'Body text');
         $this->assertTrue($result);
     }
 
+    /**
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
     public function test_send_returns_false_on_mail_failure(): void
     {
-        Mail::shouldReceive('raw')->andThrow(new \RuntimeException('SMTP error'));
+        $this->mockMailer()->shouldReceive('send')->andThrow(new \RuntimeException('SMTP error'));
         Log::shouldReceive('error')->once();
 
         $result = $this->service->send('test@example.com', 'Hello', 'Body text');
         $this->assertFalse($result);
+    }
+
+    private function mockMailer(): \Mockery\MockInterface
+    {
+        $mailer = \Mockery::mock();
+        \Mockery::mock('alias:' . \App\Core\Mailer::class)
+            ->shouldReceive('forCurrentTenant')
+            ->andReturn($mailer);
+
+        return $mailer;
     }
 
     // =========================================================================

@@ -112,13 +112,13 @@ class FederationProtocolEndpointsTest extends TestCase
             'CC POST propose'                    => ['POST',   '/v2/federation/cc/transactions/propose'],
             'CC POST validate'                   => ['POST',   '/v2/federation/cc/transactions/00000000-0000-0000-0000-000000000000/validate'],
             'CC POST commit'                     => ['POST',   '/v2/federation/cc/transactions/00000000-0000-0000-0000-000000000000/commit'],
-            'Native POST reviews'                => ['POST',   '/v2/federation/reviews'],
-            'Native POST listings'               => ['POST',   '/v2/federation/listings'],
-            'Native POST events'                 => ['POST',   '/v2/federation/events'],
-            'Native POST groups'                 => ['POST',   '/v2/federation/groups'],
-            'Native POST connections'            => ['POST',   '/v2/federation/connections'],
-            'Native POST volunteering'           => ['POST',   '/v2/federation/volunteering'],
-            'Native POST members/sync'           => ['POST',   '/v2/federation/members/sync'],
+            'Native POST reviews'                => ['POST',   '/v2/federation/ingest/reviews'],
+            'Native POST listings'               => ['POST',   '/v2/federation/ingest/listings'],
+            'Native POST events'                 => ['POST',   '/v2/federation/ingest/events'],
+            'Native POST groups'                 => ['POST',   '/v2/federation/ingest/groups'],
+            'Native POST connections'            => ['POST',   '/v2/federation/ingest/connections'],
+            'Native POST volunteering'           => ['POST',   '/v2/federation/ingest/volunteering'],
+            'Native POST members/sync'           => ['POST',   '/v2/federation/ingest/members/sync'],
         ];
     }
 
@@ -342,13 +342,13 @@ class FederationProtocolEndpointsTest extends TestCase
     public function nativeIngestPathProvider(): array
     {
         return [
-            'reviews'       => ['/v2/federation/reviews'],
-            'listings'      => ['/v2/federation/listings'],
-            'events'        => ['/v2/federation/events'],
-            'groups'        => ['/v2/federation/groups'],
-            'connections'   => ['/v2/federation/connections'],
-            'volunteering'  => ['/v2/federation/volunteering'],
-            'members_sync'  => ['/v2/federation/members/sync'],
+            'reviews'       => ['/v2/federation/ingest/reviews'],
+            'listings'      => ['/v2/federation/ingest/listings'],
+            'events'        => ['/v2/federation/ingest/events'],
+            'groups'        => ['/v2/federation/ingest/groups'],
+            'connections'   => ['/v2/federation/ingest/connections'],
+            'volunteering'  => ['/v2/federation/ingest/volunteering'],
+            'members_sync'  => ['/v2/federation/ingest/members/sync'],
         ];
     }
 
@@ -361,12 +361,15 @@ class FederationProtocolEndpointsTest extends TestCase
 
         $this->assertContains($response->getStatusCode(), [200, 202]);
         $this->assertTrue((bool) $response->json('data.received'));
-        $this->assertTrue((bool) $response->json('data.queued_for_processing'));
+        // Groups have no async pipeline wired up, so the controller reports
+        // queued_for_processing=false for them (FederationNativeIngestController::groups).
+        $expectQueued = !str_ends_with($path, '/groups');
+        $this->assertSame($expectQueued, (bool) $response->json('data.queued_for_processing'));
     }
 
     public function test_native_ingest_rejects_empty_body(): void
     {
-        $response = $this->json('POST', '/api/v2/federation/reviews', [], $this->authHeaders());
+        $response = $this->json('POST', '/api/v2/federation/ingest/reviews', [], $this->authHeaders());
         $response->assertStatus(400);
     }
 }

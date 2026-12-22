@@ -18,6 +18,9 @@ class VolOpportunity extends Model
 
     protected $table = 'vol_opportunities';
 
+    // Table has created_at but no updated_at - disable the UPDATED_AT timestamp.
+    public const UPDATED_AT = null;
+
     protected $fillable = [
         'tenant_id',
         'created_by',

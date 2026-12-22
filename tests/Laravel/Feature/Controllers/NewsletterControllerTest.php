@@ -10,6 +10,7 @@ use Tests\Laravel\TestCase;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Laravel\Sanctum\Sanctum;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Feature tests for NewsletterController — newsletter unsubscribe.
@@ -38,10 +39,35 @@ class NewsletterControllerTest extends TestCase
     {
         $user = $this->authenticatedUser();
 
+        // Unsubscribing is token-based (the link in the newsletter email), not by email address
+        $token = bin2hex(random_bytes(16));
+        DB::table('newsletter_subscribers')->insert([
+            'tenant_id' => $this->testTenantId,
+            'email' => $user->email,
+            'user_id' => $user->id,
+            'status' => 'active',
+            'unsubscribe_token' => $token,
+        ]);
+
+        $response = $this->apiPost('/v2/newsletter/unsubscribe', [
+            'token' => $token,
+        ]);
+
+        $this->assertContains($response->getStatusCode(), [200, 204], $response->getContent());
+        $this->assertSame(
+            'unsubscribed',
+            DB::table('newsletter_subscribers')->where('unsubscribe_token', $token)->value('status')
+        );
+    }
+
+    public function test_unsubscribe_requires_token(): void
+    {
+        $user = $this->authenticatedUser();
+
         $response = $this->apiPost('/v2/newsletter/unsubscribe', [
             'email' => $user->email,
         ]);
 
-        $this->assertContains($response->getStatusCode(), [200, 204]);
+        $response->assertStatus(400);
     }
 }

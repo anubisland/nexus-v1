@@ -43,7 +43,9 @@ class PollServiceTest extends TestCase
 
     public function test_vote_returns_false_if_already_voted(): void
     {
-        DB::shouldReceive('table->where->where->exists')->andReturn(true);
+        $this->mockVoteLookups();
+        // INSERT IGNORE affects 0 rows when the (poll_id, user_id) vote already exists
+        DB::shouldReceive('affectingStatement')->once()->andReturn(0);
 
         $result = PollService::vote(1, 10, 1);
         $this->assertFalse($result);
@@ -51,11 +53,18 @@ class PollServiceTest extends TestCase
 
     public function test_vote_inserts_and_returns_true(): void
     {
-        DB::shouldReceive('table->where->where->exists')->andReturn(false);
-        DB::shouldReceive('table->insert')->once();
+        $this->mockVoteLookups();
+        DB::shouldReceive('affectingStatement')->once()->andReturn(1);
 
         $result = PollService::vote(1, 10, 1);
         $this->assertTrue($result);
+    }
+
+    private function mockVoteLookups(): void
+    {
+        DB::shouldReceive('transaction')->andReturnUsing(fn (callable $cb) => $cb());
+        DB::shouldReceive('selectOne')
+            ->andReturn((object) ['id' => 1, 'end_date' => null], (object) ['id' => 10]);
     }
 
     // ── delete ──

@@ -20,10 +20,10 @@ class BadgeCollectionItemTest extends TestCase
         $this->assertEquals('badge_collection_items', $model->getTable());
     }
 
-    public function test_timestamps_are_disabled(): void
+    public function test_timestamps_are_enabled(): void
     {
         $model = new BadgeCollectionItem();
-        $this->assertFalse($model->usesTimestamps());
+        $this->assertTrue($model->usesTimestamps());
     }
 
     public function test_fillable_contains_expected_fields(): void

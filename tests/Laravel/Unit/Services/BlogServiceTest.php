@@ -10,6 +10,7 @@ use Tests\Laravel\TestCase;
 use App\Services\BlogService;
 use App\Models\Post;
 use App\Models\Category;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Mockery;
 
 class BlogServiceTest extends TestCase
@@ -28,7 +29,8 @@ class BlogServiceTest extends TestCase
 
     public function test_getAll_returns_expected_structure(): void
     {
-        $mockQuery = Mockery::mock();
+        // excludePlaceholderPosts() is typed against the Eloquent Builder
+        $mockQuery = Mockery::mock(EloquentBuilder::class);
         $mockQuery->shouldReceive('published')->andReturnSelf();
         $mockQuery->shouldReceive('with')->andReturnSelf();
         $mockQuery->shouldReceive('whereNotIn')->andReturnSelf();
@@ -53,7 +55,8 @@ class BlogServiceTest extends TestCase
 
     public function test_getBySlug_returns_null_when_not_found(): void
     {
-        $mockQuery = Mockery::mock();
+        // excludePlaceholderPosts() is typed against the Eloquent Builder
+        $mockQuery = Mockery::mock(EloquentBuilder::class);
         $mockQuery->shouldReceive('published')->andReturnSelf();
         $mockQuery->shouldReceive('with')->andReturnSelf();
         $mockQuery->shouldReceive('whereNotIn')->andReturnSelf();
@@ -69,7 +72,8 @@ class BlogServiceTest extends TestCase
 
     public function test_getPosts_returns_expected_structure(): void
     {
-        $mockQuery = Mockery::mock();
+        // excludePlaceholderPosts() is typed against the Eloquent Builder
+        $mockQuery = Mockery::mock(EloquentBuilder::class);
         $mockQuery->shouldReceive('published')->andReturnSelf();
         $mockQuery->shouldReceive('with')->andReturnSelf();
         $mockQuery->shouldReceive('whereNotIn')->andReturnSelf();

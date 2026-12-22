@@ -9,6 +9,7 @@ namespace Tests\Laravel\Unit\Services;
 use Tests\Laravel\TestCase;
 use App\Services\FeedSocialService;
 use Illuminate\Support\Facades\DB;
+use Mockery;
 
 class FeedSocialServiceTest extends TestCase
 {
@@ -33,8 +34,14 @@ class FeedSocialServiceTest extends TestCase
 
     public function test_getTrendingHashtags_returns_array(): void
     {
-        DB::shouldReceive('table->join->where->where->select->groupBy->orderByDesc->limit->get->map->all')
-            ->andReturn([['hashtag' => 'timebank', 'usage_count' => 10]]);
+        $query = Mockery::mock();
+        foreach (['join', 'where', 'select', 'groupBy', 'orderByDesc', 'limit'] as $method) {
+            $query->shouldReceive($method)->andReturnSelf();
+        }
+        $query->shouldReceive('get')->andReturn(collect([(object) ['hashtag' => 'timebank', 'usage_count' => 10]]));
+
+        DB::shouldReceive('table')->with('post_hashtags as ph')->andReturn($query);
+        DB::shouldReceive('raw')->andReturnUsing(fn ($sql) => new \Illuminate\Database\Query\Expression($sql));
 
         $result = $this->service->getTrendingHashtags();
         $this->assertCount(1, $result);

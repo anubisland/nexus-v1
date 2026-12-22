@@ -9,7 +9,10 @@ declare(strict_types=1);
 namespace Tests\Laravel\Unit\Services;
 
 use Tests\Laravel\TestCase;
-use App\Core\Database;
+use App\Models\Group;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use App\Core\TenantContext;
 use App\Services\GroupAuditService;
 
@@ -21,56 +24,33 @@ use App\Services\GroupAuditService;
  */
 class GroupAuditServiceTest extends \Tests\Laravel\TestCase
 {
-    protected static ?int $staticTenantId = null;
+    use DatabaseTransactions;
+
+    protected static ?int $staticTenantId = 2;
     protected static ?int $testUserId = null;
     protected static ?int $testGroupId = null;
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
-        parent::setUpBeforeClass();
-
-        self::$staticTenantId = 2;
+        parent::setUp();
         TenantContext::setById(self::$staticTenantId);
 
-        self::createTestData();
+        // Fresh fixtures per test, rolled back by DatabaseTransactions
+        $user = User::factory()->forTenant(self::$staticTenantId)->create();
+        self::$testUserId = (int) $user->id;
+        self::$testGroupId = (int) Group::factory()->forTenant(self::$staticTenantId)->create([
+            'owner_id' => $user->id,
+        ])->id;
     }
 
-    protected static function createTestData(): void
+    /** Run a raw prepared statement on the test connection (inside the transaction). */
+    private function dbQuery(string $sql, array $params = []): \PDOStatement
     {
-        $ts = time();
+        $stmt = DB::getPdo()->prepare($sql);
+        $stmt->setFetchMode(\PDO::FETCH_ASSOC);
+        $stmt->execute($params);
 
-        // Create test user
-        Database::query(
-            "INSERT INTO users (tenant_id, email, username, first_name, last_name, name, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, NOW())",
-            [self::$staticTenantId, "grpaudit_{$ts}@test.com", "grpaudit_{$ts}", 'Audit', 'User', 'Audit User']
-        );
-        self::$testUserId = (int)Database::getInstance()->lastInsertId();
-
-        // Create test group
-        Database::query(
-            "INSERT INTO `groups` (tenant_id, name, description, owner_id, created_at)
-             VALUES (?, ?, ?, ?, NOW())",
-            [self::$staticTenantId, "Audit Group {$ts}", 'Test group for audit', self::$testUserId]
-        );
-        self::$testGroupId = (int)Database::getInstance()->lastInsertId();
-    }
-
-    public static function tearDownAfterClass(): void
-    {
-        if (self::$testGroupId) {
-            try {
-                Database::query("DELETE FROM group_audit_log WHERE group_id = ?", [self::$testGroupId]);
-                Database::query("DELETE FROM `groups` WHERE id = ?", [self::$testGroupId]);
-            } catch (\Exception $e) {}
-        }
-        if (self::$testUserId) {
-            try {
-                Database::query("DELETE FROM users WHERE id = ?", [self::$testUserId]);
-            } catch (\Exception $e) {}
-        }
-
-        parent::tearDownAfterClass();
+        return $stmt;
     }
 
     // ==========================================
@@ -114,11 +94,11 @@ class GroupAuditServiceTest extends \Tests\Laravel\TestCase
         );
 
         $this->assertNotNull($logId);
-        // log() returns via Database::lastInsertId() which may be string
+        // log() returns the inserted id, which may be a numeric string
         $this->assertIsNumeric($logId);
 
         // Cleanup
-        Database::query("DELETE FROM group_audit_log WHERE id = ?", [$logId]);
+        $this->dbQuery("DELETE FROM group_audit_log WHERE id = ?", [$logId]);
     }
 
     public function testLogIncludesDetails(): void
@@ -132,14 +112,14 @@ class GroupAuditServiceTest extends \Tests\Laravel\TestCase
         );
 
         // Verify details stored as JSON
-        $stmt = Database::query("SELECT details FROM group_audit_log WHERE id = ?", [$logId]);
+        $stmt = $this->dbQuery("SELECT details FROM group_audit_log WHERE id = ?", [$logId]);
         $log = $stmt->fetch();
         $storedDetails = json_decode($log['details'], true);
 
         $this->assertEquals($details, $storedDetails);
 
         // Cleanup
-        Database::query("DELETE FROM group_audit_log WHERE id = ?", [$logId]);
+        $this->dbQuery("DELETE FROM group_audit_log WHERE id = ?", [$logId]);
     }
 
     public function testLogCapturesIPAddress(): void
@@ -150,13 +130,13 @@ class GroupAuditServiceTest extends \Tests\Laravel\TestCase
             self::$testUserId
         );
 
-        $stmt = Database::query("SELECT ip_address FROM group_audit_log WHERE id = ?", [$logId]);
+        $stmt = $this->dbQuery("SELECT ip_address FROM group_audit_log WHERE id = ?", [$logId]);
         $log = $stmt->fetch();
 
         $this->assertArrayHasKey('ip_address', $log);
 
         // Cleanup
-        Database::query("DELETE FROM group_audit_log WHERE id = ?", [$logId]);
+        $this->dbQuery("DELETE FROM group_audit_log WHERE id = ?", [$logId]);
     }
 
     // ==========================================
@@ -189,7 +169,7 @@ class GroupAuditServiceTest extends \Tests\Laravel\TestCase
         }
 
         // Cleanup
-        Database::query("DELETE FROM group_audit_log WHERE id = ?", [$logId]);
+        $this->dbQuery("DELETE FROM group_audit_log WHERE id = ?", [$logId]);
     }
 
     // ==========================================

@@ -774,7 +774,9 @@ class GdprServiceTest extends \Tests\Laravel\TestCase
         $html = $method->invoke($this->service, $data);
 
         $this->assertStringContainsString('<!DOCTYPE html>', $html);
-        $this->assertStringContainsString('<title>Your Data Export - NEXUS</title>', $html);
+        $expectedTitle = htmlspecialchars(__('emails_misc.gdpr_export.html_title', ['platform' => 'Project NEXUS']));
+        $this->assertStringContainsString('<title>' . $expectedTitle . '</title>', $html);
+        $this->assertStringContainsString('Project NEXUS', $html);
         $this->assertStringContainsString('2026-02-19T10:00:00+00:00', $html);
         $this->assertStringContainsString('</html>', $html);
     }

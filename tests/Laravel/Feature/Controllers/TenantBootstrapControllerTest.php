@@ -22,6 +22,15 @@ class TenantBootstrapControllerTest extends TestCase
 {
     use DatabaseTransactions;
 
+    /**
+     * The base TestCase only insertOrIgnore()s tenant 2 as 'hour-timebank'; CI
+     * pre-seeds tenant 2 with a different slug, so read the real one.
+     */
+    private function actualTenantSlug(): string
+    {
+        return (string) DB::table('tenants')->where('id', $this->testTenantId)->value('slug');
+    }
+
     // ================================================================
     // BOOTSTRAP — Happy path
     // ================================================================
@@ -50,10 +59,10 @@ class TenantBootstrapControllerTest extends TestCase
 
     public function test_bootstrap_with_valid_slug_returns_tenant_data(): void
     {
-        $response = $this->apiGet('/v2/tenant/bootstrap?slug=' . $this->testTenantSlug);
+        $response = $this->apiGet('/v2/tenant/bootstrap?slug=' . $this->actualTenantSlug());
 
         $response->assertStatus(200);
-        $response->assertJsonPath('data.slug', $this->testTenantSlug);
+        $response->assertJsonPath('data.slug', $this->actualTenantSlug());
         $response->assertJsonPath('data.id', $this->testTenantId);
     }
 
@@ -68,10 +77,10 @@ class TenantBootstrapControllerTest extends TestCase
     {
         // Passing a slug with surrounding whitespace that trim() handles.
         // A slug with leading/trailing spaces should still resolve (controller trims it).
-        $response = $this->apiGet('/v2/tenant/bootstrap?slug=' . urlencode(' ' . $this->testTenantSlug . ' '));
+        $response = $this->apiGet('/v2/tenant/bootstrap?slug=' . urlencode(' ' . $this->actualTenantSlug() . ' '));
 
         $response->assertStatus(200);
-        $response->assertJsonPath('data.slug', $this->testTenantSlug);
+        $response->assertJsonPath('data.slug', $this->actualTenantSlug());
     }
 
     // ================================================================
@@ -123,7 +132,7 @@ class TenantBootstrapControllerTest extends TestCase
         $response->assertStatus(200);
 
         $slugs = array_column($response->json('data'), 'slug');
-        $this->assertContains($this->testTenantSlug, $slugs);
+        $this->assertContains($this->actualTenantSlug(), $slugs);
     }
 
     public function test_list_excludes_master_tenant_by_default(): void

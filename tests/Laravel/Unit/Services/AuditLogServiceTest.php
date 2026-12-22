@@ -191,6 +191,10 @@ class AuditLogServiceTest extends TestCase
             'is_active' => true,
             'features' => '{}',
         ]);
+        // getId() memoises the id separately; clear it so the forced tenant is read.
+        $cachedId = $ref->getProperty('cachedId');
+        $cachedId->setAccessible(true);
+        $cachedId->setValue(null, null);
 
         $captured = null;
         DB::shouldReceive('table')->with('org_audit_log')->andReturnSelf();

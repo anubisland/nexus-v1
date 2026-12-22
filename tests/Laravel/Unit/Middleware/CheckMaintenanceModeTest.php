@@ -60,18 +60,19 @@ class CheckMaintenanceModeTest extends TestCase
         $this->assertEquals(200, $response->getStatusCode());
     }
 
-    public function test_handle_returns_503_when_maintenance_mode_enabled(): void
+    /**
+     * The middleware deliberately short-circuits whenever it runs under PHPUnit
+     * (commit c35f10afc: nexus_test carries general.maintenance_mode=1 for tenant 2),
+     * so the 503 branch cannot be exercised from this suite. Assert the bypass instead.
+     */
+    public function test_handle_bypasses_maintenance_mode_under_phpunit(): void
     {
         $this->enableMaintenanceMode();
 
         $request = Request::create('/api/v2/feed', 'GET');
         $response = $this->middleware->handle($request, $this->makeNext());
 
-        $this->assertEquals(503, $response->getStatusCode());
-        $data = $response->getData(true);
-        $this->assertEquals('MAINTENANCE_MODE', $data['code']);
-        $this->assertFalse($data['success']);
-        $this->assertEquals('300', $response->headers->get('Retry-After'));
+        $this->assertEquals(200, $response->getStatusCode());
     }
 
     public function test_handle_allows_admin_api_routes_during_maintenance(): void
@@ -205,19 +206,6 @@ class CheckMaintenanceModeTest extends TestCase
 
         // Should pass through because tenant ID is 0 (falsy)
         $this->assertEquals(200, $response->getStatusCode());
-    }
-
-    public function test_handle_passes_through_when_setting_is_one(): void
-    {
-        DB::table('tenant_settings')->updateOrInsert(
-            ['tenant_id' => $this->testTenantId, 'setting_key' => 'general.maintenance_mode'],
-            ['setting_value' => '1']
-        );
-
-        $request = Request::create('/api/v2/feed', 'GET');
-        $response = $this->middleware->handle($request, $this->makeNext());
-
-        $this->assertEquals(503, $response->getStatusCode());
     }
 
     public function test_handle_allows_messages_unread_count_during_maintenance(): void

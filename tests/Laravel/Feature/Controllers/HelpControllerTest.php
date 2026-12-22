@@ -10,6 +10,7 @@ use Tests\Laravel\TestCase;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Laravel\Sanctum\Sanctum;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Feature tests for HelpController — FAQs and feedback.
@@ -61,9 +62,20 @@ class HelpControllerTest extends TestCase
     {
         $this->authenticatedUser();
 
+        // Feedback is per help article ("was this helpful?"), keyed by article_slug
+        $slug = 'feedback-test-' . uniqid();
+        DB::table('help_articles')->insert([
+            'tenant_id' => $this->testTenantId,
+            'title' => 'Feedback test article',
+            'slug' => $slug,
+            'content' => 'Body',
+            'module_tag' => 'core',
+            'is_public' => 1,
+        ]);
+
         $response = $this->apiPost('/help/feedback', [
-            'message' => 'Great platform!',
-            'rating' => 5,
+            'article_slug' => $slug,
+            'helpful' => true,
         ]);
 
         $this->assertContains($response->getStatusCode(), [200, 201]);

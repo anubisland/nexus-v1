@@ -243,6 +243,7 @@ class AdminBrokerControllerTest extends TestCase
 
         $exchangeId = DB::table('exchange_requests')->insertGetId([
             'tenant_id'      => $this->testTenantId,
+            'listing_id'     => $this->createListingId($this->testTenantId),
             'requester_id'   => $requester->id,
             'provider_id'    => $provider->id,
             'proposed_hours' => 2.0,
@@ -270,6 +271,7 @@ class AdminBrokerControllerTest extends TestCase
 
         $exchangeId = DB::table('exchange_requests')->insertGetId([
             'tenant_id'      => $this->testTenantId,
+            'listing_id'     => $this->createListingId($this->testTenantId),
             'requester_id'   => $requester->id,
             'provider_id'    => $provider->id,
             'proposed_hours' => 2.0,
@@ -298,6 +300,7 @@ class AdminBrokerControllerTest extends TestCase
 
         $exchangeId = DB::table('exchange_requests')->insertGetId([
             'tenant_id'      => $this->testTenantId,
+            'listing_id'     => $this->createListingId($this->testTenantId),
             'requester_id'   => $requester->id,
             'provider_id'    => $provider->id,
             'proposed_hours' => 2.0,
@@ -329,6 +332,7 @@ class AdminBrokerControllerTest extends TestCase
         // Status is 'pending' (not 'pending_broker') — not approvable
         $exchangeId = DB::table('exchange_requests')->insertGetId([
             'tenant_id'      => $this->testTenantId,
+            'listing_id'     => $this->createListingId($this->testTenantId),
             'requester_id'   => $requester->id,
             'provider_id'    => $provider->id,
             'proposed_hours' => 2.0,
@@ -341,8 +345,8 @@ class AdminBrokerControllerTest extends TestCase
 
         $response = $this->apiPost("/v2/admin/broker/exchanges/{$exchangeId}/approve");
 
-        // Controller returns error (not a 422 HTTP code — it uses respondWithError without explicit status)
-        $response->assertStatus(200);
+        // respondWithError defaults to HTTP 400
+        $response->assertStatus(400);
         $response->assertJsonPath('errors.0.code', 'INVALID_STATUS');
     }
 
@@ -358,6 +362,7 @@ class AdminBrokerControllerTest extends TestCase
 
         $exchangeId = DB::table('exchange_requests')->insertGetId([
             'tenant_id'      => $this->testTenantId,
+            'listing_id'     => $this->createListingId($this->testTenantId),
             'requester_id'   => $requester->id,
             'provider_id'    => $provider->id,
             'proposed_hours' => 2.0,
@@ -384,6 +389,7 @@ class AdminBrokerControllerTest extends TestCase
 
         $exchangeId = DB::table('exchange_requests')->insertGetId([
             'tenant_id'      => $this->testTenantId,
+            'listing_id'     => $this->createListingId($this->testTenantId),
             'requester_id'   => $requester->id,
             'provider_id'    => $provider->id,
             'proposed_hours' => 2.0,
@@ -410,6 +416,7 @@ class AdminBrokerControllerTest extends TestCase
 
         $exchangeId = DB::table('exchange_requests')->insertGetId([
             'tenant_id'      => $this->testTenantId,
+            'listing_id'     => $this->createListingId($this->testTenantId),
             'requester_id'   => $requester->id,
             'provider_id'    => $provider->id,
             'proposed_hours' => 2.0,
@@ -433,6 +440,7 @@ class AdminBrokerControllerTest extends TestCase
         $member = User::factory()->forTenant($this->testTenantId)->create();
         $exchangeId = DB::table('exchange_requests')->insertGetId([
             'tenant_id'      => $this->testTenantId,
+            'listing_id'     => $this->createListingId($this->testTenantId),
             'requester_id'   => User::factory()->forTenant($this->testTenantId)->create()->id,
             'provider_id'    => User::factory()->forTenant($this->testTenantId)->create()->id,
             'proposed_hours' => 2.0,
@@ -460,6 +468,7 @@ class AdminBrokerControllerTest extends TestCase
 
         $exchangeId = DB::table('exchange_requests')->insertGetId([
             'tenant_id'      => $this->testTenantId,
+            'listing_id'     => $this->createListingId($this->testTenantId),
             'requester_id'   => $requester->id,
             'provider_id'    => $provider->id,
             'proposed_hours' => 3.0,
@@ -482,6 +491,7 @@ class AdminBrokerControllerTest extends TestCase
         $adminB = User::factory()->forTenant(999)->admin()->create();
         $exchangeId = DB::table('exchange_requests')->insertGetId([
             'tenant_id'      => $this->testTenantId,
+            'listing_id'     => $this->createListingId($this->testTenantId),
             'requester_id'   => User::factory()->forTenant($this->testTenantId)->create()->id,
             'provider_id'    => User::factory()->forTenant($this->testTenantId)->create()->id,
             'proposed_hours' => 2.0,
@@ -652,7 +662,7 @@ class AdminBrokerControllerTest extends TestCase
             'tenant_id'     => $this->testTenantId,
             'risk_level'    => 'low',
             'risk_category' => 'other',
-            'tagged_by'     => 1,
+            'tagged_by'     => $adminB->id,
             'created_at'    => now(),
             'updated_at'    => now(),
         ]);
@@ -1062,6 +1072,7 @@ class AdminBrokerControllerTest extends TestCase
 
     public function test_show_archive_returns_404_for_wrong_tenant(): void
     {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
         $adminB = User::factory()->forTenant(999)->admin()->create();
         $sender = User::factory()->forTenant($this->testTenantId)->create();
         $receiver = User::factory()->forTenant($this->testTenantId)->create();
@@ -1165,6 +1176,7 @@ class AdminBrokerControllerTest extends TestCase
         $provider = User::factory()->forTenant($this->testTenantId)->create();
         DB::table('exchange_requests')->insert([
             'tenant_id'      => $this->testTenantId,
+            'listing_id'     => $this->createListingId($this->testTenantId),
             'requester_id'   => $requester->id,
             'provider_id'    => $provider->id,
             'proposed_hours' => 1.0,
@@ -1191,6 +1203,7 @@ class AdminBrokerControllerTest extends TestCase
         $providerB = User::factory()->forTenant(999)->create();
         $exchangeIdB = DB::table('exchange_requests')->insertGetId([
             'tenant_id'      => 999,
+            'listing_id'     => $this->createListingId(999),
             'requester_id'   => $requesterB->id,
             'provider_id'    => $providerB->id,
             'proposed_hours' => 1.0,
@@ -1209,5 +1222,13 @@ class AdminBrokerControllerTest extends TestCase
         $data = $response->json('data');
         $ids = collect($data)->pluck('id')->toArray();
         $this->assertNotContains($exchangeIdB, $ids);
+    }
+
+    /**
+     * exchange_requests.listing_id is a NOT NULL FK to listings.
+     */
+    private function createListingId(int $tenantId): int
+    {
+        return (int) \App\Models\Listing::factory()->forTenant($tenantId)->create()->id;
     }
 }

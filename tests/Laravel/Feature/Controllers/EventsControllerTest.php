@@ -88,11 +88,12 @@ class EventsControllerTest extends TestCase
     // INDEX — Authentication required
     // ================================================================
 
-    public function test_index_returns_401_without_auth(): void
+    public function test_index_is_public_without_auth(): void
     {
+        // The events listing route is deliberately public (withoutMiddleware auth:sanctum)
         $response = $this->apiGet('/v2/events');
 
-        $this->assertContains($response->getStatusCode(), [401, 403]);
+        $response->assertStatus(200);
     }
 
     // ================================================================

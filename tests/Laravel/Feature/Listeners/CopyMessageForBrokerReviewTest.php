@@ -127,7 +127,8 @@ class CopyMessageForBrokerReviewTest extends TestCase
         $sender = User::factory()->forTenant($this->testTenantId)->create();
         $receiver = User::factory()->forTenant($this->testTenantId)->create();
 
-        $message = new Message([
+        // 'id' is not mass-assignable on Message — forceFill so the listener sees it.
+        $message = (new Message())->forceFill([
             'id'          => 88881,
             'tenant_id'   => $this->testTenantId,
             'sender_id'   => $sender->id,

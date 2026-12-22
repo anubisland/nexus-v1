@@ -96,23 +96,21 @@ class MemberAvailabilityServiceTest extends TestCase
 
     public function test_findCompatible_returns_overlaps(): void
     {
+        // getAvailability() returns Eloquent ->get()->toArray(), i.e. plain arrays,
+        // once for user A and once for user B.
         $query = Mockery::mock();
         $query->shouldReceive('where')->andReturnSelf();
         $query->shouldReceive('orderBy')->andReturnSelf();
-        $query->shouldReceive('get')->andReturn(collect([
-            (object) ['user_id' => 1, 'day_of_week' => 1, 'start_time' => '09:00', 'end_time' => '17:00', 'is_recurring' => 1, 'specific_date' => null, 'note' => null, 'id' => 1, 'tenant_id' => 2],
-            (object) ['user_id' => 2, 'day_of_week' => 1, 'start_time' => '14:00', 'end_time' => '20:00', 'is_recurring' => 1, 'specific_date' => null, 'note' => null, 'id' => 2, 'tenant_id' => 2],
-        ]));
-        $this->mockAvailability->shouldReceive('newQuery')->andReturn($query);
-
-        $slotsA = [['day_of_week' => 1, 'start_time' => '09:00', 'end_time' => '17:00']];
-        $slotsB = [['day_of_week' => 1, 'start_time' => '14:00', 'end_time' => '20:00']];
-
-        // findCompatible uses getAvailability which uses newQuery
+        $query->shouldReceive('get')->andReturn(
+            collect([['user_id' => 1, 'day_of_week' => 1, 'start_time' => '09:00', 'end_time' => '17:00']]),
+            collect([['user_id' => 2, 'day_of_week' => 1, 'start_time' => '14:00', 'end_time' => '20:00']]),
+        );
         $this->mockAvailability->shouldReceive('newQuery')->andReturn($query);
 
         $result = $this->service->findCompatible(1, 2);
-        // With mock data above, overlap is 14:00-17:00
-        $this->assertIsArray($result);
+
+        $this->assertSame([
+            ['day_of_week' => 1, 'start_time' => '14:00', 'end_time' => '17:00'],
+        ], $result);
     }
 }

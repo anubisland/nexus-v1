@@ -30,11 +30,16 @@ final class FederationAggregateTest extends TestCase
     use DatabaseTransactions;
 
     private FederationAggregateService $service;
+    private string $tenantSlug;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->service = new FederationAggregateService();
+
+        // The endpoint resolves the tenant by slug. TestCase only insertOrIgnore()s the
+        // test tenant, so a pre-existing row may carry a different slug — use the real one.
+        $this->tenantSlug = (string) DB::table('tenants')->where('id', $this->testTenantId)->value('slug');
     }
 
     private function disableConsent(int $tenantId): void
@@ -51,7 +56,7 @@ final class FederationAggregateTest extends TestCase
         $this->disableConsent($this->testTenantId);
 
         $resp = $this->getJson(
-            "/api/v2/federation/aggregates?tenant_slug={$this->testTenantSlug}"
+            "/api/v2/federation/aggregates?tenant_slug={$this->tenantSlug}"
         );
 
         $resp->assertStatus(404);
@@ -63,7 +68,7 @@ final class FederationAggregateTest extends TestCase
         $this->service->setEnabled($this->testTenantId, true);
 
         $resp = $this->getJson(
-            "/api/v2/federation/aggregates?tenant_slug={$this->testTenantSlug}"
+            "/api/v2/federation/aggregates?tenant_slug={$this->tenantSlug}"
         );
 
         $resp->assertStatus(200);
@@ -97,7 +102,7 @@ final class FederationAggregateTest extends TestCase
         $this->assertNotEmpty($consent->signing_secret);
 
         $resp = $this->getJson(
-            "/api/v2/federation/aggregates?tenant_slug={$this->testTenantSlug}"
+            "/api/v2/federation/aggregates?tenant_slug={$this->tenantSlug}"
         );
         $resp->assertStatus(200);
 
@@ -119,7 +124,7 @@ final class FederationAggregateTest extends TestCase
         $this->service->setEnabled($this->testTenantId, true);
 
         $resp = $this->getJson(
-            "/api/v2/federation/aggregates?tenant_slug={$this->testTenantSlug}"
+            "/api/v2/federation/aggregates?tenant_slug={$this->tenantSlug}"
         );
         $resp->assertStatus(200);
 
@@ -161,7 +166,7 @@ final class FederationAggregateTest extends TestCase
             ->count();
 
         $resp = $this->getJson(
-            "/api/v2/federation/aggregates?tenant_slug={$this->testTenantSlug}",
+            "/api/v2/federation/aggregates?tenant_slug={$this->tenantSlug}",
             ['Origin' => 'https://example.test']
         );
         $resp->assertStatus(200);

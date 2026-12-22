@@ -49,9 +49,8 @@ class AdminListingsServiceTest extends TestCase
 
     public function test_approve_returns_true_on_success(): void
     {
-        DB::shouldReceive('table')->with('listings')->andReturnSelf();
-        DB::shouldReceive('where')->andReturnSelf();
-        DB::shouldReceive('update')->andReturn(1);
+        $this->mockPendingListingFound();
+        DB::shouldReceive('update')->once()->andReturn(1);
 
         $result = $this->service->approve(1, 2, 10);
         $this->assertTrue($result);
@@ -61,7 +60,8 @@ class AdminListingsServiceTest extends TestCase
     {
         DB::shouldReceive('table')->with('listings')->andReturnSelf();
         DB::shouldReceive('where')->andReturnSelf();
-        DB::shouldReceive('update')->andReturn(0);
+        DB::shouldReceive('first')->once()->andReturn(null);
+        DB::shouldReceive('update')->never();
 
         $result = $this->service->approve(999, 2, 10);
         $this->assertFalse($result);
@@ -69,9 +69,8 @@ class AdminListingsServiceTest extends TestCase
 
     public function test_reject_returns_true_on_success(): void
     {
-        DB::shouldReceive('table')->with('listings')->andReturnSelf();
-        DB::shouldReceive('where')->andReturnSelf();
-        DB::shouldReceive('update')->andReturn(1);
+        $this->mockPendingListingFound();
+        DB::shouldReceive('update')->once()->andReturn(1);
 
         $result = $this->service->reject(1, 2, 10, 'Spam');
         $this->assertTrue($result);
@@ -81,10 +80,26 @@ class AdminListingsServiceTest extends TestCase
     {
         DB::shouldReceive('table')->with('listings')->andReturnSelf();
         DB::shouldReceive('where')->andReturnSelf();
-        DB::shouldReceive('update')->andReturn(0);
+        DB::shouldReceive('first')->once()->andReturn(null);
+        DB::shouldReceive('update')->never();
 
         $result = $this->service->reject(999, 2, 10);
         $this->assertFalse($result);
+    }
+
+    /**
+     * Pending listing lookup succeeds; the author lookup used for the
+     * notification returns null so no email is attempted.
+     */
+    private function mockPendingListingFound(): void
+    {
+        DB::shouldReceive('table')->andReturnSelf();
+        DB::shouldReceive('where')->andReturnSelf();
+        DB::shouldReceive('select')->andReturnSelf();
+        DB::shouldReceive('first')->andReturn(
+            (object) ['id' => 1, 'user_id' => 7, 'title' => 'Test listing'],
+            null
+        );
     }
 
     public function test_getStats_returns_expected_keys(): void

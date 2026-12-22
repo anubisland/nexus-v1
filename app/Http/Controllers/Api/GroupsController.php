@@ -117,6 +117,10 @@ class GroupsController extends BaseApiController
 
         $data = $this->getAllInput();
 
+        if (trim((string) ($data['name'] ?? '')) === '') {
+            return $this->respondWithError('VALIDATION_ERROR', __('api.group_name_required'), 'name', 422);
+        }
+
         $createdGroup = $this->groupService->create($userId, $data);
 
         if ($createdGroup === null) {

@@ -10,6 +10,7 @@ use App\Models\Group;
 use App\Models\GroupDiscussion;
 use App\Models\GroupMember;
 use App\Models\User;
+use App\Core\TenantContext;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -137,7 +138,7 @@ class GroupLifecycleTest extends TestCase
         Sanctum::actingAs($this->memberUser, ['*']);
 
         $response = $this->apiDelete("/v2/groups/{$group->id}/membership");
-        $this->assertEquals(200, $response->getStatusCode());
+        $this->assertContains($response->getStatusCode(), [200, 204]);
 
         // Verify membership is removed or status changed
         $membership = GroupMember::where('group_id', $group->id)
@@ -207,6 +208,7 @@ class GroupLifecycleTest extends TestCase
 
         $response = $this->apiPost("/v2/groups/{$group->id}/discussions", [
             'title' => 'Best plants for beginners',
+            'content' => 'Which plants are easiest to keep alive?',
         ]);
 
         $this->assertContains($response->getStatusCode(), [200, 201]);
@@ -343,6 +345,7 @@ class GroupLifecycleTest extends TestCase
 
         $discussionResponse = $this->apiPost("/v2/groups/{$groupId}/discussions", [
             'title' => 'Welcome to our group!',
+            'content' => 'Introduce yourself here.',
         ]);
         $this->assertContains($discussionResponse->getStatusCode(), [200, 201]);
 
@@ -418,11 +421,10 @@ class GroupLifecycleTest extends TestCase
         ]);
 
         // Create a user on a different tenant
-        $otherTenantId = 998;
-        DB::table('tenants')->insertOrIgnore([
-            'id'         => $otherTenantId,
+        // Fresh, active tenant (a fixed id like 998 may already exist and be inactive)
+        $otherTenantId = (int) DB::table('tenants')->insertGetId([
             'name'       => 'Other Community',
-            'slug'       => 'other-community',
+            'slug'       => 'other-community-' . uniqid(),
             'is_active'  => true,
             'depth'      => 0,
             'allows_subtenants' => false,
@@ -436,6 +438,10 @@ class GroupLifecycleTest extends TestCase
         ]);
 
         Sanctum::actingAs($otherUser, ['*']);
+
+        // TenantContext is static and pre-set to the test tenant, so ResolveTenant
+        // would not re-resolve from the header; switch it as a real request would.
+        TenantContext::setById($otherTenantId);
 
         // Request with the other tenant's header
         $response = $this->getJson(

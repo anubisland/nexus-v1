@@ -71,7 +71,7 @@ class PusherService
             'key' => config('broadcasting.connections.pusher.key', ''),
             'secret' => config('broadcasting.connections.pusher.secret', ''),
             'app_id' => config('broadcasting.connections.pusher.app_id', ''),
-            'cluster' => config('broadcasting.connections.pusher.options.cluster', 'eu'),
+            'cluster' => config('broadcasting.connections.pusher.options.cluster') ?: 'eu',
             'encrypted' => true,
             'useTLS' => true,
         ];
@@ -90,7 +90,9 @@ class PusherService
      */
     public function getCluster(): string
     {
-        return config('broadcasting.connections.pusher.options.cluster', 'eu');
+        // The config key exists but is null when PUSHER_APP_CLUSTER is unset,
+        // so the config() default alone never applies.
+        return config('broadcasting.connections.pusher.options.cluster') ?: 'eu';
     }
 
     /**

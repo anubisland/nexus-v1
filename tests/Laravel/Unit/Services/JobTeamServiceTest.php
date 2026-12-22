@@ -11,6 +11,8 @@ use App\Services\JobTeamService;
 use App\Models\JobVacancy;
 use App\Models\JobVacancyTeam;
 use App\Models\Notification;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Log;
 use Mockery;
 
@@ -20,6 +22,8 @@ use Mockery;
  */
 class JobTeamServiceTest extends TestCase
 {
+    use DatabaseTransactions;
+
     // ── addMember ───────────────────────────────────────────────
 
     public function test_addMember_returns_false_when_vacancy_not_found(): void
@@ -74,6 +78,9 @@ class JobTeamServiceTest extends TestCase
 
     public function test_addMember_creates_team_member_and_notifies(): void
     {
+        // addMember() verifies the target user exists in the tenant
+        $targetId = (int) User::factory()->forTenant($this->testTenantId)->create()->id;
+
         $vacancy = Mockery::mock();
         $vacancy->tenant_id = $this->testTenantId;
         $vacancy->user_id = 1;
@@ -91,15 +98,18 @@ class JobTeamServiceTest extends TestCase
         $teamMock->shouldReceive('updateOrCreate')->once()->andReturn($member);
 
         $notifMock = Mockery::mock('alias:' . Notification::class);
-        $notifMock->shouldReceive('createNotification')->once()->with(2, Mockery::type('string'), '/jobs/10', 'job_application');
+        $notifMock->shouldReceive('createNotification')->once()->with($targetId, Mockery::type('string'), '/jobs/10', 'job_application');
 
-        $result = JobTeamService::addMember(10, 1, 2, 'reviewer');
+        $result = JobTeamService::addMember(10, 1, $targetId, 'reviewer');
         $this->assertIsArray($result);
         $this->assertSame('reviewer', $result['role']);
     }
 
     public function test_addMember_defaults_invalid_role_to_reviewer(): void
     {
+        // addMember() verifies the target user exists in the tenant
+        $targetId = (int) User::factory()->forTenant($this->testTenantId)->create()->id;
+
         $vacancy = Mockery::mock();
         $vacancy->tenant_id = $this->testTenantId;
         $vacancy->user_id = 1;
@@ -121,7 +131,7 @@ class JobTeamServiceTest extends TestCase
         $notifMock = Mockery::mock('alias:' . Notification::class);
         $notifMock->shouldReceive('createNotification')->once();
 
-        $result = JobTeamService::addMember(10, 1, 2, 'admin'); // invalid role
+        $result = JobTeamService::addMember(10, 1, $targetId, 'admin'); // invalid role
         $this->assertIsArray($result);
     }
 

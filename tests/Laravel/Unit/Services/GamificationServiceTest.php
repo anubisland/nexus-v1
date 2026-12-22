@@ -33,9 +33,9 @@ class GamificationServiceTest extends TestCase
         }
     }
 
-    public function test_level_thresholds_has_10_levels(): void
+    public function test_level_thresholds_has_25_levels(): void
     {
-        $this->assertCount(10, GamificationService::LEVEL_THRESHOLDS);
+        $this->assertCount(25, GamificationService::LEVEL_THRESHOLDS);
     }
 
     // Static methods use Eloquent models extensively

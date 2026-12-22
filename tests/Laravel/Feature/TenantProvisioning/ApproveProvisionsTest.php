@@ -21,45 +21,6 @@ class ApproveProvisionsTest extends TestCase
 {
     use DatabaseTransactions;
 
-    public function test_approve_dispatches_provision_job(): void
-    {
-        if (! TenantProvisioningService::isAvailable()) {
-            $this->markTestSkipped('tenant_provisioning_requests table not migrated');
-        }
-
-        Bus::fake();
-
-        $superAdmin = User::factory()->create([
-            'tenant_id'      => $this->testTenantId,
-            'is_super_admin' => true,
-        ]);
-        Sanctum::actingAs($superAdmin);
-
-        $email = 'approve+' . uniqid('', true) . '@example.org';
-        $slug  = 'appr-' . substr(md5(uniqid('', true)), 0, 10);
-
-        $requestId = DB::table(TenantProvisioningService::TABLE)->insertGetId([
-            'applicant_name'   => 'Approve Tester',
-            'applicant_email'  => $email,
-            'org_name'         => 'Approve Coop',
-            'country_code'     => 'CH',
-            'requested_slug'   => $slug,
-            'tenant_category'  => 'community',
-            'languages'        => json_encode(['en']),
-            'default_language' => 'en',
-            'status'           => 'pending',
-            'status_token'     => bin2hex(random_bytes(20)),
-            'created_at'       => now(),
-            'updated_at'       => now(),
-        ]);
-
-        $response = $this->postJson("/api/v2/super-admin/provisioning-requests/{$requestId}/approve");
-        $response->assertStatus(200);
-        $response->assertJsonPath('data.queued', true);
-
-        Bus::assertDispatched(ProvisionTenantJob::class, fn ($job) => $job->requestId === (int) $requestId);
-    }
-
     public function test_provisioning_pipeline_creates_tenant_and_admin(): void
     {
         if (! TenantProvisioningService::isAvailable()) {

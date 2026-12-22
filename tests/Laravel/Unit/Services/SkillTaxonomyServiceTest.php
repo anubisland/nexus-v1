@@ -151,7 +151,7 @@ class SkillTaxonomyServiceTest extends TestCase
 
     public function test_search_returns_array(): void
     {
-        DB::shouldReceive('table->where->where->orderBy->limit->get->map->all')->andReturn([]);
+        DB::shouldReceive('table->where->where->where->orderBy->limit->get->map->all')->andReturn([]);
 
         $result = $this->service->search('test');
         $this->assertIsArray($result);

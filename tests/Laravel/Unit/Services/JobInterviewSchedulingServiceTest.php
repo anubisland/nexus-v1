@@ -85,7 +85,8 @@ class JobInterviewSchedulingServiceTest extends TestCase
         $this->assertCount(1, $result);
         $this->assertSame($vacancyId, $result[0]['job_id']);
         $this->assertSame('video', $result[0]['interview_type']);
-        $this->assertNull($result[0]['meeting_link']);
+        // Video slots without a link get an auto-generated Jitsi room.
+        $this->assertStringStartsWith('https://meet.jit.si/nexus-interview-', $result[0]['meeting_link']);
     }
 
     public function test_createSlots_accepts_optional_fields(): void

@@ -44,8 +44,11 @@ class ReviewServiceTest extends TestCase
         $mockQuery = Mockery::mock();
         $mockQuery->shouldReceive('withFederated')->andReturnSelf();
         $mockQuery->shouldReceive('where')->andReturnSelf();
-        $mockQuery->shouldReceive('count')->andReturn(0);
-        $mockQuery->shouldReceive('avg')->andReturn(null);
+        // getStats() now aggregates via selectRaw()->first() and a grouped distribution query.
+        $mockQuery->shouldReceive('selectRaw')->andReturnSelf();
+        $mockQuery->shouldReceive('groupBy')->andReturnSelf();
+        $mockQuery->shouldReceive('first')->andReturn((object) ['total' => 0, 'average' => null]);
+        $mockQuery->shouldReceive('get')->andReturn(collect());
         $this->mockReview->shouldReceive('newQuery')->andReturn($mockQuery);
 
         $result = $this->service->getStats(999);
@@ -84,8 +87,7 @@ class ReviewServiceTest extends TestCase
     public function test_delete_sets_status_to_hidden(): void
     {
         $review = Mockery::mock(Review::class);
-        $review->shouldReceive('setAttribute')->with('status', 'hidden');
-        $review->status = 'approved';
+        $review->shouldReceive('setAttribute')->with('status', 'hidden')->once();
         $review->shouldReceive('save')->once()->andReturn(true);
 
         $mockQuery = Mockery::mock();

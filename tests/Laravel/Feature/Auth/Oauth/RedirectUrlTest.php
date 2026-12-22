@@ -21,7 +21,44 @@ class RedirectUrlTest extends TestCase
 {
     use DatabaseTransactions;
 
+    /**
+     * OAuth is behind a global kill switch (env OAUTH_ENABLED, default off).
+     */
+    private function withOauthSwitch(bool $enabled, callable $fn): void
+    {
+        $value = $enabled ? 'true' : 'false';
+        $previous = getenv('OAUTH_ENABLED');
+        putenv('OAUTH_ENABLED=' . $value);
+        $_ENV['OAUTH_ENABLED'] = $_SERVER['OAUTH_ENABLED'] = $value;
+
+        try {
+            $fn();
+        } finally {
+            if ($previous === false) {
+                putenv('OAUTH_ENABLED');
+                unset($_ENV['OAUTH_ENABLED'], $_SERVER['OAUTH_ENABLED']);
+            } else {
+                putenv('OAUTH_ENABLED=' . $previous);
+                $_ENV['OAUTH_ENABLED'] = $_SERVER['OAUTH_ENABLED'] = $previous;
+            }
+        }
+    }
+
     public function test_redirect_returns_signed_state_token(): void
+    {
+        $this->withOauthSwitch(true, fn () => $this->assertSignedStateToken());
+    }
+
+    public function test_redirect_is_refused_while_oauth_kill_switch_is_off(): void
+    {
+        $this->expectException(\RuntimeException::class);
+
+        $this->withOauthSwitch(false, function () {
+            app(SocialAuthService::class)->redirectUrl('google', $this->testTenantId, 'login');
+        });
+    }
+
+    private function assertSignedStateToken(): void
     {
         $service = app(SocialAuthService::class);
         $result = $service->redirectUrl('google', $this->testTenantId, 'login');

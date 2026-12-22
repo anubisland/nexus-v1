@@ -92,13 +92,11 @@ class VeriffProviderTest extends TestCase
         putenv('VERIFF_API_KEY=');
         putenv('VERIFF_API_SECRET=');
 
-        DB::shouldReceive('statement')->andReturnSelf();
-        DB::shouldReceive('fetch')->andReturn([
-            'id' => 1,
-            'tenant_id' => 2,
-            'provider_slug' => 'veriff',
-            'credentials' => json_encode(['api_key' => 'pub-key', 'webhook_secret' => 'sec']),
-        ]);
+        // TenantProviderCredentialService::hasCredentials() finds an active row
+        DB::shouldReceive('selectOne')
+            ->once()
+            ->with(\Mockery::pattern('/FROM tenant_provider_credentials/'), [2, 'veriff'])
+            ->andReturn((object) ['1' => 1]);
 
         $result = $this->provider->isAvailable(2);
 

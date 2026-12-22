@@ -94,6 +94,10 @@ class StripeSubscriptionServiceTest extends TestCase
             Mockery::type('array')
         );
 
+        // The admin email after the state change is best-effort; its lookups are not
+        // mocked here, so it fails and is logged as a warning.
+        Log::shouldReceive('warning')->withArgs(fn ($msg) => str_contains($msg, 'email failed'));
+
         StripeSubscriptionService::handleCheckoutCompleted($session);
     }
 
@@ -123,6 +127,10 @@ class StripeSubscriptionServiceTest extends TestCase
         DB::shouldReceive('update')->once()->andReturn(1);
 
         Log::shouldReceive('info')->once();
+
+        // The admin email after the state change is best-effort; its lookups are not
+        // mocked here, so it fails and is logged as a warning.
+        Log::shouldReceive('warning')->withArgs(fn ($msg) => str_contains($msg, 'email failed'));
 
         StripeSubscriptionService::handleCheckoutCompleted($session);
     }
@@ -227,6 +235,10 @@ class StripeSubscriptionServiceTest extends TestCase
         Log::shouldReceive('info')->once();
 
         $subscription = (object) ['id' => 'sub_del_test'];
+
+        // The admin email after the state change is best-effort; its lookups are not
+        // mocked here, so it fails and is logged as a warning.
+        Log::shouldReceive('warning')->withArgs(fn ($msg) => str_contains($msg, 'email failed'));
 
         StripeSubscriptionService::handleSubscriptionDeleted($subscription);
     }

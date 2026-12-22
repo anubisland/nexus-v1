@@ -815,7 +815,7 @@ class FeedService
             }
 
             $nextCursor = null;
-            if (isset($chronoTail['_activity_id'], $chronoTail['_activity_created_at'])) {
+            if ($hasMore && isset($chronoTail['_activity_id'], $chronoTail['_activity_created_at'])) {
                 $payload = json_encode(['ts' => $chronoTail['_activity_created_at'], 'id' => $chronoTail['_activity_id']]);
                 $sig = hash_hmac('sha256', $payload, config('app.key'));
                 $nextCursor = base64_encode($sig . '.' . $payload);

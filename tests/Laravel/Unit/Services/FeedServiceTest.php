@@ -12,6 +12,7 @@ use App\Models\FeedActivity;
 use App\Models\FeedPost;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Mockery;
 
 class FeedServiceTest extends TestCase
@@ -46,6 +47,13 @@ class FeedServiceTest extends TestCase
         $mockConnection->shouldReceive('getDatabaseName')->andReturn('nexus_test');
         $mockConnection->shouldReceive('getName')->andReturn('mysql');
         $mockConnection->shouldReceive('getConfig')->andReturn(null);
+
+        // FeedService probes Schema::hasColumn(); answer it without consuming
+        // the ordered select() return sequence below.
+        $mockSchema = Mockery::mock(\Illuminate\Database\Schema\MySqlBuilder::class);
+        $mockSchema->shouldReceive('hasColumn')->andReturn(true);
+        $mockSchema->shouldReceive('hasTable')->andReturn(true);
+        $mockConnection->shouldReceive('getSchemaBuilder')->andReturn($mockSchema);
 
         // Build the full return sequence: user-provided rows + trailing empties
         $allReturns = array_merge($selectSequence ?: [[]], [[], [], [], [], [], [], [], [], [], []]);
@@ -92,6 +100,28 @@ class FeedServiceTest extends TestCase
             $this->originalDbResolver = null;
         }
         parent::tearDown();
+    }
+
+    /**
+     * createPost() checks whether the author holds the municipality_announcer
+     * role; answer "no" so the remaining DB facade expectations stay focused.
+     */
+    private function stubAnnouncerRoleLookup(): void
+    {
+        $roleBuilder = Mockery::mock(\Illuminate\Database\Query\Builder::class);
+        $roleBuilder->shouldReceive('join')->andReturnSelf();
+        $roleBuilder->shouldReceive('where')->andReturnSelf();
+        $roleBuilder->shouldReceive('exists')->andReturn(false);
+        DB::shouldReceive('table')->with('user_roles as ur')->andReturn($roleBuilder);
+    }
+
+    /** like() verifies the post exists in the current tenant first. */
+    private function stubPostExists(): void
+    {
+        $postBuilder = Mockery::mock(\Illuminate\Database\Query\Builder::class);
+        $postBuilder->shouldReceive('where')->andReturnSelf();
+        $postBuilder->shouldReceive('exists')->andReturn(true);
+        DB::shouldReceive('table')->with('feed_posts')->andReturn($postBuilder);
     }
 
     // ── Helper: build a feed_activity row object ──────────────────────
@@ -206,9 +236,12 @@ class FeedServiceTest extends TestCase
         $this->assertNotNull($result['cursor']);
         $this->assertCount(20, $result['items']);
 
-        // Verify cursor is base64-encoded "created_at|activity_id"
+        // Verify cursor is base64-encoded HMAC-signed "sig.{json payload}"
         $decoded = base64_decode($result['cursor'], true);
-        $this->assertStringContainsString('|', $decoded);
+        [$sig, $payload] = explode('.', $decoded, 2);
+        $this->assertSame(hash_hmac('sha256', $payload, config('app.key')), $sig);
+        $this->assertArrayHasKey('ts', json_decode($payload, true));
+        $this->assertArrayHasKey('id', json_decode($payload, true));
     }
 
     public function test_getFeed_pagination_no_cursor_when_no_more(): void
@@ -290,6 +323,7 @@ class FeedServiceTest extends TestCase
 
         $service = new FeedService(new FeedActivity(), $mockFeedPost);
 
+        $this->stubAnnouncerRoleLookup();
         DB::shouldReceive('table')->with('feed_activity')->once()->andReturnSelf();
         DB::shouldReceive('insertOrIgnore')->once()->andReturn(true);
 
@@ -321,6 +355,7 @@ class FeedServiceTest extends TestCase
 
         $service = new FeedService(new FeedActivity(), $mockFeedPost);
 
+        $this->stubAnnouncerRoleLookup();
         DB::shouldReceive('table')->andReturnSelf();
         DB::shouldReceive('insertOrIgnore')->andReturn(true);
 
@@ -396,6 +431,7 @@ class FeedServiceTest extends TestCase
 
         $service = new FeedService(new FeedActivity(), $mockFeedPost);
 
+        $this->stubAnnouncerRoleLookup();
         DB::shouldReceive('table')->with('feed_activity')->once()->andReturnSelf();
         DB::shouldReceive('insertOrIgnore')
             ->once()
@@ -435,6 +471,7 @@ class FeedServiceTest extends TestCase
 
         $service = new FeedService(new FeedActivity(), $mockFeedPost);
 
+        $this->stubAnnouncerRoleLookup();
         DB::shouldReceive('table')->andReturnSelf();
         DB::shouldReceive('insertOrIgnore')->andReturn(true);
 
@@ -452,9 +489,10 @@ class FeedServiceTest extends TestCase
         $mockBuilder = Mockery::mock(\Illuminate\Database\Query\Builder::class);
         $mockBuilder->shouldReceive('where')->andReturnSelf();
         $mockBuilder->shouldReceive('first')->once()->andReturn(null);
-        $mockBuilder->shouldReceive('insert')->once()->andReturn(true);
+        DB::shouldReceive('statement')->once()->andReturn(true); // INSERT IGNORE
         $mockBuilder->shouldReceive('count')->once()->andReturn(1);
 
+        $this->stubPostExists();
         DB::shouldReceive('table')->with('likes')->andReturn($mockBuilder);
 
         $result = $service->like(100, 10);
@@ -475,6 +513,7 @@ class FeedServiceTest extends TestCase
         $mockBuilder->shouldReceive('delete')->once()->andReturn(1);
         $mockBuilder->shouldReceive('count')->once()->andReturn(0);
 
+        $this->stubPostExists();
         DB::shouldReceive('table')->with('likes')->andReturn($mockBuilder);
 
         $result = $service->like(100, 10);
@@ -487,6 +526,7 @@ class FeedServiceTest extends TestCase
 
     public function test_getItem_returns_enriched_post(): void
     {
+        Schema::shouldReceive('hasColumn')->andReturn(true);
         $service = new FeedService(new FeedActivity(), new FeedPost());
 
         $postRow = (object) [
@@ -524,6 +564,7 @@ class FeedServiceTest extends TestCase
 
     public function test_getItem_returns_null_when_not_found(): void
     {
+        Schema::shouldReceive('hasColumn')->andReturn(true);
         $service = new FeedService(new FeedActivity(), new FeedPost());
 
         DB::shouldReceive('select')->once()->andReturn([]);
@@ -535,6 +576,7 @@ class FeedServiceTest extends TestCase
 
     public function test_getItem_truncates_long_content(): void
     {
+        Schema::shouldReceive('hasColumn')->andReturn(true);
         $service = new FeedService(new FeedActivity(), new FeedPost());
 
         $longContent = str_repeat('A', 600);
@@ -562,6 +604,7 @@ class FeedServiceTest extends TestCase
 
     public function test_getItem_without_user_skips_like_check(): void
     {
+        Schema::shouldReceive('hasColumn')->andReturn(true);
         $service = new FeedService(new FeedActivity(), new FeedPost());
 
         $postRow = (object) [

@@ -36,12 +36,7 @@ class ExchangeWorkflowTest extends TestCase
         parent::setUp();
 
         // Ensure exchange workflow is enabled for the test tenant
-        DB::table('tenant_settings')->insertOrIgnore([
-            'tenant_id' => $this->testTenantId,
-            'category'  => 'general',
-            'name'      => 'exchange_workflow_enabled',
-            'value'     => '1',
-        ]);
+        BrokerControlConfigService::updateConfig(['exchange_workflow' => ['enabled' => true]]);
 
         // Create provider and requester with known balances
         $this->provider = User::factory()->forTenant($this->testTenantId)->create([
@@ -72,11 +67,11 @@ class ExchangeWorkflowTest extends TestCase
             'type'        => 'offer',
             'price'       => 2.00,
             'hours_estimate' => 2.00,
-            'service_type'   => 'in-person',
+            'service_type'   => 'physical_only',
         ]);
 
         // Listing creation should succeed (201 or 200)
-        $this->assertContains($listingResponse->getStatusCode(), [200, 201]);
+        $this->assertContains($listingResponse->getStatusCode(), [200, 201], $listingResponse->getContent());
         $listingData = $listingResponse->json('data') ?? $listingResponse->json();
         $listingId = $listingData['id'] ?? $listingData['data']['id'] ?? null;
 
@@ -112,10 +107,10 @@ class ExchangeWorkflowTest extends TestCase
         $exchangeId = $exchangeData['id'] ?? $exchangeData['data']['id'] ?? null;
         $this->assertNotNull($exchangeId, 'Exchange ID should be returned');
 
-        // Verify exchange is in pending status
+        // Verify exchange is awaiting the provider
         $exchange = ExchangeRequest::find($exchangeId);
         $this->assertNotNull($exchange);
-        $this->assertEquals('pending', $exchange->status);
+        $this->assertEquals('pending_provider', $exchange->status);
 
         // Step 3: Provider accepts the exchange
         Sanctum::actingAs($this->provider, ['*']);
@@ -180,7 +175,7 @@ class ExchangeWorkflowTest extends TestCase
         $scenario = $this->createExchangeScenario([
             'provider'  => ['balance' => 10.00, 'status' => 'active', 'is_approved' => true],
             'requester' => ['balance' => 10.00, 'status' => 'active', 'is_approved' => true],
-            'exchange'  => ['status' => 'pending'],
+            'exchange'  => ['status' => 'pending_provider'],
         ]);
 
         // Requester cannot start a pending exchange (only provider can accept first)
@@ -196,7 +191,7 @@ class ExchangeWorkflowTest extends TestCase
         $scenario = $this->createExchangeScenario([
             'provider'  => ['status' => 'active', 'is_approved' => true],
             'requester' => ['status' => 'active', 'is_approved' => true],
-            'exchange'  => ['status' => 'pending'],
+            'exchange'  => ['status' => 'pending_provider'],
         ]);
 
         // Requester tries to accept (should be forbidden)
@@ -230,7 +225,7 @@ class ExchangeWorkflowTest extends TestCase
         $scenario = $this->createExchangeScenario([
             'provider'  => ['status' => 'active', 'is_approved' => true],
             'requester' => ['status' => 'active', 'is_approved' => true],
-            'exchange'  => ['status' => 'pending'],
+            'exchange'  => ['status' => 'pending_provider'],
         ]);
 
         Sanctum::actingAs($scenario['provider'], ['*']);
@@ -250,7 +245,7 @@ class ExchangeWorkflowTest extends TestCase
         $scenario = $this->createExchangeScenario([
             'provider'  => ['status' => 'active', 'is_approved' => true],
             'requester' => ['status' => 'active', 'is_approved' => true],
-            'exchange'  => ['status' => 'pending'],
+            'exchange'  => ['status' => 'pending_provider'],
         ]);
 
         Sanctum::actingAs($scenario['requester'], ['*']);

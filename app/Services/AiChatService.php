@@ -45,6 +45,10 @@ class AiChatService
                     'max_tokens' => min((int) ($context['max_tokens'] ?? 1024), 4096),
                 ]);
 
+            if ($response->failed()) {
+                throw new \RuntimeException('OpenAI request failed with HTTP ' . $response->status());
+            }
+
             $reply = $response->json('choices.0.message.content', 'No response.');
 
             $this->saveMessage($userId, $message, $reply);

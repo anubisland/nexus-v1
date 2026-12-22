@@ -8,6 +8,7 @@ namespace Tests\Laravel\Unit\Core;
 
 use App\Core\TenantContext;
 use Tests\Laravel\TestCase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 
 class TenantContextTest extends TestCase
@@ -63,7 +64,8 @@ class TenantContextTest extends TestCase
 
     public function test_getSlugPrefix_returns_empty_for_custom_domain_tenant(): void
     {
-        // hour-timebank (tenant 2) has custom domain hour-timebank.ie
+        // Give the test tenant a custom domain (rolled back after the test)
+        DB::table('tenants')->where('id', $this->testTenantId)->update(['domain' => 'hour-timebank.test']);
         TenantContext::setById($this->testTenantId);
         $prefix = TenantContext::getSlugPrefix();
         $this->assertSame('', $prefix);
@@ -71,8 +73,19 @@ class TenantContextTest extends TestCase
 
     public function test_getSlugPrefix_returns_slug_with_slash_for_tenant_without_domain(): void
     {
-        // public-sector-demo (tenant 3) has no custom domain
-        TenantContext::setById(3);
+        // A tenant with no custom domain (rolled back after the test)
+        DB::table('tenants')->insertOrIgnore([
+            'id' => 9003,
+            'name' => 'Public Sector Demo',
+            'slug' => 'public-sector-demo',
+            'domain' => null,
+            'is_active' => true,
+            'depth' => 0,
+            'allows_subtenants' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        TenantContext::setById(9003);
         $prefix = TenantContext::getSlugPrefix();
         $this->assertSame('/public-sector-demo', $prefix);
     }
@@ -83,8 +96,10 @@ class TenantContextTest extends TestCase
 
     public function test_getSetting_site_name_returns_tenant_name(): void
     {
+        // The tenant row may be pre-seeded by the schema dump, so compare with the DB value
+        $expected = DB::table('tenants')->where('id', $this->testTenantId)->value('name');
         $name = TenantContext::getSetting('site_name');
-        $this->assertSame('Hour Timebank', $name);
+        $this->assertSame($expected, $name);
     }
 
     public function test_getSetting_returns_default_for_unknown_key(): void

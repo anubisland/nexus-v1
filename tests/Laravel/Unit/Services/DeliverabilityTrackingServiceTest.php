@@ -8,16 +8,14 @@ namespace Tests\Laravel\Unit\Services;
 
 use Tests\Laravel\TestCase;
 use App\Services\DeliverabilityTrackingService;
-use App\Models\Deliverable;
-use App\Models\DeliverableMilestone;
 use App\Core\TenantContext;
-use App\Core\Database;
+use Illuminate\Support\Facades\DB;
 
 /**
  * DeliverabilityTrackingServiceTest
  *
- * Uses Database class directly (not DatabaseTestCase) to avoid cross-connection
- * deadlocks between self::$pdo and the Database singleton.
+ * Uses the default DB connection directly (not DatabaseTestCase) to avoid
+ * cross-connection deadlocks.
  */
 class DeliverabilityTrackingServiceTest extends \Tests\Laravel\TestCase
 {
@@ -66,10 +64,10 @@ class DeliverabilityTrackingServiceTest extends \Tests\Laravel\TestCase
 
         $this->assertTrue($updated);
 
-        $deliverable = Database::query(
+        $deliverable = (array) DB::selectOne(
             "SELECT status FROM deliverables WHERE id = ?",
             [$result['id']]
-        )->fetch(\PDO::FETCH_ASSOC);
+        );
 
         $this->assertEquals('in_progress', $deliverable['status']);
     }
@@ -90,10 +88,10 @@ class DeliverabilityTrackingServiceTest extends \Tests\Laravel\TestCase
             $this->testUserId
         );
 
-        $deliverable = Database::query(
+        $deliverable = (array) DB::selectOne(
             "SELECT progress_percentage FROM deliverables WHERE id = ?",
             [$result['id']]
-        )->fetch(\PDO::FETCH_ASSOC);
+        );
 
         $this->assertEquals(75, (float) $deliverable['progress_percentage']);
     }
@@ -115,10 +113,10 @@ class DeliverabilityTrackingServiceTest extends \Tests\Laravel\TestCase
 
         $this->assertTrue($completed);
 
-        $deliverable = Database::query(
+        $deliverable = (array) DB::selectOne(
             "SELECT status, progress_percentage, completed_at FROM deliverables WHERE id = ?",
             [$result['id']]
-        )->fetch(\PDO::FETCH_ASSOC);
+        );
 
         $this->assertEquals('completed', $deliverable['status']);
         $this->assertEquals(100, (float) $deliverable['progress_percentage']);
@@ -127,20 +125,20 @@ class DeliverabilityTrackingServiceTest extends \Tests\Laravel\TestCase
 
     public function testRecalculateProgressFromMilestones()
     {
-        $deliverable = Deliverable::create($this->testUserId, 'Milestone Progress Test');
+        $deliverable = DeliverabilityTrackingService::createDeliverable($this->testUserId, 'Milestone Progress Test');
 
-        // Create 4 milestones
-        DeliverableMilestone::create($deliverable['id'], 'Milestone 1');
-        DeliverableMilestone::create($deliverable['id'], 'Milestone 2');
-        DeliverableMilestone::create($deliverable['id'], 'Milestone 3');
-        $milestone4 = DeliverableMilestone::create($deliverable['id'], 'Milestone 4');
-
-        // Complete 2 out of 4 milestones (50%)
-        DeliverableMilestone::complete($milestone4['id'], $this->testUserId);
-
-        $milestones = DeliverableMilestone::getByDeliverable($deliverable['id']);
-        $completedMilestone = $milestones[0];
-        DeliverableMilestone::complete($completedMilestone['id'], $this->testUserId);
+        // Create 4 milestones, 2 of them completed (50%)
+        foreach (['Milestone 1', 'Milestone 2', 'Milestone 3', 'Milestone 4'] as $i => $title) {
+            DB::table('deliverable_milestones')->insert([
+                'tenant_id' => $this->delivTenantId,
+                'deliverable_id' => $deliverable['id'],
+                'title' => $title,
+                'order_position' => $i,
+                'status' => $i < 2 ? 'completed' : 'pending',
+                'completed_at' => $i < 2 ? now() : null,
+                'completed_by' => $i < 2 ? $this->testUserId : null,
+            ]);
+        }
 
         // Recalculate progress
         $progress = DeliverabilityTrackingService::recalculateProgress(
@@ -150,17 +148,17 @@ class DeliverabilityTrackingServiceTest extends \Tests\Laravel\TestCase
 
         $this->assertEquals(50, $progress);
 
-        $updated = Deliverable::findById($deliverable['id']);
+        $updated = (array) DB::table('deliverables')->where('id', $deliverable['id'])->first();
         $this->assertEquals(50, $updated['progress_percentage']);
     }
 
     public function testGetAnalytics()
     {
         // Create diverse test data
-        Deliverable::create($this->testUserId, 'D1', null, ['status' => 'draft', 'priority' => 'low']);
-        Deliverable::create($this->testUserId, 'D2', null, ['status' => 'in_progress', 'priority' => 'high']);
-        Deliverable::create($this->testUserId, 'D3', null, ['status' => 'completed', 'priority' => 'medium']);
-        Deliverable::create($this->testUserId, 'D4', null, ['status' => 'blocked', 'priority' => 'urgent']);
+        DeliverabilityTrackingService::createDeliverable($this->testUserId, 'D1', null, ['status' => 'draft', 'priority' => 'low']);
+        DeliverabilityTrackingService::createDeliverable($this->testUserId, 'D2', null, ['status' => 'in_progress', 'priority' => 'high']);
+        DeliverabilityTrackingService::createDeliverable($this->testUserId, 'D3', null, ['status' => 'completed', 'priority' => 'medium']);
+        DeliverabilityTrackingService::createDeliverable($this->testUserId, 'D4', null, ['status' => 'blocked', 'priority' => 'urgent']);
 
         $analytics = DeliverabilityTrackingService::getAnalytics();
 
@@ -177,8 +175,8 @@ class DeliverabilityTrackingServiceTest extends \Tests\Laravel\TestCase
     public function testGetUserDashboard()
     {
         // Create deliverables for user
-        Deliverable::create($this->testUserId, 'Owned 1', null, ['owner_id' => $this->testUserId]);
-        Deliverable::create($this->testUserId, 'Assigned 1', null, ['assigned_to' => $this->testUserId]);
+        DeliverabilityTrackingService::createDeliverable($this->testUserId, 'Owned 1', null, ['owner_id' => $this->testUserId]);
+        DeliverabilityTrackingService::createDeliverable($this->testUserId, 'Assigned 1', null, ['assigned_to' => $this->testUserId]);
 
         $dashboard = DeliverabilityTrackingService::getUserDashboard($this->testUserId);
 
@@ -196,8 +194,8 @@ class DeliverabilityTrackingServiceTest extends \Tests\Laravel\TestCase
     public function testGenerateReport()
     {
         // Create test deliverables
-        Deliverable::create($this->testUserId, 'Report Test 1', null, ['status' => 'completed']);
-        Deliverable::create($this->testUserId, 'Report Test 2', null, ['status' => 'in_progress']);
+        DeliverabilityTrackingService::createDeliverable($this->testUserId, 'Report Test 1', null, ['status' => 'completed']);
+        DeliverabilityTrackingService::createDeliverable($this->testUserId, 'Report Test 2', null, ['status' => 'in_progress']);
 
         $report = DeliverabilityTrackingService::generateReport();
 
@@ -213,8 +211,8 @@ class DeliverabilityTrackingServiceTest extends \Tests\Laravel\TestCase
 
     public function testGenerateReportWithFilters()
     {
-        Deliverable::create($this->testUserId, 'Filtered 1', null, ['status' => 'completed']);
-        Deliverable::create($this->testUserId, 'Filtered 2', null, ['status' => 'in_progress']);
+        DeliverabilityTrackingService::createDeliverable($this->testUserId, 'Filtered 1', null, ['status' => 'completed']);
+        DeliverabilityTrackingService::createDeliverable($this->testUserId, 'Filtered 2', null, ['status' => 'in_progress']);
 
         $report = DeliverabilityTrackingService::generateReport(['status' => 'completed']);
 
@@ -227,41 +225,41 @@ class DeliverabilityTrackingServiceTest extends \Tests\Laravel\TestCase
     }
 
     /**
-     * Helper method to create test user using the Database singleton
+     * Helper method to create test user on the default DB connection
      * (same connection the service code uses, avoiding cross-connection issues)
      */
     private function createTestUser()
     {
         $email = 'deliverability_test_' . uniqid() . '_' . mt_rand(1000, 9999) . '@example.com';
-        Database::query(
+        DB::statement(
             "INSERT INTO users (tenant_id, email, first_name, last_name, name, password_hash, role, balance, is_approved, created_at)
              VALUES (?, ?, 'Service', 'Test', 'Service Test', ?, 'member', 0, 1, NOW())",
             [$this->delivTenantId, $email, password_hash('password', PASSWORD_DEFAULT)]
         );
-        return (int) Database::lastInsertId();
+        return (int) DB::getPdo()->lastInsertId();
     }
 
     protected function tearDown(): void
     {
-        // Clean up test data using same Database connection the service uses
+        // Clean up test data on the default DB connection
         if ($this->testUserId) {
             try {
-                Database::query(
+                DB::statement(
                     "DELETE FROM deliverable_history WHERE deliverable_id IN (SELECT id FROM deliverables WHERE owner_id = ?)",
                     [$this->testUserId]
                 );
             } catch (\Exception $e) {}
             try {
-                Database::query(
+                DB::statement(
                     "DELETE FROM deliverable_milestones WHERE deliverable_id IN (SELECT id FROM deliverables WHERE owner_id = ?)",
                     [$this->testUserId]
                 );
             } catch (\Exception $e) {}
             try {
-                Database::query("DELETE FROM deliverables WHERE owner_id = ?", [$this->testUserId]);
+                DB::statement("DELETE FROM deliverables WHERE owner_id = ?", [$this->testUserId]);
             } catch (\Exception $e) {}
             try {
-                Database::query("DELETE FROM users WHERE id = ?", [$this->testUserId]);
+                DB::statement("DELETE FROM users WHERE id = ?", [$this->testUserId]);
             } catch (\Exception $e) {}
         }
 

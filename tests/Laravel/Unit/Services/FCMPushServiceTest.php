@@ -73,7 +73,8 @@ class FCMPushServiceTest extends TestCase
 
     public function test_unregisterDevice_returns_true_when_token_deleted(): void
     {
-        DB::shouldReceive('table->where->delete')->andReturn(1);
+        // Query is tenant-scoped: table->where(token)->where(tenant_id)->delete()
+        DB::shouldReceive('table->where->where->delete')->andReturn(1);
 
         $this->assertTrue($this->service->unregisterDevice('token123'));
     }

@@ -36,7 +36,7 @@ class AdminSafeguardingControllerTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJsonStructure([
-            'data' => ['total_flagged', 'pending_review', 'active_assignments', 'resolved'],
+            'data' => ['active_assignments', 'unreviewed_flags', 'consented_wards', 'total_flags_this_month', 'critical_flags'],
         ]);
     }
 
@@ -181,23 +181,20 @@ class AdminSafeguardingControllerTest extends TestCase
         $response->assertStatus(200);
         $response->assertJsonStructure([
             'data' => [
-                'total_flagged',
-                'pending_review',
                 'active_assignments',
-                'resolved',
+                'unreviewed_flags',
+                'consented_wards',
+                'total_flags_this_month',
+                'critical_flags',
             ],
         ]);
 
         // Verify all keys are numeric (even if zero)
         $data = $response->json('data');
-        $this->assertIsInt($data['total_flagged']);
-        $this->assertIsInt($data['pending_review']);
-        $this->assertIsInt($data['active_assignments']);
-        $this->assertIsInt($data['resolved']);
-        $this->assertGreaterThanOrEqual(0, $data['total_flagged']);
-        $this->assertGreaterThanOrEqual(0, $data['pending_review']);
-        $this->assertGreaterThanOrEqual(0, $data['active_assignments']);
-        $this->assertGreaterThanOrEqual(0, $data['resolved']);
+        foreach (['active_assignments', 'unreviewed_flags', 'consented_wards', 'total_flags_this_month', 'critical_flags'] as $key) {
+            $this->assertIsInt($data[$key], $key);
+            $this->assertGreaterThanOrEqual(0, $data[$key], $key);
+        }
     }
 
     // ================================================================

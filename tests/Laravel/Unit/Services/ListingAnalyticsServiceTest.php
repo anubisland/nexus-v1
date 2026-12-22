@@ -58,6 +58,8 @@ class ListingAnalyticsServiceTest extends TestCase
 
     public function test_recordContact_valid_type(): void
     {
+        // Contacts are only recorded on active/paused listings
+        DB::shouldReceive('selectOne')->once()->andReturn((object) ['status' => 'active']);
         DB::shouldReceive('insert')->once()->andReturn(true);
         DB::shouldReceive('update')->once()->andReturn(1);
 
@@ -67,6 +69,8 @@ class ListingAnalyticsServiceTest extends TestCase
 
     public function test_recordContact_invalid_type_defaults_to_message(): void
     {
+        // Contacts are only recorded on active/paused listings
+        DB::shouldReceive('selectOne')->once()->andReturn((object) ['status' => 'active']);
         DB::shouldReceive('insert')->once()->andReturn(true);
         DB::shouldReceive('update')->once()->andReturn(1);
 
@@ -84,7 +88,9 @@ class ListingAnalyticsServiceTest extends TestCase
 
     public function test_updateSaveCount_increment(): void
     {
-        DB::shouldReceive('update')->once()->andReturn(1);
+        DB::shouldReceive('statement')->once()
+            ->with(\Mockery::pattern('/save_count, 0\) \+ 1/'), [1, $this->testTenantId])
+            ->andReturn(true);
 
         $this->service->updateSaveCount(1, true);
         $this->assertTrue(true); // void method

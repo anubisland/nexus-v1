@@ -32,6 +32,10 @@ class UgcTranslationTest extends TestCase
 
     public function test_service_caches_result_and_only_calls_openai_once(): void
     {
+        // TranscriptionService::translate() returns null (source fallback) without a key
+        config(['services.openai.api_key' => 'test-key']);
+        $source = 'Hello world ' . uniqid(); // unique text => no stale cache hit
+
         Http::fake([
             'api.openai.com/*' => Http::response([
                 'choices' => [
@@ -42,8 +46,8 @@ class UgcTranslationTest extends TestCase
 
         $svc = new UgcTranslationService();
 
-        $r1 = $svc->translate('feed_post', 1, 'Hello world', 'en', 'fr');
-        $r2 = $svc->translate('feed_post', 1, 'Hello world', 'en', 'fr');
+        $r1 = $svc->translate('feed_post', 1, $source, 'en', 'fr');
+        $r2 = $svc->translate('feed_post', 1, $source, 'en', 'fr');
 
         $this->assertSame('Bonjour le monde', $r1['translated_text']);
         $this->assertFalse($r1['cached']);

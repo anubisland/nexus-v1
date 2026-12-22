@@ -76,15 +76,18 @@ class JumioProviderTest extends TestCase
         putenv('JUMIO_API_TOKEN=');
         putenv('JUMIO_API_SECRET=');
 
-        DB::shouldReceive('statement')->andReturnSelf();
-        DB::shouldReceive('fetch')->andReturn([
-            'id' => 1,
-            'tenant_id' => 2,
-            'provider_slug' => 'jumio',
-            'credentials' => json_encode(['api_key' => 'token', 'webhook_secret' => 'sec']),
-        ]);
+        // hasCredentials() reads tenant_provider_credentials via DB::selectOne — use a real row.
+        DB::beginTransaction();
+        try {
+            \App\Services\Identity\TenantProviderCredentialService::save(2, 'jumio', [
+                'api_key' => 'token',
+                'webhook_secret' => 'sec',
+            ]);
 
-        $result = $this->provider->isAvailable(2);
+            $result = $this->provider->isAvailable(2);
+        } finally {
+            DB::rollBack();
+        }
 
         $this->assertTrue($result);
     }

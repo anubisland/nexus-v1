@@ -42,7 +42,7 @@ class NexusAdapterTest extends TestCase
         $this->assertEquals('/custom', $this->adapter->mapEndpoint('custom'));
     }
 
-    public function test_transformOutboundTransaction_passes_through(): void
+    public function test_transformOutboundTransaction_passes_through_and_tags_source_platform(): void
     {
         $tx = [
             'amount' => 2.5,
@@ -54,7 +54,7 @@ class NexusAdapterTest extends TestCase
 
         $result = $this->adapter->transformOutboundTransaction($tx, 1);
 
-        $this->assertSame($tx, $result);
+        $this->assertSame($tx + ['source_platform' => 'nexus'], $result);
     }
 
     public function test_transformInboundMember_adds_source_platform(): void

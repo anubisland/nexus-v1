@@ -76,8 +76,8 @@ class UrlHelperTest extends TestCase
 
     public function test_safeRedirect_allows_known_host(): void
     {
-        $result = UrlHelper::safeRedirect('https://project-nexus.ie/dashboard');
-        $this->assertSame('https://project-nexus.ie/dashboard', $result);
+        $result = UrlHelper::safeRedirect('https://localhost/dashboard');
+        $this->assertSame('https://localhost/dashboard', $result);
     }
 
     public function test_safeRedirect_returns_fallback_for_null(): void
@@ -108,13 +108,13 @@ class UrlHelperTest extends TestCase
 
     public function test_isAllowedHost_with_default_hosts(): void
     {
-        $this->assertTrue(UrlHelper::isAllowedHost('project-nexus.ie'));
-        $this->assertTrue(UrlHelper::isAllowedHost('hour-timebank.ie'));
+        $this->assertTrue(UrlHelper::isAllowedHost('localhost'));
+        $this->assertTrue(UrlHelper::isAllowedHost('127.0.0.1'));
     }
 
     public function test_isAllowedHost_with_subdomain(): void
     {
-        $this->assertTrue(UrlHelper::isAllowedHost('app.project-nexus.ie'));
+        $this->assertTrue(UrlHelper::isAllowedHost('app.localhost'));
     }
 
     public function test_isAllowedHost_rejects_unknown(): void

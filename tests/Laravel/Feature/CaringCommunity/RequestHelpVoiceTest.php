@@ -99,6 +99,13 @@ class RequestHelpVoiceTest extends TestCase
         $this->assertSame(403, $resp->status());
     }
 
+    /**
+     * Alias mocks replace the service classes for the whole process, so isolate
+     * this test or later tests (e.g. TranscriptionServiceTest) see the mock.
+     *
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
     public function test_voice_endpoint_returns_parsed_intent_when_services_succeed(): void
     {
         $member = $this->makeMember();

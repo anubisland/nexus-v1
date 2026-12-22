@@ -60,17 +60,28 @@ class FederationCreditServiceTest extends TestCase
         $this->assertNotEmpty($this->service->getErrors());
     }
 
-    public function test_approveAgreement_succeeds(): void
+    public function test_approveAgreement_first_party_leaves_agreement_pending(): void
     {
         // Test tenant is 2; give an agreement where tenant 2 is a party
-        $agreement = (object) [
-            'id' => 1,
-            'status' => 'pending',
-            'from_tenant_id' => 2,
-            'to_tenant_id' => 3,
-        ];
-        DB::shouldReceive('selectOne')->andReturn($agreement);
-        DB::shouldReceive('update')->once();
+        $agreement = (object) ['id' => 1, 'status' => 'pending', 'from_tenant_id' => 2, 'to_tenant_id' => 3];
+        $afterApproval = (object) ['approved_by_from' => 5, 'approved_by_to' => null, 'status' => 'pending'];
+        DB::shouldReceive('selectOne')->andReturn($agreement, $afterApproval);
+        DB::shouldReceive('update')->once()->andReturn(1); // records approved_by_from only
+        Log::shouldReceive('info')->zeroOrMoreTimes();
+        Log::shouldReceive('error')->zeroOrMoreTimes();
+
+        $result = $this->service->approveAgreement(1, 5);
+        $this->assertTrue($result['success']);
+        $this->assertEquals('pending', $result['status']);
+    }
+
+    public function test_approveAgreement_second_party_activates_agreement(): void
+    {
+        $agreement = (object) ['id' => 1, 'status' => 'pending', 'from_tenant_id' => 2, 'to_tenant_id' => 3];
+        $afterApproval = (object) ['approved_by_from' => 5, 'approved_by_to' => 9, 'status' => 'pending'];
+        DB::shouldReceive('selectOne')->andReturn($agreement, $afterApproval);
+        // approval column update + activation update
+        DB::shouldReceive('update')->twice()->andReturn(1);
         Log::shouldReceive('info')->zeroOrMoreTimes();
         Log::shouldReceive('error')->zeroOrMoreTimes();
 

@@ -81,15 +81,26 @@ class AdminCronControllerTest extends TestCase
     // GLOBAL SETTINGS — GET /v2/admin/system/cron-jobs/settings
     // ================================================================
 
-    public function test_get_global_settings_returns_200_for_admin(): void
+    public function test_get_global_settings_returns_200_for_super_admin(): void
     {
-        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        // cron_settings is global — platform super-admin only.
+        $admin = User::factory()->forTenant($this->testTenantId)->create(['role' => 'super_admin', 'is_super_admin' => true]);
         Sanctum::actingAs($admin);
 
         $response = $this->apiGet('/v2/admin/system/cron-jobs/settings');
 
         $response->assertStatus(200);
         $response->assertJsonStructure(['data']);
+    }
+
+    public function test_get_global_settings_returns_403_for_tenant_admin(): void
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin);
+
+        $response = $this->apiGet('/v2/admin/system/cron-jobs/settings');
+
+        $response->assertStatus(403);
     }
 
     public function test_get_global_settings_returns_403_for_regular_member(): void
@@ -106,9 +117,10 @@ class AdminCronControllerTest extends TestCase
     // UPDATE GLOBAL SETTINGS — PUT /v2/admin/system/cron-jobs/settings
     // ================================================================
 
-    public function test_update_global_settings_returns_200_for_admin(): void
+    public function test_update_global_settings_returns_200_for_super_admin(): void
     {
-        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        // cron_settings is global — platform super-admin only.
+        $admin = User::factory()->forTenant($this->testTenantId)->create(['role' => 'super_admin', 'is_super_admin' => true]);
         Sanctum::actingAs($admin);
 
         $response = $this->apiPut('/v2/admin/system/cron-jobs/settings', [

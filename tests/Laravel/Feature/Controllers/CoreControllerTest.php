@@ -10,6 +10,8 @@ use Tests\Laravel\TestCase;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Laravel\Sanctum\Sanctum;
 use App\Models\User;
+use App\Core\TenantContext;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Feature tests for CoreController — contact form, messages, members API.
@@ -36,6 +38,10 @@ class CoreControllerTest extends TestCase
 
     public function test_contact_form_accepts_submission(): void
     {
+        // The contact form needs a destination address on the tenant
+        DB::table('tenants')->where('id', $this->testTenantId)->update(['contact_email' => 'contact@example.test']);
+        TenantContext::setById($this->testTenantId);
+
         $response = $this->apiPost('/v2/contact', [
             'name' => 'Test User',
             'email' => 'test@example.com',
@@ -46,14 +52,16 @@ class CoreControllerTest extends TestCase
     }
 
     // ------------------------------------------------------------------
-    //  GET /messages/unread-count (auth required)
+    //  GET /notifications/unread-count (auth required)
+    //  (the legacy /messages/unread-count CoreController endpoint was removed;
+    //  message counts live at /v2/messages/unread-count in MessagesController)
     // ------------------------------------------------------------------
 
     public function test_unread_count_returns_data(): void
     {
         $this->authenticatedUser();
 
-        $response = $this->apiGet('/messages/unread-count');
+        $response = $this->apiGet('/notifications/unread-count');
 
         $response->assertStatus(200);
     }
