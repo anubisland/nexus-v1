@@ -16,6 +16,11 @@ $app = Application::configure(basePath: dirname(__DIR__))
         \App\Providers\EventServiceProvider::class,
         \App\Providers\BroadcastServiceProvider::class,
     ])
+    // Listeners are registered explicitly in App\Providers\EventServiceProvider::$listen.
+    // Application::configure() enables auto-discovery of app/Listeners by default,
+    // which registered every listener a second time (each event fired its
+    // listeners twice — duplicate notifications/emails/federation pushes).
+    ->withEvents(discover: false)
     ->withCommands([
         __DIR__ . '/../app/Console/Commands',
     ])

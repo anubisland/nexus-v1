@@ -377,6 +377,27 @@ class TenantContext
     }
 
     /**
+     * Capture the raw tenant state without triggering auto-resolution.
+     * Pair with restore() in code that temporarily switches tenant (e.g.
+     * queued listeners): under the sync queue driver they run inside the
+     * dispatching request, so a bare reset() would wipe the caller's tenant
+     * and the next getId() would silently fall back to tenant 1.
+     */
+    public static function snapshot(): array
+    {
+        return [self::$tenant, self::$basePath, self::$cachedId, self::$tokenTenantId, self::$headerTenantId];
+    }
+
+    /**
+     * Restore state captured by snapshot(). A snapshot taken in a fresh queue
+     * worker is all-empty, so this is equivalent to reset() there.
+     */
+    public static function restore(array $snapshot): void
+    {
+        [self::$tenant, self::$basePath, self::$cachedId, self::$tokenTenantId, self::$headerTenantId] = $snapshot;
+    }
+
+    /**
      * Reset all per-request tenant state. Required for Octane/Swoole-style
      * persistent workers; safe no-op under PHP-FPM/mod_php.
      */

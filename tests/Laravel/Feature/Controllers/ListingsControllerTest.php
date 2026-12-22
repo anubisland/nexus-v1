@@ -163,10 +163,12 @@ class ListingsControllerTest extends TestCase
     {
         $user = $this->authenticatedUser();
 
-        // Ensure a category exists for the listing
-        DB::table('categories')->insertOrIgnore([
-            'id' => 1, 'tenant_id' => $this->testTenantId,
-            'name' => 'General', 'slug' => 'general', 'type' => 'listing',
+        // Create a category owned by the test tenant. Don't rely on id 1:
+        // CI seeds category 1 for tenant 1, so insertOrIgnore would silently
+        // keep the other tenant's row and the store request would 422.
+        $categoryId = DB::table('categories')->insertGetId([
+            'tenant_id' => $this->testTenantId,
+            'name' => 'General', 'slug' => 'general-' . uniqid(), 'type' => 'listing',
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
@@ -174,7 +176,7 @@ class ListingsControllerTest extends TestCase
             'title' => 'Test Listing',
             'description' => 'A detailed description of the service offered.',
             'type' => 'offer',
-            'category_id' => 1,
+            'category_id' => $categoryId,
             'location' => 'Dublin',
             'price' => 2.0,
             'service_type' => 'physical_only',

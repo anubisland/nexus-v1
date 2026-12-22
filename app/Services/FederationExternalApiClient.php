@@ -536,14 +536,17 @@ class FederationExternalApiClient
                             CURLOPT_MAXFILESIZE => 10 * 1024 * 1024, // 10 MB response body cap
                         ],
                     ])
-                    ->acceptJson();
+                    // Accept comes from buildAuthHeaders() (protocol-aware:
+                    // JSON:API partners need application/vnd.api+json), so
+                    // don't override it with acceptJson() here.
+                    ->accept($headers['Accept']);
 
                 if ($method === 'GET') {
                     $lastResponse = $pending->get($url, $data);
                 } elseif ($method === 'DELETE' && empty($data)) {
                     $lastResponse = $pending->delete($url);
                 } else {
-                    $lastResponse = $pending->withBody($body, 'application/json')
+                    $lastResponse = $pending->withBody($body, $headers['Content-Type'] ?? 'application/json')
                         ->send($method, $url);
                 }
 

@@ -34,6 +34,7 @@ class NotifyMessageReceived implements ShouldQueue
      */
     public function handle(MessageSent $event): void
     {
+        $previousTenant = TenantContext::snapshot();
         try {
             // Ensure tenant context is set (required when running via async queue).
             // setById returns false if the tenant no longer exists (e.g. deleted
@@ -109,7 +110,7 @@ class NotifyMessageReceived implements ShouldQueue
                 'trace' => $e->getTraceAsString(),
             ]);
         } finally {
-            TenantContext::reset(); // Prevent context leaking to next queued job
+            TenantContext::restore($previousTenant); // Don't leak this job's tenant, nor clobber a sync-queue caller's
         }
     }
 

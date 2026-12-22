@@ -228,12 +228,23 @@ class RateLimiter
     }
 
     /**
+     * APCu is usable only when the extension is loaded AND enabled for this
+     * SAPI. Under CLI (queue workers, cron, PHPUnit) apc.enable_cli defaults
+     * to 0: the functions exist but every store is a silent no-op, so the
+     * counter would never increment and the limit would never trigger.
+     */
+    private static function apcuAvailable(): bool
+    {
+        return function_exists('apcu_enabled') && apcu_enabled();
+    }
+
+    /**
      * Get the current request count for a key.
      */
     private static function getApiCounter(string $key): int
     {
         // Try APCu first (fastest)
-        if (function_exists('apcu_fetch')) {
+        if (self::apcuAvailable()) {
             $count = apcu_fetch($key);
             return $count === false ? 0 : (int) $count;
         }
@@ -248,7 +259,7 @@ class RateLimiter
     private static function incrementApiCounter(string $key, int $windowSeconds): void
     {
         // Try APCu first
-        if (function_exists('apcu_fetch')) {
+        if (self::apcuAvailable()) {
             if (apcu_exists($key)) {
                 apcu_inc($key);
             } else {
@@ -268,7 +279,7 @@ class RateLimiter
     {
         $windowKey = $key . ':window';
 
-        if (function_exists('apcu_fetch')) {
+        if (self::apcuAvailable()) {
             $start = apcu_fetch($windowKey);
             if ($start === false) {
                 $start = time();

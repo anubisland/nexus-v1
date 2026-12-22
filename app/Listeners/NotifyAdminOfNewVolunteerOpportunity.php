@@ -23,6 +23,7 @@ class NotifyAdminOfNewVolunteerOpportunity implements ShouldQueue
 {
     public function handle(VolunteerOpportunityCreated $event): void
     {
+        $previousTenant = TenantContext::snapshot();
         try {
             TenantContext::setById($event->tenantId);
 
@@ -101,7 +102,7 @@ class NotifyAdminOfNewVolunteerOpportunity implements ShouldQueue
                 'trace'          => $e->getTraceAsString(),
             ]);
         } finally {
-            TenantContext::reset(); // Prevent context leaking to next queued job
+            TenantContext::restore($previousTenant); // Don't leak this job's tenant, nor clobber a sync-queue caller's
         }
     }
 }

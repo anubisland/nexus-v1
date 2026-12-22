@@ -23,6 +23,7 @@ class NotifyAdminOfNewRegistration implements ShouldQueue
 {
     public function handle(UserRegistered $event): void
     {
+        $previousTenant = TenantContext::snapshot();
         try {
             if (!TenantContext::setById($event->tenantId)) {
                 throw new \RuntimeException("Tenant {$event->tenantId} not found — cannot send admin registration notification.");
@@ -101,7 +102,7 @@ class NotifyAdminOfNewRegistration implements ShouldQueue
                 }
             }
         } finally {
-            TenantContext::reset();
+            TenantContext::restore($previousTenant); // Don't leak this job's tenant, nor clobber a sync-queue caller's
         }
     }
 }

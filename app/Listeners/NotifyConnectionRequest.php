@@ -30,6 +30,7 @@ class NotifyConnectionRequest implements ShouldQueue
      */
     public function handle(ConnectionRequested $event): void
     {
+        $previousTenant = TenantContext::snapshot();
         try {
             // Ensure tenant context is set (required when running via async queue)
             TenantContext::setById($event->tenantId);
@@ -82,7 +83,7 @@ class NotifyConnectionRequest implements ShouldQueue
                 'trace' => $e->getTraceAsString(),
             ]);
         } finally {
-            TenantContext::reset(); // Prevent context leaking to next queued job
+            TenantContext::restore($previousTenant); // Don't leak this job's tenant, nor clobber a sync-queue caller's
         }
     }
 }

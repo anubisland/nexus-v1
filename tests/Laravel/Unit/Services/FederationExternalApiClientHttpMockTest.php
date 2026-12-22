@@ -196,8 +196,8 @@ class FederationExternalApiClientHttpMockTest extends TestCase
         $result = FederationExternalApiClient::get($this->partnerId, '/ping');
 
         $this->assertFalse($result['success']);
-        // MAX_RETRIES = 3, so 1 initial + 3 retries = 4 attempts
-        Http::assertSentCount(4);
+        // MAX_RETRIES = 1, so 1 initial + 1 retry = 2 attempts
+        Http::assertSentCount(2);
     }
 
     public function test_4xx_does_not_retry(): void
