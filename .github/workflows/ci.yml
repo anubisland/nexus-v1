@@ -104,6 +104,8 @@ jobs:
           mkdir -p bootstrap/cache storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
           php artisan migrate --force
         env:
+          BROADCAST_CONNECTION: "null"
+          CACHE_DRIVER: array
           DB_HOST: 127.0.0.1
           DB_PORT: 3306
           DB_NAME: nexus_test
