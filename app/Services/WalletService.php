@@ -324,9 +324,12 @@ class WalletService
             throw new \InvalidArgumentException('Transfer amount cannot exceed 1000 hours');
         }
 
-        // Enforce reasonable decimal precision (max 2 decimal places)
-        if (round($amount, 2) != $amount) {
-            throw new \InvalidArgumentException('Amount must have at most 2 decimal places');
+        // users.balance and transactions.amount are INT columns: a fractional amount
+        // was truncated differently on debit and credit, creating credits out of
+        // nothing (2.5h: sender -2, recipient +3). Only whole hours until the
+        // columns move to DECIMAL (docs/PLAN.md 3.6).
+        if (floor($amount) != $amount) {
+            throw new \InvalidArgumentException('Amount must be a whole number of hours');
         }
 
         // Resolve recipient: ID, email, or username

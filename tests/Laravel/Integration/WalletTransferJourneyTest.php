@@ -125,4 +125,17 @@ class WalletTransferJourneyTest extends TestCase
         $this->assertEqualsWithDelta(10.0, $this->balanceOf($this->sender->id), 0.001);
         $this->assertEqualsWithDelta(5.0, $this->balanceOf($this->recipient->id), 0.001);
     }
+
+    public function test_fractional_amount_is_rejected_and_creates_no_credits(): void
+    {
+        // Balances are INT columns; 2.5h used to debit 2 and credit 3.
+        $response = $this->apiPost('/v2/wallet/transfer', [
+            'recipient' => $this->recipient->id,
+            'amount'    => 2.5,
+        ]);
+
+        $response->assertStatus(400);
+        $this->assertEqualsWithDelta(10.0, $this->balanceOf($this->sender->id), 0.001);
+        $this->assertEqualsWithDelta(5.0, $this->balanceOf($this->recipient->id), 0.001);
+    }
 }
