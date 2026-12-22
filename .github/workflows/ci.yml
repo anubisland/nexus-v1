@@ -99,7 +99,10 @@ jobs:
       # The previous steps asked for suites (Unit/Services/Middleware/Models) that
       # phpunit.xml does not define, so they ran zero tests and always passed.
       - name: Apply migrations newer than the schema dump
-        run: php artisan migrate --force
+        run: |
+          # Laravel's writable dirs are gitignored, so a fresh checkout lacks them
+          mkdir -p bootstrap/cache storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
+          php artisan migrate --force
         env:
           DB_HOST: 127.0.0.1
           DB_PORT: 3306
