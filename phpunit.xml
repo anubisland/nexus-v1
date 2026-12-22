@@ -14,6 +14,8 @@
   </testsuites>
   <php>
     <env name="APP_ENV" value="testing"/>
+    <!-- Test-only key (public by design): never used outside PHPUnit -->
+    <env name="APP_KEY" value="base64:OK2jm5YagDVj6/+kLpukI+iDPO5pfHFfvtpkNt4c1Zg="/>
     <!-- DB_NAME takes precedence over DB_DATABASE in config/database.php.
          Both must be set to nexus_test to prevent RefreshDatabase from wiping the dev DB. -->
     <env name="DB_NAME" value="nexus_test" force="true"/>
