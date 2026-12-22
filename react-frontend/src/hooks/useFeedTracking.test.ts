@@ -40,7 +40,7 @@ describe('useFeedTracking', () => {
     mockObserverInstances = [];
 
     // Mock IntersectionObserver
-    vi.stubGlobal('IntersectionObserver', vi.fn((callback: IntersectionObserverCallback) => {
+    vi.stubGlobal('IntersectionObserver', vi.fn(function (callback: IntersectionObserverCallback) {
       const instance = {
         observe: vi.fn((el: Element) => {
           observerCallbacks.set(el, callback);

@@ -51,11 +51,15 @@ const {
   const mockConnectionBind = vi.fn();
   const mockPusherDisconnect = vi.fn();
   const mockPusherSubscribe = vi.fn().mockReturnValue(mockChannel);
-  const MockPusher = vi.fn().mockImplementation(() => ({
-    subscribe: mockPusherSubscribe,
-    disconnect: mockPusherDisconnect,
-    connection: { bind: mockConnectionBind },
-  }));
+  // Vitest 4: an arrow implementation cannot be invoked with `new`, so use a
+  // function expression for this constructor mock.
+  const MockPusher = vi.fn().mockImplementation(function () {
+    return {
+      subscribe: mockPusherSubscribe,
+      disconnect: mockPusherDisconnect,
+      connection: { bind: mockConnectionBind },
+    };
+  });
   return { MockPusher, mockChannel, mockPusherSubscribe, mockPusherDisconnect, mockChannelBind, mockChannelUnbindAll, mockConnectionBind };
 });
 
@@ -192,11 +196,13 @@ describe('NotificationsContext', () => {
       connectionHandlers[event] = handler;
     });
     mockPusherSubscribe.mockReturnValue(mockChannel);
-    MockPusher.mockImplementation(() => ({
-      subscribe: mockPusherSubscribe,
-      disconnect: mockPusherDisconnect,
-      connection: { bind: mockConnectionBind },
-    }));
+    MockPusher.mockImplementation(function () {
+      return {
+        subscribe: mockPusherSubscribe,
+        disconnect: mockPusherDisconnect,
+        connection: { bind: mockConnectionBind },
+      };
+    });
 
     // Default: authenticated
     mockUseAuth.mockReturnValue({

@@ -120,6 +120,10 @@ const mockUser = {
 describe('AuthContext', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Vitest 4: restoreAllMocks no longer resets vi.fn() mocks, so drop any
+    // unconsumed *Once implementations left over from the previous test.
+    mockApiGet.mockReset();
+    mockApiPost.mockReset();
     // Default: no access token stored
     mockTokenManager.hasAccessToken.mockReturnValue(false);
     mockTokenManager.getAccessToken.mockReturnValue(null);

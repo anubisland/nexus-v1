@@ -14,18 +14,13 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     globalSetup: ['./src/test/ci-force-exit.ts'],
     include: ['src/**/*.{test,spec}.{js,ts,jsx,tsx}'],
+    // Vitest 4 removed `poolOptions`; fork settings are top-level now.
     pool: 'forks',
-    poolOptions: {
-      forks: {
-        maxForks: 2,
-        minForks: 1,
-        isolate: true,
-        singleFork: false,
-        // Each test file gets a fresh fork — prevents memory accumulation
-        // that causes hangs after ~60 files in singleFork mode
-        execArgv: ['--max-old-space-size=4096'],
-      },
-    },
+    maxWorkers: 2,
+    isolate: true,
+    // Each test file gets a fresh fork — prevents memory accumulation
+    // that causes hangs after ~60 files in singleFork mode
+    execArgv: ['--max-old-space-size=4096'],
     fileParallelism: false,
     testTimeout: 30000,  // 30s per test
     hookTimeout: 30000,
