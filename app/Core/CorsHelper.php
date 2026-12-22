@@ -35,10 +35,13 @@ class CorsHelper
     {
         if (self::$allowedOrigins === null) {
             // Always start with the hardcoded defaults
-            self::$allowedOrigins = self::$defaultOrigins;
+            // Localhost dev origins are never trusted in production (matches config/cors.php)
+            $appEnv = getenv('APP_ENV') ?: ($_ENV['APP_ENV'] ?? 'production');
+            self::$allowedOrigins = $appEnv === 'production' ? [] : self::$defaultOrigins;
 
             // Merge any additional origins from environment (additive, never replaces)
-            $envOrigins = getenv('ALLOWED_ORIGINS') ?: ($_ENV['ALLOWED_ORIGINS'] ?? '');
+            $envOrigins = (getenv('CORS_ALLOWED_ORIGINS') ?: ($_ENV['CORS_ALLOWED_ORIGINS'] ?? ''))
+                ?: (getenv('ALLOWED_ORIGINS') ?: ($_ENV['ALLOWED_ORIGINS'] ?? ''));
             if (!empty($envOrigins)) {
                 $envList = array_filter(array_map('trim', explode(',', $envOrigins)));
                 self::$allowedOrigins = array_values(array_unique(

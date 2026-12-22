@@ -22,17 +22,13 @@ if (file_exists(__DIR__ . '/../.maintenance')) {
         // SECURITY: Only reflect known origins, not arbitrary ones (open CORS reflection
         // with Allow-Credentials is a vulnerability even on a 503 page).
         $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-        $allowedOrigins = [
-            'https://app.project-nexus.ie',
-            'https://hour-timebank.ie',
-            'https://www.hour-timebank.ie',
-            'https://timebank.global',
-            'https://www.timebank.global',
-            'https://nexuscivic.ie',
-            'https://www.nexuscivic.ie',
-            'http://localhost:5173',
-            'http://localhost:3000',
-        ];
+        // Same source as Laravel's CORS config (runs before the framework boots).
+        $allowedOrigins = array_values(array_filter(array_map('trim', explode(',',
+            (string) (getenv('CORS_ALLOWED_ORIGINS') ?: (getenv('ALLOWED_ORIGINS') ?: ''))
+        ))));
+        if ((getenv('APP_ENV') ?: 'production') !== 'production') {
+            $allowedOrigins[] = 'http://localhost:5173';
+        }
         if ($origin !== '' && in_array($origin, $allowedOrigins, true)) {
             header('Access-Control-Allow-Origin: ' . $origin);
             header('Access-Control-Allow-Credentials: true');
