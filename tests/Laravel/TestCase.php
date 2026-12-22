@@ -40,6 +40,10 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        // Native PHP session data survives between tests in one process (in production
+        // each request starts fresh); a leftover user_id authenticated later tests.
+        $_SESSION = [];
+
         $this->setUpTenantContext();
     }
 

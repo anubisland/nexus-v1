@@ -43,7 +43,7 @@ function createMockSpeechRecognition() {
     dispatchEvent: vi.fn(),
   };
 
-  const MockCtor = vi.fn(() => mockInstance);
+  const MockCtor = vi.fn(function () { return mockInstance; });
   return { MockCtor, mockInstance };
 }
 

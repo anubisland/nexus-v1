@@ -111,7 +111,8 @@ describe('RegisterOrganisationPage', () => {
 
   it('shows validation errors when submitting empty form', async () => {
     render(<RegisterOrganisationPage />);
-    fireEvent.click(screen.getByText('organisations.form_submit'));
+    // jsdom 29 enforces native required-field validation on button clicks; submit the form directly
+    fireEvent.submit(screen.getByText('organisations.form_submit').closest('form') as HTMLFormElement);
     await waitFor(() => {
       expect(screen.getByText('organisations.form_name_required')).toBeInTheDocument();
     });
@@ -135,14 +136,18 @@ describe('RegisterOrganisationPage', () => {
     fireEvent.change(emailInput, { target: { value: 'org@example.com' } });
 
     // Fill description via textarea
-    const textarea = document.querySelector('textarea') as HTMLTextAreaElement;
+    // HeroUI's auto-sizing Textarea renders a hidden measuring textarea first; target by label
+    const textarea = screen.getByLabelText('organisations.form_description_label') as HTMLTextAreaElement;
     fireEvent.change(textarea, { target: { value: 'We are a community organisation focused on sustainability and local action.' } });
 
     // Check terms agreement checkbox
     const checkbox = document.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    // jsdom 29: toggle the HeroUI checkbox through its input's change event
     fireEvent.click(checkbox);
+    if (!checkbox.checked) fireEvent.change(checkbox, { target: { checked: true } });
 
-    fireEvent.click(screen.getByText('organisations.form_submit'));
+    // jsdom 29 enforces native required-field validation on button clicks; submit the form directly
+    fireEvent.submit(screen.getByText('organisations.form_submit').closest('form') as HTMLFormElement);
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
@@ -170,12 +175,16 @@ describe('RegisterOrganisationPage', () => {
     fireEvent.change(inputs[0], { target: { value: 'My Green Organisation' } });
     const emailInput = document.querySelector('input[type="email"]') as HTMLInputElement;
     fireEvent.change(emailInput, { target: { value: 'org@example.com' } });
-    const textarea = document.querySelector('textarea') as HTMLTextAreaElement;
+    // HeroUI's auto-sizing Textarea renders a hidden measuring textarea first; target by label
+    const textarea = screen.getByLabelText('organisations.form_description_label') as HTMLTextAreaElement;
     fireEvent.change(textarea, { target: { value: 'We are a community organisation focused on sustainability and local action.' } });
     const checkbox = document.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    // jsdom 29: toggle the HeroUI checkbox through its input's change event
     fireEvent.click(checkbox);
+    if (!checkbox.checked) fireEvent.change(checkbox, { target: { checked: true } });
 
-    fireEvent.click(screen.getByText('organisations.form_submit'));
+    // jsdom 29 enforces native required-field validation on button clicks; submit the form directly
+    fireEvent.submit(screen.getByText('organisations.form_submit').closest('form') as HTMLFormElement);
 
     await waitFor(() => {
       expect(mockToastError).toHaveBeenCalled();
