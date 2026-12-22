@@ -20,8 +20,8 @@ class PollOptionFactory extends Factory
     public function definition(): array
     {
         return [
-            'poll_id'     => Poll::factory(),
-            'option_text' => $this->faker->sentence(3),
+            'poll_id' => Poll::factory(),
+            'label'   => $this->faker->sentence(3),
         ];
     }
 }

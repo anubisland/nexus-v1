@@ -74,4 +74,34 @@ class MatchPreferencesControllerTest extends TestCase
 
         $this->assertContains($response->getStatusCode(), [200, 204]);
     }
+
+    public function test_update_persists_tenant_scoped_row_and_reads_it_back(): void
+    {
+        $user = $this->authenticatedUser();
+
+        $response = $this->apiPut('/v2/users/me/match-preferences', [
+            'notification_frequency' => 'weekly',
+            'notify_hot_matches' => false,
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.notification_frequency', 'weekly');
+        $response->assertJsonPath('data.notify_hot_matches', false);
+
+        $row = \Illuminate\Support\Facades\DB::table('match_preferences')
+            ->where('user_id', $user->id)
+            ->first();
+        $this->assertNotNull($row);
+        $this->assertSame($this->testTenantId, (int) $row->tenant_id);
+    }
+
+    public function test_categories_round_trip_through_json_column(): void
+    {
+        $user = $this->authenticatedUser();
+
+        $this->assertTrue(\App\Services\MatchingService::savePreferences($user->id, ['categories' => ['3', 7]]));
+
+        $prefs = \App\Services\MatchingService::getPreferences($user->id);
+        $this->assertSame([3, 7], $prefs['categories']);
+    }
 }

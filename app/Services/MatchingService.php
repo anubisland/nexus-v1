@@ -111,26 +111,20 @@ class MatchingService
                 $data['notify_mutual_matches'] = $preferences['notify_mutual_matches'] ? 1 : 0;
             }
 
-            $categories = $preferences['categories'] ?? null;
+            if (array_key_exists('categories', $preferences)) {
+                $categories = $preferences['categories'];
+                $data['categories'] = is_array($categories)
+                    ? json_encode(array_values(array_map('intval', $categories)))
+                    : null;
+            }
+
+            $tenantId = \App\Core\TenantContext::getId();
+            $data['tenant_id'] = $tenantId;
 
             DB::table('match_preferences')->updateOrInsert(
-                ['user_id' => $userId],
+                ['user_id' => $userId, 'tenant_id' => $tenantId],
                 $data
             );
-
-            // Sync category preferences
-            if (is_array($categories)) {
-                DB::table('match_preference_categories')
-                    ->where('user_id', $userId)
-                    ->delete();
-
-                foreach ($categories as $catId) {
-                    DB::table('match_preference_categories')->insert([
-                        'user_id'     => $userId,
-                        'category_id' => (int) $catId,
-                    ]);
-                }
-            }
 
             return true;
         } catch (\Throwable $e) {
@@ -147,17 +141,15 @@ class MatchingService
         try {
             $row = DB::table('match_preferences')
                 ->where('user_id', $userId)
+                ->where('tenant_id', \App\Core\TenantContext::getId())
                 ->first();
 
             if (!$row) {
                 return self::DEFAULT_PREFERENCES;
             }
 
-            $categories = DB::table('match_preference_categories')
-                ->where('user_id', $userId)
-                ->pluck('category_id')
-                ->map(fn ($id) => (int) $id)
-                ->all();
+            $decoded = $row->categories !== null ? json_decode($row->categories, true) : null;
+            $categories = is_array($decoded) ? array_map('intval', $decoded) : [];
 
             return [
                 'max_distance_km'        => (int) ($row->max_distance_km ?? self::DEFAULT_PREFERENCES['max_distance_km']),

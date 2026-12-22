@@ -989,7 +989,7 @@ class FeedService
                 $totalVotes += $count;
                 $formattedOptions[] = [
                     'id' => (int) $opt->id,
-                    'text' => $opt->option_text ?? $opt->text ?? '',
+                    'text' => $opt->label ?? '',
                     'vote_count' => $count,
                 ];
             }

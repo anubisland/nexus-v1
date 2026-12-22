@@ -173,6 +173,7 @@ return [
     'cannot_delete_own_account'            => 'لا يمكنك حذف حسابك الخاص',
     'listing_reject_reason_required' => 'يجب ذكر سبب لرفض الإعلان.',
     'listing_not_pending_review' => 'هذا الإعلان ليس بانتظار المراجعة.',
+    'poll_invalid_options' => 'بعض الخيارات المحددة لا تنتمي إلى هذا الاستطلاع.',
     'account_delete_failed' => 'تعذّر حذف حسابك. يرجى المحاولة لاحقًا.',
     'deleted_member_first_name'            => 'عضو',
     'deleted_member_last_name'             => 'محذوف',

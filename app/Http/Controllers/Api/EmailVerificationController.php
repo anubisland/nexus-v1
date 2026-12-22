@@ -11,10 +11,10 @@ use Illuminate\Support\Facades\DB;
 use App\Core\ApiErrorCodes;
 use App\Core\TenantContext;
 use App\Core\RateLimiter;
-use App\Core\Mailer;
-use App\Core\EmailTemplate;
-use App\Core\EmailTemplateBuilder;
 use App\Services\RateLimitService;
+use App\Services\EmailVerificationSender;
+use App\Jobs\SendEmailVerificationJob;
+use App\I18n\LocaleContext;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -30,9 +30,6 @@ class EmailVerificationController extends BaseApiController
     public function __construct(
         private readonly RateLimitService $rateLimitService,
     ) {}
-
-    /** Token expiry in seconds (24 hours) */
-    private const TOKEN_EXPIRY_SECONDS = 86400;
 
     /** Minimum seconds between resend requests */
     private const RESEND_COOLDOWN_SECONDS = 60;
@@ -151,7 +148,7 @@ class EmailVerificationController extends BaseApiController
         // Get user details (tenant-scoped)
         $tenantId = TenantContext::getId();
         $userRow = DB::selectOne(
-            "SELECT id, email, first_name, email_verified_at, tenant_id FROM users WHERE id = ? AND tenant_id = ?",
+            "SELECT id, email, first_name, email_verified_at, tenant_id, preferred_language FROM users WHERE id = ? AND tenant_id = ?",
             [$userId, $tenantId]
         );
         $user = $userRow ? (array)$userRow : null;
@@ -197,26 +194,33 @@ class EmailVerificationController extends BaseApiController
         }
         $this->rateLimitService->increment("resend_verify:$ip", 3, 300);
 
-        $email = strtolower(trim($this->input('email', '')));
-        $tenantId = TenantContext::getId();
+        $email = strtolower(trim((string) $this->input('email', '')));
+        $tenantId = (int) TenantContext::getId();
 
-        // Always return the same success message (prevents user enumeration)
+        // Every branch returns this same 200 body so the response never reveals
+        // whether the email is registered, verified, or on cooldown.
         $genericResponse = ['message' => __('api_controllers_1.email_verification.generic_resend')];
 
-        if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return $this->respondWithData($genericResponse);
         }
 
-        // Look up user (tenant-scoped)
+        // Per-email cooldown, applied whether or not the account exists. The key
+        // holds only a hash so raw addresses never land in the rate-limit store.
+        $emailKey = 'resend_verify_email:' . $tenantId . ':' . hash('sha256', $email);
+        if (!RateLimiter::attempt($emailKey, 1, self::RESEND_COOLDOWN_SECONDS)) {
+            return $this->respondWithData($genericResponse);
+        }
+
         $userRow = DB::selectOne(
-            "SELECT id, email, first_name, email_verified_at, tenant_id FROM users WHERE email = ? AND tenant_id = ?",
+            'SELECT id, email_verified_at, preferred_language FROM users WHERE email = ? AND tenant_id = ?',
             [$email, $tenantId]
         );
-        $user = $userRow ? (array)$userRow : null;
 
-        // Only send if user exists AND is not yet verified
-        if ($user && empty($user['email_verified_at'])) {
-            $this->sendVerificationEmail($user);
+        // Token generation and sending happen in the queue so this request does
+        // comparable work for existing and unknown accounts.
+        if ($userRow && empty($userRow->email_verified_at)) {
+            SendEmailVerificationJob::dispatch((int) $userRow->id, $tenantId, $userRow->preferred_language ?? null);
         }
 
         return $this->respondWithData($genericResponse);
@@ -227,72 +231,10 @@ class EmailVerificationController extends BaseApiController
      */
     private function sendVerificationEmail(array $user): bool
     {
-        $tenantId = $user['tenant_id'] ?? TenantContext::getId();
-
-        // Generate a secure random token
-        $token = bin2hex(random_bytes(32));
-
-        // Hash the token before storing (bcrypt — constant-time verification)
-        $hashedToken = password_hash($token, PASSWORD_DEFAULT);
-
-        // Calculate expiry time
-        $expiresAt = date('Y-m-d H:i:s', time() + self::TOKEN_EXPIRY_SECONDS);
-
-        // Delete any existing tokens for this user in this tenant
-        $this->cleanupVerificationTokens($user['id'], $tenantId);
-
-        // Ensure the table exists (create if not)
-        $this->ensureTokenTableExists();
-
-        // Store the hashed token with tenant_id
-        DB::insert(
-            "INSERT INTO email_verification_tokens (user_id, tenant_id, token, expires_at) VALUES (?, ?, ?, ?)",
-            [$user['id'], $tenantId, $hashedToken, $expiresAt]
+        return (bool) LocaleContext::withLocale(
+            $user['preferred_language'] ?? null,
+            fn () => app(EmailVerificationSender::class)->issueAndSend($user)
         );
-
-        // Build verification URL — include tenant base path for correct routing
-        $appUrl = TenantContext::getFrontendUrl();
-        $basePath = TenantContext::getSlugPrefix();
-        $verifyUrl = $appUrl . $basePath . "/verify-email?token=" . $token;
-
-        // Send verification email
-        try {
-            $mailer = Mailer::forCurrentTenant();
-
-            // Get tenant name
-            $tenantName = 'Project NEXUS';
-            if ($tenantId) {
-                try {
-                    $tenantRow = DB::selectOne(
-                        "SELECT name FROM tenants WHERE id = ?",
-                        [$tenantId]
-                    );
-                    if ($tenantRow) {
-                        $tenantName = $tenantRow->name;
-                    }
-                } catch (\Throwable $e) {
-                    // Use default tenant name
-                }
-            }
-
-            $firstName = $user['first_name'] ?? '';
-            $greeting = $firstName !== ''
-                ? __('emails_misc.auth.verify_email_greeting', ['name' => htmlspecialchars($firstName, ENT_QUOTES, 'UTF-8'), 'community' => $tenantName])
-                : __('emails_misc.auth.verify_email_greeting_fallback');
-
-            $html = EmailTemplateBuilder::make()
-                ->title(__('emails_misc.auth.verify_email_title'))
-                ->greeting($greeting)
-                ->paragraph(__('emails_misc.auth.verify_email_body'))
-                ->paragraph(__('emails_misc.auth.verify_email_ignore'))
-                ->button(__('emails_misc.auth.verify_email_cta'), $verifyUrl)
-                ->render();
-
-            return $mailer->send($user['email'], __('emails_misc.auth.verify_email_subject', ['community' => $tenantName]), $html);
-        } catch (\Throwable $e) {
-            Log::warning('[EmailVerification] Verification email failed for user: ' . $e->getMessage(), ['user_id' => $user['id']]);
-            return false;
-        }
     }
 
     /**
@@ -355,34 +297,5 @@ class EmailVerificationController extends BaseApiController
         }
 
         return $exists;
-    }
-
-    /**
-     * Create the token table if it doesn't exist
-     */
-    private function ensureTokenTableExists(): void
-    {
-        if ($this->tokenTableExists()) {
-            return;
-        }
-
-        try {
-            DB::statement("
-                CREATE TABLE IF NOT EXISTS `email_verification_tokens` (
-                    `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                    `user_id` INT UNSIGNED NOT NULL,
-                    `tenant_id` INT(11) NOT NULL,
-                    `token` VARCHAR(255) NOT NULL,
-                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    `expires_at` TIMESTAMP NOT NULL,
-                    INDEX `idx_user_id` (`user_id`),
-                    INDEX `idx_tenant_id` (`tenant_id`),
-                    INDEX `idx_tenant_user` (`tenant_id`, `user_id`),
-                    INDEX `idx_expires_at` (`expires_at`)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-            ");
-        } catch (\Throwable $e) {
-            Log::warning('[EmailVerification] Failed to create email_verification_tokens table: ' . $e->getMessage());
-        }
     }
 }

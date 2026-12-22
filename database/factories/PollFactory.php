@@ -27,7 +27,7 @@ class PollFactory extends Factory
             'end_date'    => $this->faker->dateTimeBetween('now', '+1 month'),
             'is_active'   => true,
             'category'    => $this->faker->optional()->word(),
-            'poll_type'   => $this->faker->randomElement(['single', 'multiple']),
+            'poll_type'   => $this->faker->randomElement(['standard', 'ranked']),
         ];
     }
 

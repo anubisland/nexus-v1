@@ -18,6 +18,9 @@ class Poll extends Model
 
     protected $table = 'polls';
 
+    /** polls has created_at but no updated_at column. */
+    public const UPDATED_AT = null;
+
     protected $fillable = [
         'tenant_id', 'user_id', 'event_id', 'question', 'description',
         'end_date', 'is_active', 'category', 'poll_type',

@@ -8,6 +8,9 @@ namespace Tests\Laravel\Feature\Controllers;
 
 use Tests\Laravel\TestCase;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use App\Jobs\SendEmailVerificationJob;
+use App\Models\User;
+use Illuminate\Support\Facades\Bus;
 
 /**
  * Feature tests for EmailVerificationController — email verification and resend.
@@ -61,5 +64,58 @@ class EmailVerificationControllerTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJsonStructure(['data' => ['message']]);
+    }
+
+    private function resendByEmail(string $email): \Illuminate\Testing\TestResponse
+    {
+        return $this->apiPost('/auth/resend-verification-by-email', ['email' => $email]);
+    }
+
+    public function test_resend_by_email_unknown_email_gets_same_response_and_no_job(): void
+    {
+        Bus::fake();
+        $known = User::factory()->forTenant($this->testTenantId)->create(['email_verified_at' => null]);
+
+        $unknown = $this->resendByEmail('nobody-' . uniqid() . '@example.com');
+        $existing = $this->resendByEmail($known->email);
+
+        $unknown->assertStatus(200);
+        $existing->assertStatus(200);
+        $this->assertSame($existing->json(), $unknown->json());
+        Bus::assertDispatchedTimes(SendEmailVerificationJob::class, 1);
+    }
+
+    public function test_resend_by_email_dispatches_job_for_unverified_user(): void
+    {
+        Bus::fake();
+        $user = User::factory()->forTenant($this->testTenantId)->create(['email_verified_at' => null]);
+
+        $this->resendByEmail($user->email)->assertStatus(200);
+
+        Bus::assertDispatched(SendEmailVerificationJob::class, fn ($job) =>
+            $job->userId === $user->id && $job->tenantId === $this->testTenantId);
+    }
+
+    public function test_resend_by_email_skips_verified_user(): void
+    {
+        Bus::fake();
+        $user = User::factory()->forTenant($this->testTenantId)->create(['email_verified_at' => now()]);
+
+        $this->resendByEmail($user->email)->assertStatus(200);
+
+        Bus::assertNotDispatched(SendEmailVerificationJob::class);
+    }
+
+    public function test_resend_by_email_cooldown_returns_same_response_without_second_job(): void
+    {
+        Bus::fake();
+        $user = User::factory()->forTenant($this->testTenantId)->create(['email_verified_at' => null]);
+
+        $first = $this->resendByEmail($user->email);
+        $second = $this->resendByEmail(strtoupper($user->email));
+
+        $second->assertStatus(200);
+        $this->assertSame($first->json(), $second->json());
+        Bus::assertDispatchedTimes(SendEmailVerificationJob::class, 1);
     }
 }

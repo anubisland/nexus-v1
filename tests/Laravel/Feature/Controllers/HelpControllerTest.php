@@ -80,4 +80,26 @@ class HelpControllerTest extends TestCase
 
         $this->assertContains($response->getStatusCode(), [200, 201]);
     }
+
+    public function test_feedback_cannot_target_another_tenants_article(): void
+    {
+        $this->authenticatedUser();
+
+        $slug = 'foreign-article-' . uniqid();
+        DB::table('help_articles')->insert([
+            'tenant_id' => 999,
+            'title' => 'Other tenant article',
+            'slug' => $slug,
+            'content' => 'Body',
+            'module_tag' => 'core',
+            'is_public' => 1,
+        ]);
+
+        $response = $this->apiPost('/help/feedback', [
+            'article_slug' => $slug,
+            'helpful' => true,
+        ]);
+
+        $response->assertStatus(404);
+    }
 }

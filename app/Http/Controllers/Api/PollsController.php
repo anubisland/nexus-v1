@@ -243,7 +243,11 @@ class PollsController extends BaseApiController
             return $this->respondWithError('VALIDATION_REQUIRED_FIELD', __('api.poll_rankings_required'), 'rankings', 400);
         }
 
-        $success = $this->rankingService->submitRanking($id, $userId, $rankings);
+        try {
+            $success = $this->rankingService->submitRanking($id, $userId, $rankings);
+        } catch (\InvalidArgumentException $e) {
+            return $this->respondWithError('VALIDATION_ERROR', __('api.poll_invalid_options'), 'rankings', 422);
+        }
 
         if (! $success) {
             return $this->respondWithError('RESOURCE_CONFLICT', __('api.poll_already_ranked'), null, 409);

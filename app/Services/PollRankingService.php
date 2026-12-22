@@ -22,10 +22,11 @@ class PollRankingService
     public function submitRanking(int $pollId, int $userId, array $rankings): bool
     {
         // Validates tenant ownership via HasTenantScope global scope
-        Poll::findOrFail($pollId);
+        $poll = Poll::findOrFail($pollId);
 
         $exists = DB::table('poll_rankings')
             ->where('poll_id', $pollId)
+            ->where('tenant_id', $poll->tenant_id)
             ->where('user_id', $userId)
             ->exists();
 
@@ -33,13 +34,24 @@ class PollRankingService
             return false;
         }
 
-        DB::transaction(function () use ($pollId, $userId, $rankings) {
+        // Every ranked option must belong to this poll.
+        $optionIds = array_map(fn ($r) => (int) ($r['option_id'] ?? 0), $rankings);
+        $validCount = DB::table('poll_options')
+            ->where('poll_id', $pollId)
+            ->whereIn('id', $optionIds)
+            ->count();
+        if ($optionIds === [] || $validCount !== count(array_unique($optionIds))) {
+            throw new \InvalidArgumentException('Ranking contains options that do not belong to this poll');
+        }
+
+        DB::transaction(function () use ($poll, $pollId, $userId, $rankings) {
             foreach ($rankings as $ranking) {
                 DB::table('poll_rankings')->insert([
                     'poll_id'    => $pollId,
                     'user_id'    => $userId,
                     'option_id'  => (int) $ranking['option_id'],
                     'rank'       => (int) $ranking['rank'],
+                    'tenant_id'  => (int) $poll->tenant_id,
                     'created_at' => now(),
                 ]);
             }
@@ -54,10 +66,11 @@ class PollRankingService
     public function calculateResults(int $pollId): array
     {
         // Validates tenant ownership via HasTenantScope global scope
-        Poll::findOrFail($pollId);
+        $poll = Poll::findOrFail($pollId);
 
         $rankings = DB::table('poll_rankings')
             ->where('poll_id', $pollId)
+            ->where('tenant_id', $poll->tenant_id)
             ->orderBy('user_id')
             ->orderBy('rank')
             ->get()
@@ -65,7 +78,7 @@ class PollRankingService
 
         $options = DB::table('poll_options')
             ->where('poll_id', $pollId)
-            ->pluck('option_text', 'id')
+            ->pluck('label', 'id')
             ->all();
 
         // Simple first-choice tally (simplified IRV)

@@ -173,6 +173,7 @@ return [
     'cannot_delete_own_account'            => 'Cannot delete your own account',
     'listing_reject_reason_required' => 'A reason is required to reject a listing.',
     'listing_not_pending_review' => 'This listing is not awaiting review.',
+    'poll_invalid_options' => 'Some of the selected options don\'t belong to this poll.',
     'account_delete_failed' => 'We couldn\'t delete your account. Please try again later.',
     'deleted_member_first_name'            => 'Deleted',
     'deleted_member_last_name'             => 'member',

@@ -113,7 +113,10 @@ class NewsletterController extends BaseApiController
             return $this->respondWithError('VALIDATION_ERROR', __('api.unsubscribe_token_required'), 'token', 400);
         }
 
+        $tenantId = TenantContext::getId();
+
         $subscriber = DB::table('newsletter_subscribers')
+            ->where('tenant_id', $tenantId)
             ->where('unsubscribe_token', $token)
             ->first();
 
@@ -129,7 +132,8 @@ class NewsletterController extends BaseApiController
         }
 
         $updated = DB::table('newsletter_subscribers')
-            ->where('unsubscribe_token', $token)
+            ->where('id', $subscriber->id)
+            ->where('tenant_id', $tenantId)
             ->update([
                 'status'             => 'unsubscribed',
                 'unsubscribed_at'    => now(),

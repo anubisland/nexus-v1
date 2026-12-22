@@ -157,7 +157,10 @@ class RegistrationService
     public function resendVerification(string $email, int $tenantId = 0): ?string
     {
         /** @var User|null $user */
+        $tenantId = $tenantId > 0 ? $tenantId : (int) TenantContext::getId();
+
         $user = $this->user->newQuery()
+            ->where('tenant_id', $tenantId)
             ->where('email', strtolower(trim($email)))
             ->where('status', 'pending')
             ->first();

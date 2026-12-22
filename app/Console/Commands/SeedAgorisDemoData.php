@@ -498,14 +498,13 @@ class SeedAgorisDemoData extends Command
             'end_date' => now()->addWeeks(2),
             'is_active' => 1,
             'category' => 'caring-community',
-            'poll_type' => 'single',
+            'poll_type' => 'standard',
             'updated_at' => now(),
         ]);
 
         foreach (['Besuchsdienste', 'Digitale Hilfe', 'Fahrdienste', 'Formularhilfe'] as $idx => $label) {
-            $this->upsert('poll_options', ['poll_id' => $pollId, 'option_text' => $label], [
-                'sort_order' => $idx,
-                'votes_count' => 3 + $idx,
+            $this->upsert('poll_options', ['tenant_id' => $tenantId, 'poll_id' => $pollId, 'label' => $label], [
+                'votes' => 3 + $idx,
                 'updated_at' => now(),
             ]);
         }

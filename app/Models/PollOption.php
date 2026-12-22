@@ -18,7 +18,10 @@ class PollOption extends Model
 
     protected $table = 'poll_options';
 
-    protected $fillable = ['tenant_id', 'poll_id', 'option_text'];
+    /** poll_options has no created_at/updated_at columns. */
+    public $timestamps = false;
+
+    protected $fillable = ['tenant_id', 'poll_id', 'label', 'votes'];
 
     public function poll(): BelongsTo
     {

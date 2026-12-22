@@ -129,4 +129,22 @@ class RegistrationServiceTest extends TestCase
     // ------------------------------------------------------------------
 
     // Skipped: test_register_trims_and_lowercases_email — test DB lacks verification_token column
+
+    public function test_resend_verification_ignores_users_in_other_tenants(): void
+    {
+        $email = 'resend-foreign-' . uniqid() . '@example.com';
+        $foreign = User::factory()->forTenant(999)->create([
+            'email' => $email,
+            'status' => 'pending',
+            'verification_token' => 'original-token',
+        ]);
+
+        $result = $this->service->resendVerification($email, $this->testTenantId);
+
+        $this->assertNull($result);
+        $this->assertSame(
+            'original-token',
+            \Illuminate\Support\Facades\DB::table('users')->where('id', $foreign->id)->value('verification_token')
+        );
+    }
 }

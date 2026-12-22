@@ -216,6 +216,7 @@ class HelpController extends BaseApiController
         }
 
         $article = DB::table('help_articles')
+            ->where('tenant_id', \App\Core\TenantContext::getId())
             ->where('slug', $articleSlug)
             ->where('is_public', 1)
             ->first();
@@ -247,6 +248,7 @@ class HelpController extends BaseApiController
             }
 
             DB::table('help_article_feedback')->insert([
+                'tenant_id'  => $article->tenant_id,
                 'article_id' => $article->id,
                 'helpful'    => $helpful ? 1 : 0,
                 'user_id'    => $userId,

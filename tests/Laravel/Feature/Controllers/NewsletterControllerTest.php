@@ -70,4 +70,25 @@ class NewsletterControllerTest extends TestCase
 
         $response->assertStatus(400);
     }
+
+    public function test_unsubscribe_token_from_another_tenant_is_rejected(): void
+    {
+        $token = bin2hex(random_bytes(16));
+        DB::table('newsletter_subscribers')->insert([
+            'tenant_id' => 999,
+            'email' => 'foreign-' . uniqid() . '@example.com',
+            'status' => 'active',
+            'unsubscribe_token' => $token,
+        ]);
+
+        $response = $this->apiPost('/v2/newsletter/unsubscribe', [
+            'token' => $token,
+        ]);
+
+        $response->assertStatus(404);
+        $this->assertSame(
+            'active',
+            DB::table('newsletter_subscribers')->where('unsubscribe_token', $token)->value('status')
+        );
+    }
 }

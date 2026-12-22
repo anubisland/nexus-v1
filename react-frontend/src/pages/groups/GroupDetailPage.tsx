@@ -576,7 +576,7 @@ export function GroupDetailPage() {
             ? tRef.current('toast.joined')
             : tRef.current('toast.join_requested', 'Join request submitted')
         );
-      } else if (response.code === 'JOIN_FAILED' && response.error?.toLowerCase().includes('already')) {
+      } else if (response.code === 'ALREADY_MEMBER') {
         // 409 — already a member but UI was stale; refresh to sync state
         toastRef.current.success(tRef.current('toast.joined'));
       } else {

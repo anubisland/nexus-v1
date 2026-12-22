@@ -341,13 +341,15 @@ class GroupService
 
     /**
      * Join a group.
+     *
+     * On failure returns ['success' => false, 'code' => NOT_FOUND|BANNED|ALREADY_MEMBER, 'error' => translated message].
      */
     public static function join(int $groupId, int $userId): array
     {
         /** @var Group|null $group */
         $group = Group::query()->find($groupId);
         if (!$group) {
-            return ['success' => false, 'error' => __('api.group_not_found')];
+            return ['success' => false, 'code' => 'NOT_FOUND', 'error' => __('api.group_not_found')];
         }
 
         $existing = DB::table('group_members')
@@ -358,9 +360,9 @@ class GroupService
         if ($existing) {
             // Prevent banned users from rejoining
             if (($existing->status ?? '') === 'banned') {
-                return ['success' => false, 'error' => __('api.group_banned')];
+                return ['success' => false, 'code' => 'BANNED', 'error' => __('api.group_banned')];
             }
-            return ['success' => false, 'error' => __('api.group_already_member')];
+            return ['success' => false, 'code' => 'ALREADY_MEMBER', 'error' => __('api.group_already_member')];
         }
 
         $status = $group->visibility === 'private' ? 'pending' : 'active';

@@ -279,9 +279,31 @@ class GroupsControllerTest extends TestCase
 
         $response = $this->apiPost('/v2/groups/999999/join');
 
-        // GroupsController::join has no 404 branch: "not found" falls through to 422 JOIN_FAILED
-        $response->assertStatus(422);
-        $response->assertJsonPath('errors.0.code', 'JOIN_FAILED');
+        $response->assertStatus(404);
+        $response->assertJsonPath('errors.0.code', 'NOT_FOUND');
+    }
+
+    public function test_join_status_mapping_does_not_depend_on_locale(): void
+    {
+        $this->authenticatedUser();
+        app()->setLocale('ar');
+
+        $response = $this->withHeaders(['Accept-Language' => 'ar'])->apiPost('/v2/groups/999999/join');
+
+        $response->assertStatus(404);
+        $response->assertJsonPath('errors.0.code', 'NOT_FOUND');
+    }
+
+    public function test_join_twice_returns_409_already_member(): void
+    {
+        $this->authenticatedUser();
+        $group = $this->createGroup(['visibility' => 'public']);
+
+        $this->apiPost("/v2/groups/{$group->id}/join");
+        $response = $this->apiPost("/v2/groups/{$group->id}/join");
+
+        $response->assertStatus(409);
+        $response->assertJsonPath('errors.0.code', 'ALREADY_MEMBER');
     }
 
     // ------------------------------------------------------------------
@@ -430,8 +452,8 @@ class GroupsControllerTest extends TestCase
 
         $response = $this->apiPost("/v2/groups/{$otherGroup->id}/join");
 
-        // Tenant-scoped lookup cannot see the foreign group: rejected as JOIN_FAILED (422)
-        $response->assertStatus(422);
-        $response->assertJsonPath('errors.0.code', 'JOIN_FAILED');
+        // Tenant-scoped lookup cannot see the foreign group
+        $response->assertStatus(404);
+        $response->assertJsonPath('errors.0.code', 'NOT_FOUND');
     }
 }

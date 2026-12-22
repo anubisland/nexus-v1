@@ -228,10 +228,14 @@ class GroupsController extends BaseApiController
         $result = $this->groupService->join($id, $userId);
 
         if (!($result['success'] ?? false)) {
-            $error = $result['error'] ?? 'Failed to join group';
-            $httpStatus = str_contains($error, 'banned') ? 403
-                : (str_contains($error, 'Already') || str_contains($error, 'pending') ? 409 : 422);
-            return $this->respondWithError('JOIN_FAILED', $error, null, $httpStatus);
+            $code = $result['code'] ?? 'JOIN_FAILED';
+            $httpStatus = match ($code) {
+                'NOT_FOUND'      => 404,
+                'BANNED'         => 403,
+                'ALREADY_MEMBER' => 409,
+                default          => 422,
+            };
+            return $this->respondWithError($code, $result['error'] ?? __('api.unable_to_process_request'), null, $httpStatus);
         }
 
         $joinStatus = $result['status'] ?? 'active';
