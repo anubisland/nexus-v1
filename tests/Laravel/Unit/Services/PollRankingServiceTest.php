@@ -104,4 +104,30 @@ class PollRankingServiceTest extends TestCase
         $this->assertContains($poll->poll_type, ['standard', 'ranked']);
         $this->assertNotEmpty($option->label);
     }
+
+    public function test_submitRanking_rejects_closed_poll(): void
+    {
+        $voter = User::factory()->forTenant($this->testTenantId)->create();
+        $a = $this->addOption('A');
+        DB::table('polls')->where('id', $this->pollId)->update(['end_date' => now()->subDay()]);
+
+        $this->expectException(\DomainException::class);
+        $this->expectExceptionMessage('POLL_CLOSED');
+        $this->service->submitRanking($this->pollId, $voter->id, [['option_id' => $a, 'rank' => 1]]);
+    }
+
+    public function test_submitRanking_rejects_options_from_another_poll(): void
+    {
+        $voter = User::factory()->forTenant($this->testTenantId)->create();
+        $otherPoll = (int) DB::table('polls')->insertGetId([
+            'tenant_id' => $this->testTenantId, 'user_id' => $voter->id,
+            'question' => 'Other?', 'poll_type' => 'ranked', 'is_active' => 1,
+        ]);
+        $foreign = (int) DB::table('poll_options')->insertGetId([
+            'poll_id' => $otherPoll, 'tenant_id' => $this->testTenantId, 'label' => 'X',
+        ]);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->service->submitRanking($this->pollId, $voter->id, [['option_id' => $foreign, 'rank' => 1]]);
+    }
 }

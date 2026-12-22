@@ -24,6 +24,16 @@ class PollRankingService
         // Validates tenant ownership via HasTenantScope global scope
         $poll = Poll::findOrFail($pollId);
 
+        // Only open ranked-choice polls accept ballots.
+        if (($poll->poll_type ?? 'standard') !== 'ranked') {
+            throw new \DomainException('POLL_NOT_RANKED');
+        }
+        $closed = !$poll->is_active
+            || (!empty($poll->end_date) && strtotime((string) $poll->end_date) <= time());
+        if ($closed) {
+            throw new \DomainException('POLL_CLOSED');
+        }
+
         $exists = DB::table('poll_rankings')
             ->where('poll_id', $pollId)
             ->where('tenant_id', $poll->tenant_id)

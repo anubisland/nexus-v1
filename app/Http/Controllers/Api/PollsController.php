@@ -247,6 +247,10 @@ class PollsController extends BaseApiController
             $success = $this->rankingService->submitRanking($id, $userId, $rankings);
         } catch (\InvalidArgumentException $e) {
             return $this->respondWithError('VALIDATION_ERROR', __('api.poll_invalid_options'), 'rankings', 422);
+        } catch (\DomainException $e) {
+            return $e->getMessage() === 'POLL_NOT_RANKED'
+                ? $this->respondWithError('VALIDATION_INVALID_VALUE', __('api.poll_not_ranked_choice'), null, 400)
+                : $this->respondWithError('POLL_CLOSED', __('api.poll_closed'), null, 409);
         }
 
         if (! $success) {
@@ -270,8 +274,9 @@ class PollsController extends BaseApiController
             \Log::warning('Poll ranking notification failed', ['poll' => $id, 'ranker' => $userId, 'error' => $e->getMessage()]);
         }
 
-        $results = $this->rankingService->calculateResults($id);
         $poll = $this->pollService->getById($id, $userId);
+        // Same ballot-integrity rule as standard polls: no tallies while open (except creator).
+        $results = !empty($poll['results_visible']) ? $this->rankingService->calculateResults($id) : null;
 
         return $this->respondWithData([
             'poll'           => $poll,
@@ -296,7 +301,7 @@ class PollsController extends BaseApiController
             return $this->respondWithError('VALIDATION_INVALID_VALUE', __('api.poll_not_ranked_choice'), null, 400);
         }
 
-        $results = $this->rankingService->calculateResults($id);
+        $results = !empty($poll['results_visible']) ? $this->rankingService->calculateResults($id) : null;
         $userRankings = $this->rankingService->getUserRankings($id, $userId);
 
         return $this->respondWithData([
