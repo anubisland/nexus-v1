@@ -39,8 +39,10 @@ Status: ✅ done · 🔄 in progress · ⏳ next · 🟡 default chosen (owner c
 | # | Task | Status |
 |---|---|---|
 | 3.1 | Upgrade vitest (closes the last critical dev-tool vulnerability) | 🔄 |
-| 3.2 | 🟡 User deletion: anonymise the user, keep transaction and audit records (no cascade-delete of financial history) | ⏳ |
-| 3.3 | Tests for the critical paths: sign-up, login, wallet transfer, exchange approval | ⏳ |
+| 3.2 | 🟡 User deletion: anonymise the user, keep transaction and audit records (no cascade-delete of financial history) | ✅ |
+| 3.3 | Tests for the critical paths: sign-up, login, wallet transfer, exchange approval (found and fixed: logged-out refresh tokens still worked; fractional transfers created credits) | ✅ |
+| 3.6 | Fractional hours: move balances/amounts to DECIMAL so 0.5h exchanges work (whole hours enforced meanwhile) | ⏳ |
+| 3.7 | CI runs the PHP test suite (it ran zero tests before) and all PHP tests pass | 🔄 |
 | 3.4 | Independent security review of everything changed since the fork | ⏳ |
 | 3.5 | Update the handoff document with everything above | ⏳ |
 
