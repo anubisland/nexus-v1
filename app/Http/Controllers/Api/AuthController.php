@@ -461,6 +461,14 @@ class AuthController extends BaseApiController
             );
         }
 
+        if (($user['status'] ?? 'active') === \App\Services\UserAnonymizer::STATUS_DELETED) {
+            return $this->authError(
+                __('api.user_not_found'),
+                ApiErrorCodes::AUTH_ACCOUNT_DELETED,
+                401
+            );
+        }
+
         if (($user['status'] ?? 'active') === 'suspended') {
             return $this->authError(
                 __('api.account_suspended'),
@@ -574,7 +582,7 @@ class AuthController extends BaseApiController
         if ($isBearerAuth && $bearerUserId) {
             try {
                 $bearerUser = \App\Models\User::findById((int)$bearerUserId, false);
-                if (!$bearerUser || ($bearerUser['status'] ?? 'active') === 'suspended') {
+                if (!$bearerUser || in_array($bearerUser['status'] ?? 'active', ['suspended', \App\Services\UserAnonymizer::STATUS_DELETED], true)) {
                     return $this->authError(
                         __('api.user_not_found'),
                         ApiErrorCodes::AUTH_ACCOUNT_DELETED,

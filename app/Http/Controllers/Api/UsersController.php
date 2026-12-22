@@ -601,7 +601,8 @@ class UsersController extends BaseApiController
 
         if (!$success) {
             $errors = $this->userService->getErrors();
-            return $this->respondWithErrors($errors, 400);
+            $isServerError = in_array('DELETE_FAILED', array_column($errors, 'code'), true);
+            return $this->respondWithErrors($errors, $isServerError ? 500 : 400);
         }
 
         // Send farewell confirmation to the now-anonymized account's original email

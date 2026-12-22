@@ -11842,7 +11842,7 @@ CREATE TABLE `users` (
   `verification_status` enum('none','pending','passed','failed','expired') NOT NULL DEFAULT 'none',
   `verification_provider` varchar(50) DEFAULT NULL,
   `verification_completed_at` datetime DEFAULT NULL,
-  `status` enum('active','inactive','suspended','banned','pending') DEFAULT 'active',
+  `status` enum('active','inactive','suspended','banned','pending','deleted') DEFAULT 'active',
   `balance` int(11) DEFAULT 0,
   `bio` text DEFAULT NULL,
   `privacy_profile` enum('public','members','connections') DEFAULT 'public',

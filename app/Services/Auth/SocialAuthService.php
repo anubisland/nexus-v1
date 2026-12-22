@@ -122,6 +122,16 @@ class SocialAuthService
      *  2. Existing user by verified email match (in tenant) → link new identity
      *  3. Create a brand-new user + identity
      */
+    /**
+     * Deleted, suspended or banned accounts must not be reachable via social login.
+     */
+    private static function assertCanSignIn(?User $user): void
+    {
+        if ($user && in_array($user->status, ['deleted', 'suspended', 'banned'], true)) {
+            throw new \RuntimeException('Account is not active.');
+        }
+    }
+
     public function findOrCreateFromOauth(string $provider, $providerUser, int $tenantId): array
     {
         $providerUserId = (string) $providerUser->getId();
@@ -144,6 +154,7 @@ class SocialAuthService
             if (! $user) {
                 throw new \RuntimeException('Linked user not found.');
             }
+            self::assertCanSignIn($user);
             return ['user' => $user, 'is_new' => false, 'tenant_id' => (int) $user->tenant_id];
         }
 
@@ -164,6 +175,7 @@ class SocialAuthService
                     $rawPayload
                 );
                 $user = User::find((int) $emailMatch->id);
+                self::assertCanSignIn($user);
                 return ['user' => $user, 'is_new' => false, 'tenant_id' => (int) $user->tenant_id];
             }
         }

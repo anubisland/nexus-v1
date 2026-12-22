@@ -730,7 +730,14 @@ class AdminUsersController extends BaseApiController
             return $this->respondWithError('AUTH_INSUFFICIENT_PERMISSIONS', __('api.cannot_delete_super_admin'), null, 403);
         }
 
-        // Send deletion email BEFORE the actual deletion (user record must still exist)
+        // Anonymise rather than DELETE: a hard delete cascades through the
+        // ledger, exchanges, reviews and audit tables of other members.
+        if (!\App\Services\UserAnonymizer::anonymize($id, (int) $tenantId)) {
+            return $this->respondWithError('NOT_FOUND', __('api.user_not_found'), null, 404);
+        }
+
+        // Notify only after anonymisation succeeded; $user holds the pre-anonymisation
+        // email and locale captured above.
         try {
             LocaleContext::withLocale($user['preferred_language'] ?? null, function () use ($user, $id) {
                 $tenant = $this->resolveUserTenant($user);
@@ -753,8 +760,6 @@ class AdminUsersController extends BaseApiController
         } catch (\Throwable $e) {
             Log::warning("[AdminUsers] Failed to send deletion email to user #{$id}: " . $e->getMessage());
         }
-
-        DB::delete("DELETE FROM users WHERE id = ? AND tenant_id = ?", [$id, $tenantId]);
 
         ActivityLog::log($adminId, 'admin_delete_user', "Deleted user #{$id} ({$user['email']})");
         $this->auditLogService->logUserDeleted($adminId, $id, $user['email']);

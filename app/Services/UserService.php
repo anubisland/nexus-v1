@@ -539,7 +539,8 @@ class UserService
     }
 
     /**
-     * Soft-delete a user account: set status to 'deleted' and anonymize PII.
+     * Delete a user account by anonymising it (see UserAnonymizer): PII is
+     * overwritten and credentials revoked, financial/audit history is kept.
      */
     public static function deleteAccount(int $userId): bool
     {
@@ -551,22 +552,14 @@ class UserService
         }
 
         try {
-            $user->status     = 'deleted';
-            $user->email      = 'deleted_' . $userId . '@anonymized.invalid';
-            $user->first_name = 'Deleted';
-            $user->last_name  = 'User';
-            $user->bio        = null;
-            $user->tagline    = null;
-            $user->phone      = null;
-            $user->avatar_url = null;
-            $user->location   = null;
-            $user->latitude   = null;
-            $user->longitude  = null;
-            $user->save();
+            $tenantId = (int) ($user->tenant_id ?? \App\Core\TenantContext::getId());
+            if (! UserAnonymizer::anonymize($userId, $tenantId)) {
+                self::setError('NOT_FOUND', 'User not found');
+                return false;
+            }
 
             // GDPR Article 17: retract federated profile from all partner networks.
             try {
-                $tenantId = (int) ($user->tenant_id ?? \App\Core\TenantContext::getId());
                 if ($tenantId) {
                     \App\Events\UserFederatedOptOut::dispatch($userId, $tenantId, 'account_deleted');
                 }
@@ -580,7 +573,8 @@ class UserService
             return true;
         } catch (\Throwable $e) {
             Log::error('Account deletion failed', ['user_id' => $userId, 'error' => $e->getMessage()]);
-            self::setError('DELETE_FAILED', $e->getMessage());
+            // Never return raw exception text (SQL, table names) to the client.
+            self::setError('DELETE_FAILED', __('api.account_delete_failed'));
             return false;
         }
     }

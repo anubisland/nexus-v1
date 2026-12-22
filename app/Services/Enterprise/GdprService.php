@@ -843,32 +843,12 @@ class GdprService
             // 1. Generate final data export for legal retention
             $exportPath = $this->generateDataExport($userId);
 
-            // 2. Anonymize user record
-            $anonymizedEmail = "deleted_{$userId}_" . bin2hex(random_bytes(8)) . "@anonymized.local";
-            $this->query(
-                "UPDATE users SET
-                    email = ?,
-                    first_name = 'Deleted',
-                    last_name = 'User',
-                    phone = NULL,
-                    bio = NULL,
-                    skills = NULL,
-                    interests = NULL,
-                    location = NULL,
-                    latitude = NULL,
-                    longitude = NULL,
-                    profile_picture = NULL,
-                    cover_image = NULL,
-                    website = NULL,
-                    social_links = NULL,
-                    password_hash = '',
-                    password = '',
-                    remember_token = NULL,
-                    deleted_at = NOW(),
-                    anonymized_at = NOW()
-                 WHERE id = ? AND tenant_id = ?",
-                [$anonymizedEmail, $userId, $this->tenantId]
-            );
+            // 2. Anonymize user record, revoke credentials and set status 'deleted'.
+            // Shared with admin delete and self-service delete; runs on the same
+            // PDO connection, so it is part of this transaction.
+            if (!\App\Services\UserAnonymizer::anonymizeWithinTransaction($userId, $this->tenantId)) {
+                throw new \RuntimeException("User {$userId} not found in tenant {$this->tenantId}");
+            }
 
             // 3. Delete personal content.
             // Messages: we do NOT hard-delete. Doing so orphans message
@@ -981,14 +961,7 @@ class GdprService
                 );
             } catch (\Throwable $e) { $this->logger->warning('GDPR deletion step skipped', ['user_id' => $userId, 'error' => $e->getMessage()]); }
 
-            // 3i. Delete TOTP/2FA secrets
-            try {
-                $this->query(
-                    "UPDATE users SET totp_secret = NULL, totp_enabled = 0, totp_backup_codes = NULL
-                     WHERE id = ? AND tenant_id = ?",
-                    [$userId, $this->tenantId]
-                );
-            } catch (\Throwable $e) { $this->logger->warning('GDPR deletion step skipped', ['user_id' => $userId, 'error' => $e->getMessage()]); }
+            // 3i. TOTP/2FA secrets are cleared by UserAnonymizer (step 2).
 
             // 3j. Delete user notification preferences
             try {
@@ -1067,6 +1040,9 @@ class GdprService
             }
 
             $this->db->commit();
+
+            // Remove the erased profile from the search index (must run after commit).
+            \App\Services\UserAnonymizer::afterCommit($userId);
 
             // 9. GDPR: retract federated profile from all partner networks (queued, non-blocking)
             try {
