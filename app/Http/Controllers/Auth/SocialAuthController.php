@@ -87,7 +87,7 @@ class SocialAuthController extends Controller
             return response()->json([
                 'success' => false,
                 'error' => 'oauth_redirect_failed', // i18n-ignore: machine-readable code, not user-facing text
-                'message' => $e->getMessage(),
+                'message' => __('api.oauth_failed'), // detail stays in the log, never sent to the client
             ], 400);
         }
     }
@@ -126,7 +126,7 @@ class SocialAuthController extends Controller
             Log::warning('[SocialAuth] callback failed: ' . $e->getMessage());
             $params = http_build_query([
                 'error' => 'oauth_failed', // i18n-ignore: machine-readable code, not user-facing text
-                'message' => $e->getMessage(),
+                'message' => __('api.oauth_failed'), // detail stays in the log, never sent to the client
                 'provider' => $provider,
             ]);
             return redirect($frontend . '/auth/oauth/callback?' . $params);
@@ -154,10 +154,11 @@ class SocialAuthController extends Controller
                 'state' => $redirect['state'],
             ]);
         } catch (\Throwable $e) {
+            Log::warning('[SocialAuth] link failed: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
                 'error' => 'oauth_link_failed', // i18n-ignore: machine-readable code, not user-facing text
-                'message' => $e->getMessage(),
+                'message' => __('api.oauth_failed'), // detail stays in the log, never sent to the client
             ], 400);
         }
     }
@@ -172,10 +173,11 @@ class SocialAuthController extends Controller
             $this->social->unlinkProvider((int) $user->id, $provider);
             return response()->json(['success' => true]);
         } catch (\Throwable $e) {
+            Log::warning('[SocialAuth] unlink failed: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
                 'error' => 'unlink_failed', // i18n-ignore: machine-readable code, not user-facing text
-                'message' => $e->getMessage(),
+                'message' => __('api.oauth_failed'), // detail stays in the log, never sent to the client
             ], 422);
         }
     }

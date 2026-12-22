@@ -7,11 +7,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@/test/test-utils';
 import type { ReactNode } from 'react';
 
+// `t` must be referentially stable: pages list it in effect/callback deps,
+// so a new function per render re-runs data loading in a loop.
+const { stableT } = vi.hoisted(() => ({
+  stableT: (key: string, opts?: Record<string, unknown>) =>
+    (opts?.defaultValue as string | undefined) ?? key,
+}));
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: Record<string, unknown>) =>
-      (opts?.defaultValue as string | undefined) ?? key,
-  }),
+  useTranslation: () => ({ t: stableT }),
 }));
 
 vi.mock('react-router-dom', async () => {

@@ -67,7 +67,10 @@ class WebAuthnControllerTest extends TestCase
     {
         $response = $this->apiPost('/webauthn/auth-verify', []);
 
-        $this->assertNotEquals(401, $response->getStatusCode());
+        // The endpoint may legitimately answer 401 for a missing/expired challenge;
+        // "public" means the auth middleware didn't reject it.
+        $codes = array_column($response->json('errors') ?? [], 'code');
+        $this->assertNotContains('AUTH_REQUIRED', $codes);
     }
 
     // ------------------------------------------------------------------

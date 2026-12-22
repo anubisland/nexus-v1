@@ -175,6 +175,7 @@ return [
     'listing_not_pending_review' => 'هذا الإعلان ليس بانتظار المراجعة.',
     'poll_closed' => 'هذا الاستطلاع مغلق.',
     'poll_invalid_options' => 'بعض الخيارات المحددة لا تنتمي إلى هذا الاستطلاع.',
+    'oauth_failed' => 'تعذّر تسجيل الدخول عبر هذا المزوّد. حاول مرة أخرى أو استخدم طريقة دخول أخرى.',
     'account_delete_failed' => 'تعذّر حذف حسابك. يرجى المحاولة لاحقًا.',
     'deleted_member_first_name'            => 'عضو',
     'deleted_member_last_name'             => 'محذوف',

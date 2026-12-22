@@ -3,7 +3,7 @@
 # Handoff: self-hosting Anubisland (NEXUS fork) on elwazir.org
 
 **For:** Ammar and the agents working with them
-**Written:** 2026-12-20
+**Written:** 2026-12-20 · **Updated:** 2026-12-22 (see docs/PLAN.md for the full task list)
 **Repo:** https://github.com/anubisland/nexus-v1 (PUBLIC — never commit secrets)
 
 > **ملخص بالعربي:** المنصة شغّالة محليًا على Docker، والكود اتفصل عن دومينات
@@ -48,6 +48,11 @@ MariaDB 10.11 · Redis 7 · Meilisearch · Docker Compose.
 | Production deploy on elwazir.org | ❌ Not started — this handoff |
 | Deploy/backup scripts in `scripts/` | ❌ Still hardcode upstream SSH host/paths — do not run as-is (§8) |
 | Real tenant + super-admin bootstrap | ❌ Not done, see §5.6 |
+| Product: Arabic-first for local charities | ✅ Arabic default (RTL) + English only; ~11,500 UI/email strings translated; charity feature set (federation, marketplace, jobs, ideation, gamification, AI chat off by default — admins can enable per tenant) |
+| Demo data | ✅ `php artisan db:seed` creates an Arabic demo community (slug `hour-timebank`) — staging only |
+| CI | ✅ Runs the full React suite (~3,700 tests) and, for the first time, the PHP suite (~7,370 tests); upstream CI had been running zero PHP tests |
+| Security fixes since the fork | ✅ ~40 real bugs fixed and independently reviewed — highlights in §9 |
+| Dependency vulnerabilities | ✅ PHP 0; production npm 0; remaining dev-only advisories documented in PLAN.md 3.1 |
 
 ## 3. Architecture on the server
 
@@ -245,11 +250,24 @@ with config values. Notable ones:
 - **First frontend load is slow in dev** (Vite optimises deps; ~30–60 s on Windows).
 - **Root URL without a tenant** (`/`) spins forever when no master tenant exists —
   use `/<tenant-slug>`.
-- **Technical debt** (from `docs/ROADMAP.md` §2): ~56% of services untested,
-  123 suppressed PHPStan errors, two coexisting migration systems, and user
-  deletion cascades into financial/audit tables (needs a legal decision before
-  real users).
-- Translations (incl. Arabic) are machine-generated; get a native review.
+- **User deletion** now *anonymises* (status `deleted`, PII scrubbed, all
+  credentials and social-login links revoked) and keeps financial/audit history.
+- **Whole hours only** for wallet transfers until balances move to DECIMAL
+  (PLAN.md 3.6) — fractional transfers used to create credits from nothing.
+- **Migrations to expect on first deploy:** `users.status` gains `deleted`;
+  `notification_queue.tenant_id` is added (it was missing from the schema dump,
+  so notifications failed on fresh installs). Both are guarded/idempotent.
+- **Event discovery is disabled** (`bootstrap/app.php`): every listener must be
+  registered in `EventServiceProvider::$listen`. Discovery had been registering
+  each listener a second time, so every event fired twice (duplicate emails).
+- **Rate limiting** requires APCu to be *enabled* (`apc.enable_cli` for workers)
+  or it falls back to the file store — previously it silently did nothing in CLI.
+- **Self-service community provisioning API is not exposed** (routes never
+  existed upstream). Create communities from the super-admin panel.
+- **Technical debt:** 123 suppressed PHPStan errors; two coexisting migration
+  systems; ~25 low-risk upstream URL fallbacks (§8).
+- **Translations are machine-generated** (Arabic included); get a native
+  speaker to review the main screens and emails before launch.
 
 ## 10. Rules for agents working on this repo
 

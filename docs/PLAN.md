@@ -44,8 +44,8 @@ Status: ✅ done · 🔄 in progress · ⏳ next · 🟡 default chosen (owner c
 | 3.6 | Fractional hours: move balances/amounts to DECIMAL so 0.5h exchanges work (whole hours enforced meanwhile) | ⏳ |
 | 3.7 | CI runs the PHP test suite (it ran zero tests before) and all PHP tests pass | 🔄 |
 | 3.8 | Fix remaining bugs found by the test repair: match preferences save, poll ranking, cross-tenant lookups (help feedback, resend verification, newsletter unsubscribe), group join error mapping; resend-verification per-email cooldown + queued send (no account enumeration) | ✅ |
-| 3.4 | Independent security review of everything changed since the fork | ⏳ |
-| 3.5 | Update the handoff document with everything above | ⏳ |
+| 3.4 | Independent security review of everything changed since the fork (no >=80% findings; 3 hardening follow-ups applied) | ✅ |
+| 3.5 | Update the handoff document with everything above | ✅ |
 
 ## Phase 4 — Launch
 | # | Task | Status |

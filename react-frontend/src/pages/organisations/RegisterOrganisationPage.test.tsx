@@ -18,11 +18,14 @@ vi.mock('framer-motion', () => ({
   AnimatePresence: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
+// `t` must be referentially stable: pages list it in effect/callback deps,
+// so a new function per render re-runs data loading in a loop.
+const { stableT } = vi.hoisted(() => ({
+  stableT: (key: string, opts?: Record<string, unknown>) =>
+    (opts?.defaultValue as string | undefined) ?? key,
+}));
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: Record<string, unknown>) =>
-      (opts?.defaultValue as string | undefined) ?? key,
-  }),
+  useTranslation: () => ({ t: stableT }),
 }));
 
 const mockNavigate = vi.fn();

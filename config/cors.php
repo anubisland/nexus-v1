@@ -28,8 +28,8 @@ return [
     'allowed_methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
     'allowed_origins' => array_values(array_unique(array_filter(array_merge(
-        // Local dev origins only. Production origins come from CORS_ALLOWED_ORIGINS
-        [
+        // Local dev origins, never in production. Production origins come from CORS_ALLOWED_ORIGINS
+        env('APP_ENV') === 'production' ? [] : [
             'http://localhost:5173',
             'http://localhost:8090',
             'http://127.0.0.1:5173',
