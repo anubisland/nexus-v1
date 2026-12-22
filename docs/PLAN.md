@@ -32,13 +32,13 @@ Status: ✅ done · 🔄 in progress · ⏳ next · 🟡 default chosen (owner c
 | 2.2 | Translate all user-facing Arabic UI (~7,800 strings still English; the admin panel stays English by design) | ✅ |
 | 2.3 | 🟡 Default module set for a local charity: **on** = feed, listings, wallet, messages, members, events, groups, volunteering, organisations, blog, help; **off** = federation, marketplace/payments, jobs, ideation, gamification, AI chat, paid message translation | ✅ |
 | 2.4 | Arabic demo community with realistic Arabic sample data (replaces lorem ipsum) | ✅ |
-| 2.5 | RTL / visual check of the main screens in Arabic (home, sign-up, listings, wallet, messages, events) and fix layout bugs | 🔄 |
-| 2.6 | Translate Arabic emails and notifications (PHP `lang/ar`) | 🔄 |
+| 2.5 | RTL / visual check of the main screens in Arabic (home, sign-up, listings, wallet, messages, events) and fix layout bugs | ✅ |
+| 2.6 | Translate Arabic emails and notifications (PHP `lang/ar`) | ✅ |
 
 ## Phase 3 — Quality before launch
 | # | Task | Status |
 |---|---|---|
-| 3.1 | Upgrade vitest (closes the last critical dev-tool vulnerability) | ⏳ |
+| 3.1 | Upgrade vitest (closes the last critical dev-tool vulnerability) | 🔄 |
 | 3.2 | 🟡 User deletion: anonymise the user, keep transaction and audit records (no cascade-delete of financial history) | ⏳ |
 | 3.3 | Tests for the critical paths: sign-up, login, wallet transfer, exchange approval | ⏳ |
 | 3.4 | Independent security review of everything changed since the fork | ⏳ |

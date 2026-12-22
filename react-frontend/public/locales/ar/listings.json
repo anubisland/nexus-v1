@@ -272,7 +272,7 @@
   "service_type_remote": "عن بُعد",
   "community_member": "عضو في المجتمع",
   "comments_error": "تعذّر تحميل التعليقات.",
-  "hours_short": "{{hours}}h",
+  "hours_short": "{{hours}} س",
   "empty_no_listings": "كن أول من يشارك ما يمكنه تقديمه أو ما يحتاجه.",
   "aria_hours_estimated": "{{hours}} ساعة تقديريًا",
   "reciprocity_mutual_title": "توافق متبادل - يريدون ما تعرضه، ويعرضون ما تحتاجه",
