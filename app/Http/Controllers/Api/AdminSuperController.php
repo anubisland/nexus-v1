@@ -566,14 +566,17 @@ class AdminSuperController extends BaseApiController
             return $this->respondWithError(ApiErrorCodes::VALIDATION_ERROR, __('api.email_already_exists_system'), 'email', 422);
         }
 
-        $options = [
+        $newUserId = User::createWithTenant([
+            'first_name' => $firstName,
+            'last_name' => $lastName,
+            'email' => $email,
+            'password' => $password,
+            'role' => $role,
             'location' => $input['location'] ?? null,
             'phone' => $input['phone'] ?? null,
             'is_approved' => 1,
             'is_tenant_super_admin' => !empty($input['is_tenant_super_admin']) ? 1 : 0,
-        ];
-
-        $newUserId = User::createWithTenant($tenantId, $firstName, $lastName, $email, $password, $role, $options);
+        ], $tenantId);
 
         if ($newUserId) {
             $this->superAdminAuditService->log(

@@ -1505,8 +1505,8 @@ class AdminUsersController extends BaseApiController
                 $hashedPassword = password_hash($password, PASSWORD_ARGON2ID);
 
                 DB::insert(
-                    "INSERT INTO users (tenant_id, name, first_name, last_name, email, password_hash, phone, role, status, is_approved, created_at)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', 1, NOW())",
+                    "INSERT INTO users (tenant_id, name, first_name, last_name, email, password_hash, phone, role, status, is_approved, email_verified_at, created_at)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', 1, NOW(), NOW())",
                     [
                         $tenantId,
                         trim($firstName . ' ' . $lastName),
@@ -1662,7 +1662,7 @@ class AdminUsersController extends BaseApiController
             $userId = (int) $user['id'];
 
             // Read the welcome credits amount for the user's tenant (default: 5)
-            $creditAmount = (int) $this->tenantSettingsService->get($userTenantId, 'welcome_credits', 5);
+            $creditAmount = (int) $this->tenantSettingsService->getGeneral($userTenantId, 'welcome_credits', 5);
             if ($creditAmount <= 0) {
                 return 0;
             }

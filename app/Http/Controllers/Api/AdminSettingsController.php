@@ -142,6 +142,7 @@ class AdminSettingsController extends BaseApiController
 
         // Audit log
         if ($updated > 0) {
+            app(\App\Services\TenantSettingsService::class)->clearCacheForTenant($tenantId);
             Log::info('Admin settings updated', [
                 'admin_id' => $adminId,
                 'tenant_id' => $tenantId,

@@ -12,11 +12,15 @@ use App\Core\TenantContext;
 use App\Events\UserRegistered;
 use App\I18n\LocaleContext;
 use App\Models\User;
+use App\Services\Identity\InviteCodeService;
+use App\Services\Identity\RegistrationPolicyService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
+
 /**
  * RegistrationService — Laravel DI-based service for user registration.
  *
@@ -48,7 +52,16 @@ class RegistrationService
             return ['error' => $errors];
         }
 
-        $user = DB::transaction(function () use ($data, $tenantId) {
+        $mode = RegistrationPolicyService::getEffectivePolicy($tenantId)['registration_mode'];
+        if ($mode === 'closed') {
+            return ['error' => __('api.reg_closed')];
+        }
+        $inviteCode = $mode === 'invite_only' ? trim((string) ($data['invite_code'] ?? '')) : null;
+        if ($inviteCode !== null && ! InviteCodeService::validate($tenantId, $inviteCode)['valid']) {
+            return ['error' => __('api.reg_invite_code_invalid')];
+        }
+
+        $user = DB::transaction(function () use ($data, $tenantId, $inviteCode) {
             // Check uniqueness inside the transaction to prevent race conditions
             // where two concurrent registrations with the same email both pass the check
             $exists = $this->user->newQuery()
@@ -95,6 +108,11 @@ class RegistrationService
             }
 
             $user->save();
+
+            // The last use of a code may have gone to someone else since the check above
+            if ($inviteCode !== null && ! InviteCodeService::redeem($tenantId, $inviteCode, (int) $user->id)) {
+                throw ValidationException::withMessages(['invite_code' => __('api.reg_invite_code_invalid')]);
+            }
 
             return $user;
         });

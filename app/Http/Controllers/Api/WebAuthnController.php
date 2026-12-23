@@ -405,7 +405,7 @@ class WebAuthnController extends BaseApiController
 
         // Enforce login gates (email verified, approved, etc.)
         $webauthnUser = DB::selectOne(
-            "SELECT id, role, is_super_admin, is_tenant_super_admin, tenant_id, email_verified_at, is_approved FROM users WHERE id = ? AND tenant_id = ?",
+            "SELECT id, role, is_super_admin, is_tenant_super_admin, tenant_id, email_verified_at, is_approved, verification_status FROM users WHERE id = ? AND tenant_id = ?",
             [(int)$credential['uid'], (int)$credential['tenant_id']]
         );
 

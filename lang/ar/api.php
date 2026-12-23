@@ -1334,6 +1334,8 @@ return [
     'reg_code_id_required'                 => 'معرّف الرمز مطلوب',
     'reg_invite_code_not_found'            => 'لم يتم العثور على رمز الدعوة',
     'reg_verification_unavailable'         => 'خدمة التحقق غير متاحة مؤقتًا',
+    'reg_closed'                           => 'هذا المجتمع لا يستقبل أعضاء جددًا حاليًا.',
+    'reg_invite_code_invalid'              => 'رمز الدعوة غير صالح أو سبق استخدامه.',
     'reg_invite_code_required'             => 'رمز الدعوة مطلوب',
 
     // ============================================

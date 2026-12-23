@@ -149,7 +149,7 @@ class TotpController extends BaseApiController
         $userRow = DB::selectOne("
             SELECT u.id, u.first_name, u.last_name, u.email, u.avatar_url, u.role, u.tenant_id,
                    u.is_super_admin, u.is_tenant_super_admin, u.is_god, u.email_verified_at,
-                   u.is_approved, u.status, u.onboarding_completed, t.configuration
+                   u.is_approved, u.verification_status, u.status, u.onboarding_completed, t.configuration
             FROM users u
             LEFT JOIN tenants t ON u.tenant_id = t.id
             WHERE u.id = ? AND (u.tenant_id = ? OR u.is_super_admin = 1 OR u.is_tenant_super_admin = 1)

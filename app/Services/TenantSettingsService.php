@@ -54,7 +54,7 @@ class TenantSettingsService
      */
     public function requiresAdminApproval(int $tenantId): bool
     {
-        return $this->getBool($tenantId, 'admin_approval', false);
+        return $this->getGeneralBool($tenantId, 'admin_approval');
     }
 
     /**
@@ -62,7 +62,7 @@ class TenantSettingsService
      */
     public function requiresEmailVerification(int $tenantId): bool
     {
-        return $this->getBool($tenantId, 'email_verification', false);
+        return $this->getGeneralBool($tenantId, 'email_verification');
     }
 
     /**
@@ -134,12 +134,35 @@ class TenantSettingsService
     /**
      * Check if registration is open for a tenant.
      *
-     * Reads the `registration_mode` setting. Defaults to 'open' if not set.
+     * Defaults to 'open' if not set.
      */
     public function isRegistrationOpen(int $tenantId): bool
     {
-        $mode = $this->get($tenantId, 'registration_mode', 'open');
-        return $mode === 'open';
+        return $this->registrationMode($tenantId) === 'open';
+    }
+
+    /**
+     * Who may join: 'open', 'invite_only' or 'closed'.
+     */
+    public function registrationMode(int $tenantId): string
+    {
+        $mode = (string) $this->getGeneral($tenantId, 'registration_mode', 'open');
+
+        return $mode === 'invite' ? 'invite_only' : $mode;
+    }
+
+    /**
+     * A setting from the admin panel, which stores it as `general.<key>`.
+     * Rows written before that carry the bare key.
+     */
+    public function getGeneral(int $tenantId, string $key, $default = null)
+    {
+        return $this->get($tenantId, 'general.' . $key) ?? $this->get($tenantId, $key, $default);
+    }
+
+    private function getGeneralBool(int $tenantId, string $key): bool
+    {
+        return filter_var($this->getGeneral($tenantId, $key, false), FILTER_VALIDATE_BOOLEAN);
     }
 
     /**
@@ -198,7 +221,7 @@ class TenantSettingsService
         }
 
         // Check email verification requirement
-        if ($tenantId > 0 && $this->getBool($tenantId, 'email_verification', false)) {
+        if ($tenantId > 0 && $this->requiresEmailVerification($tenantId)) {
             if (empty($user['email_verified_at'])) {
                 return [
                     'code' => 'AUTH_EMAIL_NOT_VERIFIED',
@@ -209,7 +232,7 @@ class TenantSettingsService
         }
 
         // Check admin approval requirement
-        if ($tenantId > 0 && $this->getBool($tenantId, 'admin_approval', false)) {
+        if ($tenantId > 0 && $this->requiresAdminApproval($tenantId)) {
             if (empty($user['is_approved'])) {
                 return [
                     'code' => 'AUTH_ACCOUNT_PENDING_APPROVAL',

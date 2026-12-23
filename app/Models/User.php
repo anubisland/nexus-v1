@@ -291,6 +291,8 @@ class User extends Authenticatable
             'profile_type' => $data['profile_type'] ?? 'individual',
             'organization_name' => $data['organization_name'] ?? null,
             'is_approved' => $data['is_approved'] ?? 1,
+            // Staff create these accounts and vouch for the address; no verification email is sent.
+            'email_verified_at' => now(),
             'is_tenant_super_admin' => $data['is_tenant_super_admin'] ?? 0,
             'created_at' => now(),
         ]);

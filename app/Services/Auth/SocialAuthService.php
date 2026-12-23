@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace App\Services\Auth;
 
 use App\Models\User;
+use App\Services\Identity\RegistrationPolicyService;
 use App\Services\TenantSettingsService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -183,6 +184,10 @@ class SocialAuthService
         // 3. Create new user.
         if (! $providerEmail) {
             throw new \RuntimeException('OAuth provider did not return an email address. Cannot create account.');
+        }
+        // This path signs the person straight in, so it cannot wait for an invite code or an approval.
+        if (RegistrationPolicyService::getEffectivePolicy($tenantId)['registration_mode'] !== 'open') {
+            throw new \RuntimeException('This community does not accept new accounts through social login.');
         }
 
         $names = $this->splitName($name, $providerEmail);

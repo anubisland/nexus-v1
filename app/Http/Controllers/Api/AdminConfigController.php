@@ -1166,7 +1166,7 @@ class AdminConfigController extends BaseApiController
         $stats = $sitemapService->getStats($tenantId);
 
         $tenant = DB::selectOne("SELECT slug, domain FROM tenants WHERE id = ?", [$tenantId]);
-        $frontendBase = rtrim(env('FRONTEND_URL', 'https://app.project-nexus.ie'), '/');
+        $frontendBase = rtrim(env('FRONTEND_URL', 'https://app.elwazir.org'), '/');
         $sitemapUrl = !empty($tenant->domain)
             ? 'https://' . rtrim($tenant->domain, '/') . '/sitemap.xml'
             : $frontendBase . '/sitemap.xml';
@@ -1757,6 +1757,7 @@ class AdminConfigController extends BaseApiController
              ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), setting_type = VALUES(setting_type), updated_by = VALUES(updated_by), updated_at = CURRENT_TIMESTAMP",
             [$tenantId, $key, $value, $type, $userId, $userId]
         );
+        app(\App\Services\TenantSettingsService::class)->clearCacheForTenant($tenantId);
     }
 
     /**

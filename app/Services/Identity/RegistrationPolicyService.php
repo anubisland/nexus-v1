@@ -83,10 +83,16 @@ class RegistrationPolicyService
     public static function getEffectivePolicy(int $tenantId): array
     {
         $policy = self::getPolicy($tenantId);
+        $tss = app(\App\Services\TenantSettingsService::class);
+        // Closing or restricting registration in the settings wins over a more open policy.
+        $setting = $tss->registrationMode($tenantId);
+        $adminApproval = $tss->requiresAdminApproval($tenantId);
 
         if ($policy) {
+            $mode = $setting === 'open' ? $policy['registration_mode'] : $setting;
+
             return [
-                'registration_mode' => $policy['registration_mode'],
+                'registration_mode' => $mode === 'open' && $adminApproval ? 'open_with_approval' : $mode,
                 'verification_provider' => $policy['verification_provider'],
                 'verification_level' => $policy['verification_level'],
                 'post_verification' => $policy['post_verification'],
@@ -97,15 +103,10 @@ class RegistrationPolicyService
         }
 
         // Backwards compatibility: derive policy from legacy TenantSettingsService
-        $tss = app(\App\Services\TenantSettingsService::class);
-        $adminApproval = $tss->requiresAdminApproval($tenantId);
-        $registrationMode = $tss->get($tenantId, 'registration_mode', 'open');
         $emailVerification = $tss->requiresEmailVerification($tenantId);
 
-        $mode = 'open';
-        if ($registrationMode === 'closed' || $registrationMode === 'invite') {
-            $mode = 'invite_only';
-        } elseif ($adminApproval) {
+        $mode = $setting;
+        if ($mode === 'open' && $adminApproval) {
             $mode = 'open_with_approval';
         }
 
@@ -220,17 +221,20 @@ class RegistrationPolicyService
             case 'verified_identity':
             case 'government_id':
                 $registrationMode = 'open';
-                $adminApproval = false; // verification replaces approval
+                $adminApproval = true; // sign-up does not start the identity check yet, so a person decides
                 break;
             case 'invite_only':
-                $registrationMode = 'closed';
+                $registrationMode = 'invite_only';
                 $adminApproval = false;
+                break;
+            case 'waitlist':
+                $adminApproval = true; // an administrator lets people in, in order
                 break;
         }
 
-        $tss->set($tenantId, 'registration_mode', $registrationMode, 'string');
-        $tss->set($tenantId, 'admin_approval', $adminApproval ? 'true' : 'false', 'boolean');
-        $tss->set($tenantId, 'email_verification', $requireEmailVerify ? 'true' : 'false', 'boolean');
+        $tss->set($tenantId, 'general.registration_mode', $registrationMode, 'string');
+        $tss->set($tenantId, 'general.admin_approval', $adminApproval ? 'true' : 'false', 'boolean');
+        $tss->set($tenantId, 'general.email_verification', $requireEmailVerify ? 'true' : 'false', 'boolean');
         $tss->clearCache();
     }
 

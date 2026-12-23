@@ -1334,6 +1334,8 @@ return [
     'reg_code_id_required'                 => 'Code ID required',
     'reg_invite_code_not_found'            => 'Invite code not found',
     'reg_verification_unavailable'         => 'Verification service is temporarily unavailable',
+    'reg_closed'                           => 'This community is not accepting new members at the moment.',
+    'reg_invite_code_invalid'              => 'This invite code is not valid or has already been used.',
     'reg_invite_code_required'             => 'Invite code required',
 
     // ============================================

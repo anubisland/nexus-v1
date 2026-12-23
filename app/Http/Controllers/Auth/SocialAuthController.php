@@ -106,6 +106,11 @@ class SocialAuthController extends Controller
             /** @var \App\Models\User $user */
             $user = $result['user'];
 
+            $blocked = app(\App\Services\TenantSettingsService::class)->checkLoginGatesForUser($user->getAttributes());
+            if ($blocked !== null) {
+                throw new \RuntimeException('Login gate: ' . $blocked['code']);
+            }
+
             // Issue Sanctum token.
             $tokenResult = $user->createToken('oauth-' . $provider, ['*']);
             $accessToken = $tokenResult->plainTextToken;

@@ -848,6 +848,7 @@ class AdminEnterpriseController extends BaseApiController
             DB::update("UPDATE tenants SET configuration = ? WHERE id = ?", [json_encode($merged), $tenantId]);
 
             DB::commit();
+            app(\App\Services\TenantSettingsService::class)->clearCacheForTenant($tenantId);
 
             // Invalidate cache (outside transaction — non-critical)
             try { app(\App\Services\RedisCache::class)->delete('tenant_bootstrap', $tenantId); } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning('[AdminEnterprise] Cache invalidation failed: ' . $e->getMessage()); }
@@ -905,6 +906,7 @@ class AdminEnterpriseController extends BaseApiController
                     );
                 }
             }
+            app(\App\Services\TenantSettingsService::class)->clearCacheForTenant($tenantId);
             try { app(\App\Services\RedisCache::class)->delete('tenant_bootstrap', $tenantId); } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning('AdminEnterpriseController: ' . $e->getMessage(), ['context' => __METHOD__]); }
             return $this->respondWithData(['reset' => true]);
         } catch (\Exception $e) {

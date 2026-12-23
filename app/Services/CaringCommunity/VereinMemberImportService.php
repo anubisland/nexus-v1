@@ -137,6 +137,7 @@ class VereinMemberImportService
                         'role' => 'member',
                         'status' => 'active',
                         'is_approved' => 1,
+                        'email_verified_at' => now(),
                         'created_at' => now(),
                         'updated_at' => now(),
                     ]);

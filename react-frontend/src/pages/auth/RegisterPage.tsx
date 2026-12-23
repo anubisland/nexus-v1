@@ -122,6 +122,7 @@ export function RegisterPage() {
   const [inviteCodeValid, setInviteCodeValid] = useState<boolean | null>(null);
   const [inviteCodeChecking, setInviteCodeChecking] = useState(false);
   const [requiresInviteCode, setRequiresInviteCode] = useState(false);
+  const [registrationClosed, setRegistrationClosed] = useState(false);
 
   // Post-registration pending state (verification/approval required)
   const [pendingResult, setPendingResult] = useState<RegisterResult | null>(null);
@@ -188,6 +189,7 @@ export function RegisterPage() {
         if (cancelled) return;
         if (res.success && res.data) {
           setRequiresInviteCode(res.data.requires_invite_code);
+          setRegistrationClosed(res.data.registration_mode === 'closed');
         }
       } catch {
         // Non-critical — default to no invite code required
@@ -255,7 +257,7 @@ export function RegisterPage() {
   // Validation for each step
   // tenant?.id means TenantContext already resolved the tenant (custom domain or slug route)
   const tenantSelected = !!tenant?.id || tenants.length === 0 || tenants.length === 1 || !!selectedTenantId;
-  const isStep1Valid = tenantSelected && (!requiresInviteCode || inviteCodeValid === true);
+  const isStep1Valid = tenantSelected && !registrationClosed && (!requiresInviteCode || inviteCodeValid === true);
   const isStep2Valid =
     firstName.trim() &&
     lastName.trim() &&
@@ -471,6 +473,10 @@ export function RegisterPage() {
                   {t('register.joining', { name: tenant?.name || 'NEXUS' })}
                 </p>
               </div>
+            )}
+
+            {registrationClosed && (
+              <p role="alert" className="text-sm text-danger">{t('register.closed')}</p>
             )}
 
             {/* Profile Type */}
