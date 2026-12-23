@@ -19,7 +19,7 @@
  *   node scripts/prerender.mjs --routes /about    # Pre-render specific route
  *
  * Optional env:
- *   NEXUS_PRERENDER_SITEMAP_URL=https://app.project-nexus.ie/sitemap.xml
+ *   NEXUS_PRERENDER_SITEMAP_URL=https://app.elwazir.org/sitemap.xml
  *   NEXUS_PRERENDER_DYNAMIC_LIMIT=80
  *   NEXUS_PRERENDER_SITEMAP_LIMIT=12
  *   NEXUS_SKIP_DYNAMIC_PRERENDER=1
@@ -39,7 +39,7 @@ import { fileURLToPath } from 'url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = join(__dirname, '..', 'dist');
 const PORT = 4173;
-const DEFAULT_SITEMAP_URL = `${process.env.VITE_APP_URL || 'https://app.project-nexus.ie'}/sitemap.xml`;
+const DEFAULT_SITEMAP_URL = `${process.env.VITE_APP_URL || 'https://app.elwazir.org'}/sitemap.xml`;
 const DYNAMIC_ROUTE_LIMIT = Math.max(0, Number.parseInt(process.env.NEXUS_PRERENDER_DYNAMIC_LIMIT || '80', 10) || 80);
 const SITEMAP_FETCH_LIMIT = Math.max(1, Number.parseInt(process.env.NEXUS_PRERENDER_SITEMAP_LIMIT || '12', 10) || 12);
 

@@ -95,7 +95,7 @@ class TenantBootstrapController extends BaseApiController
         // Host-based resolution takes priority — TenantContext was resolved from
         // the actual HTTP Host header by index.php (the domain the user is on).
         // Only fall back to Origin header when TenantContext resolved to master (ID 1),
-        // which means the Host was a generic/shared domain (e.g. app.project-nexus.ie).
+        // which means the Host was a generic/shared domain (e.g. app.elwazir.org).
         $tenantId = TenantContext::getId();
 
         // Origin-based resolution — ONLY when Host resolved to master tenant.

@@ -37,6 +37,8 @@ vi.mock('@/contexts', () => ({
 }));
 vi.mock('@/hooks/usePageTitle', () => ({ usePageTitle: vi.fn() }));
 vi.mock('@/lib/tenant-routing', () => ({
+  PLATFORM_DOMAIN: 'elwazir.org',
+  isSharedHost: () => ['localhost', '127.0.0.1', 'app.elwazir.org'].includes(window.location.hostname),
   tenantPath: vi.fn((p: string) => `/test${p}`),
 }));
 

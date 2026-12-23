@@ -9,6 +9,8 @@ return [
     'env' => env('APP_ENV', 'production'),
     'debug' => (bool) env('APP_DEBUG', false),
     'url' => env('APP_URL', 'http://localhost'),
+    // Where people open the site; links in emails and payment returns point here.
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
     'timezone' => 'UTC',
     'locale' => 'en',
     'fallback_locale' => 'en',

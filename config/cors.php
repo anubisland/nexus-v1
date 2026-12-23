@@ -12,11 +12,11 @@ return [
     |--------------------------------------------------------------------------
     |
     | The React frontend runs on:
-    |   - Production: https://app.project-nexus.ie
+    |   - Production: https://app.elwazir.org
     |   - Development: http://localhost:5173
     |
     | The API serves from:
-    |   - Production: https://api.project-nexus.ie
+    |   - Production: https://api.elwazir.org
     |   - Development: http://localhost:8090
     |
     | ALLOWED_ORIGINS env var is a comma-separated list of additional origins.

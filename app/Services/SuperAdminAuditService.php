@@ -87,7 +87,7 @@ class SuperAdminAuditService
             $actorName = $actor
                 ? trim(($actor->first_name ?? '') . ' ' . ($actor->last_name ?? ''))
                 : 'System';
-            $actorEmail = $actor->email ?? 'system@project-nexus.ie';
+            $actorEmail = $actor->email ?? 'system@elwazir.org';
 
             DB::table('super_admin_audit_log')->insert([
                 'actor_user_id'  => $actorUserId,

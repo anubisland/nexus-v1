@@ -48,6 +48,8 @@ vi.mock('@/contexts', () => ({
 const mockDetectTenantFromUrl = vi.fn(() => ({ slug: null, source: null }));
 
 vi.mock('@/lib/tenant-routing', () => ({
+  PLATFORM_DOMAIN: 'elwazir.org',
+  isSharedHost: () => ['localhost', '127.0.0.1', 'app.elwazir.org'].includes(window.location.hostname),
   RESERVED_PATHS: new Set([
     'login', 'register', 'dashboard', 'listings', 'events', 'groups',
     'messages', 'notifications', 'wallet', 'feed', 'search', 'members',

@@ -304,7 +304,8 @@ class NewsletterService
 
                     $apiUrl = rtrim(config('app.url', ''), '/');
                     $unsubscribeUrl = $unsubscribeToken
-                        ? $apiUrl . '/newsletter/unsubscribe?token=' . $unsubscribeToken
+                        // Mail providers POST to this one, so it is the API endpoint and not the page
+                        ? $apiUrl . '/api/v2/newsletter/unsubscribe?tenant=' . $tenantId . '&token=' . $unsubscribeToken
                         : null;
 
                     $success = $mailer->send($item->email, $subject, $emailHtml, null, null, $unsubscribeUrl);
@@ -468,7 +469,7 @@ class NewsletterService
         $colorDark = '#4f46e5';
 
         // URLs
-        $frontendUrl = rtrim(config('app.frontend_url', config('app.url', '')), '/');
+        $frontendUrl = TenantContext::getFrontendUrl() . TenantContext::getSlugPrefix();
         $apiUrl = rtrim(config('app.url', ''), '/');
 
         // Personalize content if recipient data available
@@ -478,7 +479,7 @@ class NewsletterService
 
         // Replace global tokens that are the same for every recipient in this send
         $unsubscribeLink = $unsubscribeToken
-            ? '<a href="' . $apiUrl . '/newsletter/unsubscribe?token=' . $unsubscribeToken . '" style="color:#6366f1;">' . __('emails.newsletter.unsubscribe') . '</a>'
+            ? '<a href="' . $frontendUrl . '/newsletter/unsubscribe?token=' . $unsubscribeToken . '" style="color:#6366f1;">' . __('emails.newsletter.unsubscribe') . '</a>'
             : '';
         $content = str_replace(
             ['{{tenant_name}}', '{{unsubscribe_link}}'],
@@ -488,7 +489,7 @@ class NewsletterService
 
         // Build unsubscribe URL
         if ($unsubscribeToken) {
-            $unsubscribeUrl = $apiUrl . '/newsletter/unsubscribe?token=' . $unsubscribeToken;
+            $unsubscribeUrl = $frontendUrl . '/newsletter/unsubscribe?token=' . $unsubscribeToken;
             $unsubscribeLinks = '<a href="' . $unsubscribeUrl . '" style="color: #6b7280; text-decoration: underline;">' . __('emails.newsletter.unsubscribe') . '</a>'
                 . ' <span style="color: #d1d5db; margin: 0 8px;">|</span> '
                 . '<a href="' . $frontendUrl . '/settings" style="color: #6b7280; text-decoration: underline;">' . __('emails.newsletter.manage_preferences') . '</a>';

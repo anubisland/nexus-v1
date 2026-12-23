@@ -31,7 +31,7 @@ import { Outlet, Routes, useLocation } from 'react-router-dom';
 import { TenantProvider, useTenant, useAuth } from '@/contexts';
 import { AuthProvider, NotificationsProvider, PusherProvider, MenuProvider } from '@/contexts';
 import { PresenceProvider } from '@/contexts/PresenceContext';
-import { detectTenantFromUrl, RESERVED_PATHS } from '@/lib/tenant-routing';
+import { detectTenantFromUrl, isSharedHost, RESERVED_PATHS } from '@/lib/tenant-routing';
 import { tokenManager } from '@/lib/api';
 import { CookieConsentBanner } from '@/components/feedback';
 import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
@@ -60,14 +60,14 @@ export function TenantShell({ appRoutes }: TenantShellProps) {
 
   // Use detectTenantFromUrl() which correctly implements TRS-001 R1–R4:
   // - R1: Custom domain (e.g. hour-timebank.ie) → slug = null (backend resolves from Host)
-  // - R2: Subdomain of project-nexus.ie → slug from subdomain
-  // - R3: app.project-nexus.ie or localhost → slug from first path segment if not reserved
+  // - R2: Subdomain of elwazir.org → slug from subdomain
+  // - R3: app.elwazir.org or localhost → slug from first path segment if not reserved
   // - R4: No tenant → null
   const { slug: detectedSlug } = detectTenantFromUrl();
   const effectiveSlug = detectedSlug ?? undefined;
 
   // ── SLUG RECOVERY REDIRECT — SYNCHRONOUS, BEFORE ANY CHILDREN MOUNT ────
-  // On shared hosts (localhost, app.project-nexus.ie) the URL path MUST include
+  // On shared hosts (localhost, app.elwazir.org) the URL path MUST include
   // the tenant slug prefix. If the slug is missing but we know which tenant the
   // user is on (from localStorage), redirect IMMEDIATELY via window.location.
   //
@@ -79,12 +79,9 @@ export function TenantShell({ appRoutes }: TenantShellProps) {
   // and the user sees the login page's tenant chooser instead.
   //
   // SAFE for custom domains: hostname check ensures this NEVER fires on custom
-  // domains or subdomains — only on localhost, 127.0.0.1, app.project-nexus.ie.
+  // domains or subdomains — only on localhost, 127.0.0.1, app.elwazir.org.
   if (!effectiveSlug && typeof window !== 'undefined') {
-    const hostname = window.location.hostname;
-    const isSharedHost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === 'app.project-nexus.ie';
-
-    if (isSharedHost) {
+    if (isSharedHost()) {
       const storedSlug = tokenManager.getTenantSlug();
       const hasAuthTokens = tokenManager.hasAccessToken() || tokenManager.hasRefreshToken();
       if (storedSlug && hasAuthTokens) {
@@ -225,16 +222,14 @@ function TenantGuard({
  * history.replaceState. The user never sees the wrong URL.
  *
  * SAFE for custom domains: this component is only rendered when slugPrefix is
- * defined, which only happens on shared hosts (localhost, app.project-nexus.ie).
+ * defined, which only happens on shared hosts (localhost, app.elwazir.org).
  */
 function SlugUrlGuard({ slug }: { slug: string }) {
   useLayoutEffect(() => {
     // ONLY restore slug on shared hosts where the path prefix IS the tenant identifier.
-    // On subdomains (hour-timebank.project-nexus.ie) or custom domains (hour-timebank.ie),
+    // On subdomains (hour-timebank.elwazir.org) or custom domains (hour-timebank.ie),
     // the slug belongs in the domain, NOT the path — never touch the URL there.
-    const hostname = window.location.hostname;
-    const isSharedHost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === 'app.project-nexus.ie';
-    if (!isSharedHost) return;
+    if (!isSharedHost()) return;
 
     const currentPath = window.location.pathname;
     const prefix = '/' + slug;

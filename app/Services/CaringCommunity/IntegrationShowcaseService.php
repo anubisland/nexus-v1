@@ -90,7 +90,7 @@ class IntegrationShowcaseService
                 ['label' => 'Revoke endpoint', 'path' => '/api/partner/v1/oauth/revoke', 'method' => 'POST'],
             ],
             'sample_request' => [
-                'curl' => "curl -X POST https://app.project-nexus.ie/api/partner/v1/oauth/token \\\n"
+                'curl' => "curl -X POST https://app.elwazir.org/api/partner/v1/oauth/token \\\n"
                     . "  -H 'Content-Type: application/x-www-form-urlencoded' \\\n"
                     . "  -d 'grant_type=client_credentials&client_id=<your-client-id>&client_secret=<your-client-secret>&scope=read:users read:listings'",
             ],

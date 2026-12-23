@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Cache;
 class GeocodingService
 {
     private const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
-    private const USER_AGENT = 'ProjectNEXUS/1.0 (https://project-nexus.ie)';
+    private const USER_AGENT = 'ProjectNEXUS/1.0 (https://elwazir.org)';
     private const CACHE_TTL = 86400; // 24 hours
 
     public function __construct()

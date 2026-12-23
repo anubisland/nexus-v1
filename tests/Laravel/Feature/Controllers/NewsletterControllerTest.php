@@ -60,6 +60,21 @@ class NewsletterControllerTest extends TestCase
         );
     }
 
+    public function test_one_click_unsubscribe_from_a_mail_provider_works(): void
+    {
+        $token = bin2hex(random_bytes(16));
+        DB::table('newsletter_subscribers')->insert([
+            'tenant_id' => $this->testTenantId,
+            'email' => 'one-click@example.org',
+            'status' => 'active',
+            'unsubscribe_token' => $token,
+        ]);
+
+        $this->post("/api/v2/newsletter/unsubscribe?tenant={$this->testTenantId}&token={$token}", ['List-Unsubscribe' => 'One-Click'])
+            ->assertOk();
+        $this->assertSame('unsubscribed', DB::table('newsletter_subscribers')->where('unsubscribe_token', $token)->value('status'));
+    }
+
     public function test_unsubscribe_requires_token(): void
     {
         $user = $this->authenticatedUser();

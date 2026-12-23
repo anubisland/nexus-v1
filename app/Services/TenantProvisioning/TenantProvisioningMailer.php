@@ -128,7 +128,7 @@ class TenantProvisioningMailer
         if (! empty($tenant->domain)) {
             return 'https://' . ltrim((string) $tenant->domain, '/');
         }
-        $base = (string) (config('app.frontend_url') ?: 'https://app.project-nexus.ie');
+        $base = (string) config('app.frontend_url');
         return rtrim($base, '/') . '/' . $tenant->slug;
     }
 }

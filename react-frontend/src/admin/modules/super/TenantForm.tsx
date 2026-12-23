@@ -45,6 +45,7 @@ import Rss from 'lucide-react/icons/rss';
 import Eye from 'lucide-react/icons/eye';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '@/hooks';
+import { PLATFORM_DOMAIN } from '@/lib/tenant-routing';
 import { useTenant, useToast } from '@/contexts';
 import { adminSuper } from '../../api/adminApi';
 import { PageHeader } from '../../components';
@@ -474,7 +475,7 @@ export function TenantForm() {
                   {form.meta_title || form.name || "Title Fallback"}
                 </p>
                 <p className="text-sm text-green-700 dark:text-success truncate">
-                  {form.domain ? `https://${form.domain}` : `https://${form.slug || 'tenant'}.project-nexus.ie`}
+                  {form.domain ? `https://${form.domain}` : `https://app.${PLATFORM_DOMAIN}/${form.slug || 'tenant'}`}
                 </p>
                 <p className="text-sm text-default-600 line-clamp-2">
                   {form.meta_description || "No description set found"}

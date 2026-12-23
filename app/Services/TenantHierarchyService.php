@@ -7,6 +7,7 @@
 namespace App\Services;
 
 use App\Services\TenantFeatureConfig;
+use App\Services\TenantProvisioning\TenantProvisioningService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -56,6 +57,11 @@ class TenantHierarchyService
             $slug = trim($data['slug'] ?? '');
             if (empty($slug)) {
                 $slug = self::generateSlug($name);
+            }
+
+            // The site's own pages win over a community at the same address
+            if (in_array($slug, TenantProvisioningService::RESERVED_SLUGS, true)) {
+                return ['success' => false, 'error' => "Slug '{$slug}' is reserved"];
             }
 
             // Check slug uniqueness
@@ -214,6 +220,9 @@ class TenantHierarchyService
 
                 // Check slug uniqueness if being changed
                 if ($field === 'slug' && $value !== ($tenant->slug ?? '')) {
+                    if (in_array($value, TenantProvisioningService::RESERVED_SLUGS, true)) {
+                        return ['success' => false, 'error' => "Slug '{$value}' is reserved"];
+                    }
                     $existingSlug = DB::table('tenants')
                         ->where('slug', $value)
                         ->where('id', '!=', $tenantId)
@@ -608,24 +617,27 @@ class TenantHierarchyService
             }
         }
 
-        // 2. Seed default categories (universal set for any timebank)
+        // 2. Seed default categories in the community's language (Arabic unless configured otherwise)
+        $config = json_decode((string) ($tenant->configuration ?? ''), true);
+        $english = ($config['default_language'] ?? 'ar') === 'en';
         $categories = [
-            'Home & Garden',
-            'Technology',
-            'Education & Tutoring',
-            'Health & Wellness',
-            'Transport',
-            'Creative & Arts',
-            'Professional Services',
-            'Community',
+            'home-garden' => ['Home & Garden', 'المنزل والحديقة'],
+            'technology' => ['Technology', 'التقنية والأجهزة'],
+            'education-tutoring' => ['Education & Tutoring', 'التعليم والدروس'],
+            'health-wellness' => ['Health & Wellness', 'الصحة والرعاية'],
+            'transport' => ['Transport', 'النقل والتوصيل'],
+            'creative-arts' => ['Creative & Arts', 'الحرف والفنون'],
+            'professional-services' => ['Professional Services', 'خدمات مهنية'],
+            'community' => ['Community', 'العمل المجتمعي'],
         ];
 
-        foreach ($categories as $sort => $categoryName) {
+        $sort = 0;
+        foreach ($categories as $slug => [$englishName, $arabicName]) {
             DB::table('categories')->insertOrIgnore([
                 'tenant_id'  => $tenantId,
-                'name'       => $categoryName,
-                'slug'       => strtolower(preg_replace('/[^a-z0-9]+/', '-', strtolower(trim($categoryName)))),
-                'sort_order' => $sort,
+                'name'       => $english ? $englishName : $arabicName,
+                'slug'       => $slug,
+                'sort_order' => $sort++,
                 'is_active'  => 1,
                 'created_at' => now(),
                 'updated_at' => now(),

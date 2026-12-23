@@ -145,7 +145,7 @@ class AdminEmailController extends BaseApiController
                 'sender_name' => $settings['gmail_sender_name'] ?? '',
             ],
             'platform_default' => ['provider' => $platformProvider, 'description' => 'Uses platform-wide environment configuration'],
-            'webhook_url' => rtrim($_ENV['APP_URL'] ?? 'https://api.project-nexus.ie', '/') . '/api/webhooks/sendgrid/events',
+            'webhook_url' => rtrim($_ENV['APP_URL'] ?? 'https://api.elwazir.org', '/') . '/api/webhooks/sendgrid/events',
         ];
 
         return $this->respondWithData($response);

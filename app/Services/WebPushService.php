@@ -136,7 +136,7 @@ class WebPushService
     {
         $publicKey  = config('services.vapid.public_key');
         $privateKey = config('services.vapid.private_key');
-        $subject    = config('services.vapid.subject', 'mailto:hello@project-nexus.ie');
+        $subject    = config('services.vapid.subject', 'mailto:hello@elwazir.org');
 
         if (empty($publicKey) || empty($privateKey)) {
             Log::warning('WebPushService: VAPID keys not configured');

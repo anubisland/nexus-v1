@@ -113,6 +113,11 @@ class NewsletterController extends BaseApiController
             return $this->respondWithError('VALIDATION_ERROR', __('api.unsubscribe_token_required'), 'token', 400);
         }
 
+        // A one-click request comes from a mail provider, which sends no tenant header
+        $linkTenantId = (int) $this->query('tenant', '0');
+        if ($linkTenantId > 0) {
+            TenantContext::setById($linkTenantId);
+        }
         $tenantId = TenantContext::getId();
 
         $subscriber = DB::table('newsletter_subscribers')

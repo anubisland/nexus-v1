@@ -514,7 +514,7 @@ class TenantContext
      *
      * FRONTEND_URL is checked first because tenant site_url may point to the
      * legacy PHP domain (e.g. hour-timebank.ie) while the React frontend
-     * lives at app.project-nexus.ie.
+     * lives at app.elwazir.org.
      */
     public static function getFrontendUrl(): string
     {

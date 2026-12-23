@@ -87,7 +87,7 @@ export function Layout({
   // Handle deep links when the Capacitor app is opened via a URL scheme or universal link.
   //
   // Supported formats:
-  //   Universal link:  https://app.project-nexus.ie/{tenant-slug}/listings/42
+  //   Universal link:  https://app.elwazir.org/{tenant-slug}/listings/42
   //                    → path already contains slug, tenantPath() returns it unchanged
   //   Custom scheme:   nexus://{tenant-slug}/listings/42
   //                    → URL#hostname is the tenant slug, URL#pathname is the page path
@@ -117,7 +117,7 @@ export function Layout({
             //   nexus://hour-timebank/listings/42  → /hour-timebank/listings/42
             //   nexus://hour-timebank              → /hour-timebank  (root, pathname='/')
             //   nexus://hour-timebank/             → /hour-timebank/ (root with trailing slash)
-            // Universal links (https://app.project-nexus.ie/{slug}/path) already have
+            // Universal links (https://app.elwazir.org/{slug}/path) already have
             // the slug in the pathname, so no prefix is needed.
             if (url.protocol === 'nexus:' && url.hostname) {
               // Avoid double-slash when path is already '/'

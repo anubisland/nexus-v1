@@ -47,7 +47,7 @@ MariaDB 10.11 · Redis 7 · Meilisearch · Docker Compose.
 | CI workflows pointing at upstream | ✅ Now read repo variables (§6) |
 | Production deploy on elwazir.org | ❌ Not started — this handoff |
 | Deploy/backup scripts in `scripts/` | ❌ Still hardcode upstream SSH host/paths — do not run as-is (§8) |
-| Real tenant + super-admin bootstrap | ❌ Not done, see §5.6 |
+| Real tenant + super-admin bootstrap | ✅ One command, see §5.6 |
 | Product: Arabic-first for local charities | ✅ Arabic default (RTL) + English only; ~11,500 UI/email strings translated; charity feature set (federation, marketplace, jobs, ideation, gamification, AI chat off by default — admins can enable per tenant) |
 | Demo data | ✅ `php artisan db:seed` creates an Arabic demo community (slug `hour-timebank`) — staging only |
 | CI | ✅ Runs the full React suite (~3,700 tests) and, for the first time, the PHP suite (~7,370 tests); upstream CI had been running zero PHP tests |
@@ -130,18 +130,29 @@ docker exec nexus-php-app php artisan migrate --force
 startup and **exits on failure** — if the app container crash-loops, read
 `docker logs nexus-php-app` first; it is almost always a missing `.env` key.
 
-### 5.6 First tenant and super-admin (open item)
-A fresh schema has **no tenants and no users**. On local dev we used the demo
-seeder (`php artisan db:seed`, creates tenant `hour-timebank` with fake data and
-`admin@hour-timebank.test`) — fine for a staging box, **not for production**.
+### 5.6 First community and administrator
+A fresh schema has no tenants and no users. Create them once, in a terminal:
 
-For production, a real tenant plus a user with `users.is_super_admin = 1` must
-be created. There is no ready-made artisan command for the first super-admin
-(`tenant:provision` needs an existing provisioning request). Options, in order:
-1. Write a small idempotent artisan command / seeder (preferred; commit it).
-2. Insert via SQL in the DB container, modelled on `TenantSeeder.php`.
-Note `TenantContext` treats tenant id 1 as the "Master" platform tenant and falls
-back to a synthetic one when it is missing — check whether you want a real id 1.
+```bash
+docker exec -it nexus-php-app php artisan platform:install
+```
+
+It asks for the community's name, its address (`amal` → `app.elwazir.org/amal`),
+its timezone, the administrator's name and email, and a password (typed hidden;
+never pass it on the command line). It creates the platform tenant (id 1), the
+community and a platform super-admin, or nothing at all if something is wrong,
+and refuses to run again once an administrator exists.
+
+Sign in at `https://app.elwazir.org/<slug>/login` and turn on two-factor
+authentication. Further communities are created from `/super-admin`.
+
+New communities ask every new member to verify their email **and** wait for an
+administrator's approval, so outgoing mail must work before the first sign-up.
+Change this under Admin → Settings (open, invite only or closed; approval; email
+verification). Members that staff add or import can sign in straight away. If
+approval is switched on later, members who joined without it need approving.
+
+`php artisan db:seed` creates fake demo data: staging only, never production.
 
 ### 5.7 Reverse proxy and TLS
 Point the vhosts at the localhost ports in §3 and issue certificates

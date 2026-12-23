@@ -722,7 +722,7 @@ HTML;
      * Build a full tenant-scoped frontend URL.
      *
      * @param string $path  Relative path, e.g. '/wallet' or '/events/42'
-     * @return string       Full URL, e.g. 'https://app.project-nexus.ie/hour-timebank/wallet'
+     * @return string       Full URL, e.g. 'https://app.elwazir.org/hour-timebank/wallet'
      */
     public static function tenantUrl(string $path): string
     {

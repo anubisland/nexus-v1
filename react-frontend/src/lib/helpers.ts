@@ -10,6 +10,7 @@
 import type { User } from '@/types/api';
 import { logError } from './logger';
 import i18n from '../i18n';
+import { PLATFORM_DOMAIN } from '@/lib/tenant-routing';
 
 type DateValue = Date | number | string;
 
@@ -17,7 +18,7 @@ type DateValue = Date | number | string;
  * API Base URL for resolving relative image/asset URLs
  * This is the PHP backend URL where uploads are stored
  */
-const API_ASSET_BASE = import.meta.env.VITE_API_BASE?.replace(/\/api$/, '') || (import.meta.env.DEV ? '' : 'https://api.project-nexus.ie');
+const API_ASSET_BASE = import.meta.env.VITE_API_BASE?.replace(/\/api$/, '') || (import.meta.env.DEV ? '' : `https://api.${PLATFORM_DOMAIN}`);
 
 /**
  * Resolve a relative URL to an absolute URL pointing to the API server.
@@ -41,7 +42,7 @@ export function resolveAssetUrl(url: string | null | undefined, fallback?: strin
       const parsed = new URL(url);
       if (parsed.pathname.startsWith('/uploads/')) {
         const apiHost = API_ASSET_BASE ? new URL(API_ASSET_BASE).host : '';
-        const knownLocalDomains = [apiHost, 'hour-timebank.ie', 'app.project-nexus.ie'];
+        const knownLocalDomains = [apiHost, `app.${PLATFORM_DOMAIN}`];
         if (knownLocalDomains.some(d => d && parsed.host === d)) {
           return API_ASSET_BASE + parsed.pathname;
         }

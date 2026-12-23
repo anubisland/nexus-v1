@@ -84,7 +84,7 @@ get_tenants() {
     DB_PASS=$(grep "^DB_PASS=" "$DEPLOY_DIR/.env" 2>/dev/null | cut -d'=' -f2 | tr -d '"')
     DB_NAME=$(grep "^DB_NAME=" "$DEPLOY_DIR/.env" 2>/dev/null | cut -d'=' -f2 | tr -d '"' || echo "nexus")
 
-    local QUERY="SELECT slug, COALESCE(domain, '') as domain FROM tenants WHERE is_active = 1"
+    local QUERY="SELECT CONCAT(COALESCE(slug, ''), '|', COALESCE(domain, '')) FROM tenants WHERE is_active = 1 AND (slug <> '' OR domain <> '')"
     if [ -n "$FILTER_TENANT" ]; then
         QUERY="$QUERY AND slug = '$FILTER_TENANT'"
     fi
@@ -97,14 +97,14 @@ get_tenants() {
 build_manifest() {
     local TENANTS="$1"
     local FRONTEND_URL
-    FRONTEND_URL=$(grep "^FRONTEND_URL=" "$DEPLOY_DIR/.env" 2>/dev/null | cut -d'=' -f2 | tr -d '"' || echo "https://app.project-nexus.ie")
+    FRONTEND_URL=$(grep "^FRONTEND_URL=" "$DEPLOY_DIR/.env" 2>/dev/null | cut -d'=' -f2 | tr -d '"' || echo "https://app.elwazir.org")
     local APP_HOST
     APP_HOST=$(echo "$FRONTEND_URL" | sed 's|https\?://||' | sed 's|/.*||')
 
     echo '{"urls":['
     local FIRST=1
 
-    while IFS=$'\t' read -r SLUG DOMAIN; do
+    while IFS='|' read -r SLUG DOMAIN; do
         local HOST PREFIX
         if [ -n "$DOMAIN" ]; then
             HOST="$DOMAIN"
@@ -125,9 +125,10 @@ build_manifest() {
             fi
 
             local FULL_URL="https://${HOST}${PREFIX}${ROUTE}"
-            local OUT_PATH="/output/${HOST}${ROUTE}/index.html"
+            # The path keeps the slug: communities on the shared host must not overwrite each other
+            local OUT_PATH="/output/${HOST}${PREFIX}${ROUTE}/index.html"
             if [ "$ROUTE" = "/" ]; then
-                OUT_PATH="/output/${HOST}/index.html"
+                OUT_PATH="/output/${HOST}${PREFIX}/index.html"
             fi
 
             echo -n "{\"url\":\"${FULL_URL}\",\"output\":\"${OUT_PATH}\"}"
@@ -188,17 +189,17 @@ main() {
     WORK_DIR=$(mktemp -d)
     cp "$WORKER_SCRIPT" "$WORK_DIR/worker.mjs"
 
+    # Pages that rendered are still installed when others failed
+    local EXIT_CODE=0
     echo "$MANIFEST" | docker run --rm -i \
         --network host \
         -v "$WORK_DIR:/work" \
         -v "$OUTPUT_DIR:/output" \
         -w /work \
         "$PLAYWRIGHT_IMAGE" \
-        bash -c "npm init -y >/dev/null 2>&1 && npm install --no-save playwright >/dev/null 2>&1 && node worker.mjs" 2>&1
+        bash -c "npm init -y >/dev/null 2>&1 && npm install --no-save playwright >/dev/null 2>&1 && node worker.mjs" 2>&1 || EXIT_CODE=$?
 
     rm -rf "$WORK_DIR" 2>/dev/null || true
-
-    local EXIT_CODE=$?
 
     if [ $EXIT_CODE -ne 0 ]; then
         log_warn "Playwright worker exited with code $EXIT_CODE (some pages may have failed)"

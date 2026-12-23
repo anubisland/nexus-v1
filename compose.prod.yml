@@ -108,6 +108,7 @@ services:
       dockerfile: Dockerfile.prod
       args:
         VITE_API_BASE: ${VITE_API_BASE:?set VITE_API_BASE in .env (e.g. https://api.elwazir.org/api)}
+        VITE_PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-elwazir.org}
         VITE_GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
         VITE_GOOGLE_MAPS_MAP_ID: ${GOOGLE_MAPS_MAP_ID:-}
         VITE_SENTRY_DSN: ${SENTRY_DSN_REACT:-}

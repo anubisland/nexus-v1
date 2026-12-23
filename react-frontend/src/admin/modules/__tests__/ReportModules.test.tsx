@@ -120,6 +120,8 @@ vi.mock('@/admin/components/DataTable', () => ({
 }));
 
 vi.mock('@/lib/tenant-routing', () => ({
+  PLATFORM_DOMAIN: 'elwazir.org',
+  isSharedHost: () => ['localhost', '127.0.0.1', 'app.elwazir.org'].includes(window.location.hostname),
   tenantPath: vi.fn((p: string) => `/test${p}`),
 }));
 

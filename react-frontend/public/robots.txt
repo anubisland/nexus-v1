@@ -1,4 +1,4 @@
-# robots.txt for app.project-nexus.ie (React frontend)
+# robots.txt for app.elwazir.org (React frontend)
 # Updated: 2026-04-04
 # Comprehensive: every auth-required route is blocked.
 
@@ -109,4 +109,4 @@ User-agent: Applebot-Extended
 Disallow: /
 
 # Sitemap — dynamically generated, covers all active tenants
-Sitemap: https://app.project-nexus.ie/sitemap.xml
+Sitemap: https://app.elwazir.org/sitemap.xml

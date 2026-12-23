@@ -621,7 +621,7 @@ class Mailer
             throw new \Exception("Could not connect to SMTP host: $errstr ($errno)");
         }
 
-        $ehloHost = $_SERVER['HTTP_HOST'] ?? 'api.project-nexus.ie';
+        $ehloHost = $_SERVER['HTTP_HOST'] ?? 'api.elwazir.org';
 
         $this->read();
         $this->write("EHLO " . $ehloHost);

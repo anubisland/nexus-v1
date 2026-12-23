@@ -94,22 +94,22 @@ describe('tenant-routing', () => {
       expect(result.source).toBe('path');
     });
 
-    it('detects subdomain on project-nexus.ie', () => {
-      mockLocation('hour-timebank.project-nexus.ie', '/dashboard');
+    it('detects subdomain on elwazir.org', () => {
+      mockLocation('hour-timebank.elwazir.org', '/dashboard');
       const result = detectTenantFromUrl();
       expect(result.slug).toBe('hour-timebank');
       expect(result.source).toBe('subdomain');
     });
 
     it('skips reserved subdomain (app) and falls through to path', () => {
-      mockLocation('app.project-nexus.ie', '/my-tenant/feed');
+      mockLocation('app.elwazir.org', '/my-tenant/feed');
       const result = detectTenantFromUrl();
       expect(result.slug).toBe('my-tenant');
       expect(result.source).toBe('path');
     });
 
     it('returns null for reserved subdomain (api)', () => {
-      mockLocation('api.project-nexus.ie', '/');
+      mockLocation('api.elwazir.org', '/');
       const result = detectTenantFromUrl();
       expect(result.slug).toBeNull();
       expect(result.source).toBeNull();
@@ -123,13 +123,13 @@ describe('tenant-routing', () => {
     });
 
     it('lowercases subdomain slugs', () => {
-      mockLocation('HOUR-TIMEBANK.project-nexus.ie', '/');
+      mockLocation('HOUR-TIMEBANK.elwazir.org', '/');
       const result = detectTenantFromUrl();
       expect(result.slug).toBe('hour-timebank');
     });
 
     it('rejects multi-level subdomains', () => {
-      mockLocation('foo.bar.project-nexus.ie', '/');
+      mockLocation('foo.bar.elwazir.org', '/');
       const result = detectTenantFromUrl();
       expect(result.slug).toBeNull();
       expect(result.source).toBeNull();

@@ -920,7 +920,7 @@ class MarketplacePaymentService
     {
         $client = StripeService::client();
 
-        $frontendBase = rtrim(env('REACT_FRONTEND_URL', env('APP_URL', 'https://app.project-nexus.ie')), '/');
+        $frontendBase = rtrim((string) config('app.frontend_url'), '/');
 
         try {
             $accountLink = $client->accountLinks->create([

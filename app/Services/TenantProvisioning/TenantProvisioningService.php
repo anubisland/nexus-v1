@@ -48,6 +48,18 @@ class TenantProvisioningService
         'platform', 'super-admin', 'auth', 'login', 'register', 'static',
         'assets', 'cdn', 'media', 'public', 'private', 'internal',
         'test', 'staging', 'production', 'dev', 'local',
+        // Pages of the site itself (RESERVED_PATHS in react-frontend/src/lib/tenant-routing.ts)
+        'password', 'logout', 'dashboard', 'listings', 'events', 'groups',
+        'messages', 'notifications', 'wallet', 'feed', 'search', 'members',
+        'connections', 'profile', 'settings', 'exchanges', 'achievements', 'leaderboard',
+        'goals', 'volunteering', 'resources', 'organisations', 'federation', 'onboarding',
+        'group-exchanges', 'matches', 'newsletter', 'chat', 'ideation', 'jobs',
+        'polls', 'kb', 'activity', 'skills', 'reviews', 'nexus-score',
+        'verify-email', 'verify-identity', 'explore', 'marketplace', 'contact', 'about',
+        'faq', 'legal', 'terms', 'privacy', 'accessibility', 'cookies',
+        'development-status', 'community-guidelines', 'acceptable-use', 'timebanking-guide', 'partner', 'social-prescribing',
+        'impact-summary', 'impact-report', 'strategic-plan', 'communities', 'local-groups', 'services',
+        'users', 'me', 'admin-legacy', 'broker', 'uploads', 'classic', 'health', 'page',
     ];
 
     public const VALID_CATEGORIES = [

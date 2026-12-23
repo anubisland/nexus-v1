@@ -65,7 +65,7 @@ class BlogService
             $items->pop();
         }
 
-        $baseUrl = rtrim(env('APP_URL', 'https://api.project-nexus.ie'), '/');
+        $baseUrl = rtrim(env('APP_URL', 'https://api.elwazir.org'), '/');
 
         $formatted = $items->map(function (Post $post) use ($baseUrl) {
             return $this->formatPostSummary($post, $baseUrl);
@@ -100,7 +100,7 @@ class BlogService
             ->take($perPage)
             ->get();
 
-        $baseUrl = rtrim(env('APP_URL', 'https://api.project-nexus.ie'), '/');
+        $baseUrl = rtrim(env('APP_URL', 'https://api.elwazir.org'), '/');
 
         return [
             'items' => $items->map(fn (Post $p) => $this->formatPostSummary($p, $baseUrl))->all(),
@@ -125,7 +125,7 @@ class BlogService
             return null;
         }
 
-        $baseUrl = rtrim(env('APP_URL', 'https://api.project-nexus.ie'), '/');
+        $baseUrl = rtrim(env('APP_URL', 'https://api.elwazir.org'), '/');
         $content = $post->html_render ?? $post->content ?? '';
         $wordCount = str_word_count(strip_tags($content));
         $readingTime = max(1, (int) ceil($wordCount / 200));

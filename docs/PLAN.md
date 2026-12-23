@@ -48,6 +48,7 @@ Status: ✅ done · 🔄 in progress · ⏳ next · 🟡 default chosen (owner c
 | 3.5 | Update the handoff document with everything above | ✅ |
 | 3.9 | Event emails and reminders use the community's timezone and the reader's language | ✅ |
 | 3.10 | Volunteer hours an organisation could not afford are paid automatically when its wallet is topped up | ✅ |
+| 3.11 | One command (`platform:install`) creates the first community and administrator; communities open at `app.elwazir.org/<slug>` | ✅ |
 
 ## Phase 4 — Launch
 | # | Task | Status |

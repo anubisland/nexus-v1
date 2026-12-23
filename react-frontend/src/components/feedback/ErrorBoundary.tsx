@@ -18,6 +18,7 @@ import { GlassCard } from '@/components/ui';
 import { logError } from '@/lib/logger';
 import { captureSentryException } from '@/lib/sentry';
 import i18n from 'i18next';
+import { isSharedHost } from '@/lib/tenant-routing';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -66,14 +67,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   handleGoHome = () => {
     // On custom domains (e.g. hour-timebank.ie) the domain IS the tenant identifier —
     // the slug must NOT appear in the path. Only prepend slug on shared hosts where
-    // path-based routing is required (localhost, app.project-nexus.ie).
-    const hostname = window.location.hostname;
-    const isSharedHost =
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      hostname === 'app.project-nexus.ie';
-
-    if (!isSharedHost) {
+    // path-based routing is required (localhost, app.elwazir.org).
+    if (!isSharedHost()) {
       window.location.href = '/';
       return;
     }

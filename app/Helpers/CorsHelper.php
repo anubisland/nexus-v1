@@ -149,7 +149,7 @@ class CorsHelper
 
         $originScheme = parse_url($origin, PHP_URL_SCHEME) ?: 'https';
 
-        // Check subdomain matches (e.g., https://tenant.project-nexus.ie)
+        // Check subdomain matches (e.g., https://tenant.elwazir.org)
         foreach ($allowedOrigins as $allowed) {
             $allowedHost = parse_url($allowed, PHP_URL_HOST);
             if ($allowedHost && str_ends_with($originHost, '.' . $allowedHost)) {

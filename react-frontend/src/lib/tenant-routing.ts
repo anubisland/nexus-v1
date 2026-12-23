@@ -25,7 +25,7 @@ export const RESERVED_SUBDOMAINS = new Set([
 
 /**
  * Reserved top-level path segments — TRS-001 Section 4 (48 entries).
- * Used for R3 (path-based resolution on app.project-nexus.ie).
+ * Used for R3 (path-based resolution on app.elwazir.org).
  * If the first path segment matches, it is a React route, NOT a tenant slug.
  */
 export const RESERVED_PATHS = new Set([
@@ -35,7 +35,7 @@ export const RESERVED_PATHS = new Set([
   'search', 'members', 'connections', 'profile', 'settings', 'exchanges', 'achievements',
   'leaderboard', 'goals', 'volunteering', 'blog', 'resources',
   'organisations', 'federation', 'onboarding', 'group-exchanges', 'matches', 'newsletter',
-  'chat',
+  'chat', 'auth', 'users', 'me',
   // Feature modules added 2026-03-01
   'ideation', 'jobs', 'polls', 'kb', 'activity', 'skills', 'reviews',
   'nexus-score', 'verify-email', 'verify-identity', 'explore', 'marketplace',
@@ -56,15 +56,23 @@ export const RESERVED_PATHS = new Set([
  * Platform domain used for R3 path-based resolution.
  * Path-based tenant slugs only apply on this domain (and localhost for dev).
  */
-const PLATFORM_DOMAIN = 'project-nexus.ie';
+export const PLATFORM_DOMAIN: string = import.meta.env.VITE_PLATFORM_DOMAIN || 'elwazir.org';
+
+/**
+ * Hosts shared by several communities, where the first path segment names the
+ * community. On any other host the domain itself identifies it.
+ */
+export function isSharedHost(hostname: string = window.location.hostname): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === `app.${PLATFORM_DOMAIN}`;
+}
 
 /**
  * Detect tenant slug from the current URL.
  *
  * Implements TRS-001 resolution rules:
  * - R1: Custom domain → not handled here (backend resolves via Host header)
- * - R2: Subdomain of project-nexus.ie → extract subdomain as slug
- * - R3: First path segment on app.project-nexus.ie → extract as slug if not reserved
+ * - R2: Subdomain of elwazir.org → extract subdomain as slug
+ * - R3: First path segment on app.elwazir.org → extract as slug if not reserved
  * - R4: No tenant → return null (show chooser)
  *
  * @returns Object with slug (if detected) and source ('subdomain' | 'path' | null)
@@ -79,7 +87,7 @@ export function detectTenantFromUrl(): { slug: string | null; source: 'subdomain
     return { slug, source: slug ? 'path' : null };
   }
 
-  // R2: Subdomain resolution — {sub}.project-nexus.ie
+  // R2: Subdomain resolution — {sub}.elwazir.org
   if (hostname.endsWith('.' + PLATFORM_DOMAIN)) {
     const subdomain = hostname.slice(0, hostname.length - PLATFORM_DOMAIN.length - 1);
     // Must be a single-level subdomain (no dots)
@@ -97,7 +105,7 @@ export function detectTenantFromUrl(): { slug: string | null; source: 'subdomain
     return { slug: null, source: null };
   }
 
-  // R1: Custom domain — not project-nexus.ie
+  // R1: Custom domain — not elwazir.org
   // The backend resolves tenant from Host header via bootstrap API.
   // We don't extract slug from URL; the bootstrap call handles it.
   // Return null slug but the bootstrap API will resolve tenant from domain.

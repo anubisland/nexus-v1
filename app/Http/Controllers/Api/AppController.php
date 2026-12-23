@@ -45,7 +45,7 @@ class AppController extends BaseApiController
             'New React frontend with HeroUI components',
             'Content moderation system (feed, comments, reviews, reports)',
             'Super admin panel with tenant management',
-            'Updated to app.project-nexus.ie domain',
+            'Updated to app.elwazir.org domain',
             'Bug fixes and performance improvements',
         ],
     ];

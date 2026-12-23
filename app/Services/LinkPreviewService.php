@@ -39,7 +39,7 @@ class LinkPreviewService
     private const CACHE_DAYS = 7;
 
     /** User-Agent string for fetching */
-    private const USER_AGENT = 'NexusBot/1.0 (+https://project-nexus.ie)';
+    private const USER_AGENT = 'NexusBot/1.0 (+https://elwazir.org)';
 
     /** Private/reserved IP ranges for SSRF protection */
     private const PRIVATE_IP_RANGES = [

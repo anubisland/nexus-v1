@@ -7,6 +7,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_BASE: string;
+  readonly VITE_PLATFORM_DOMAIN?: string;
   readonly VITE_TENANT_ID: string;
   readonly VITE_GIPHY_API_KEY?: string;
   readonly VITE_GOOGLE_MAPS_API_KEY?: string;

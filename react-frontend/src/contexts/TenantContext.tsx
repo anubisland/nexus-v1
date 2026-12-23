@@ -29,7 +29,7 @@ import {
 } from 'react';
 import i18n from '@/i18n';
 import { api, tokenManager, fetchCsrfToken } from '@/lib/api';
-import { detectTenantFromUrl, tenantPath as buildTenantPath } from '@/lib/tenant-routing';
+import { detectTenantFromUrl, isSharedHost, tenantPath as buildTenantPath } from '@/lib/tenant-routing';
 import { validateResponseIfPresent } from '@/lib/api-validation';
 import { tenantBootstrapSchema } from '@/lib/api-schemas';
 import { setSentryTenant } from '@/lib/sentry';
@@ -297,19 +297,15 @@ export function TenantProvider({ children, tenantSlug }: TenantProviderProps) {
   }, []);
   const effectiveTenantSlug = tenantSlug || detected.slug || storedSlug;
 
-  // Path-based routing: needed on shared hosts (localhost, app.project-nexus.ie) where
+  // Path-based routing: needed on shared hosts (localhost, app.elwazir.org) where
   // multiple tenants share the same domain and the URL path prefix is the only way to
   // identify the tenant. On custom domains (hour-timebank.ie) or tenant subdomains
-  // (hour-timebank.project-nexus.ie), the domain IS the identifier — no path prefix.
+  // (hour-timebank.elwazir.org), the domain IS the identifier — no path prefix.
   //
   // CRITICAL: This must NOT depend on detected.source, because after a redirect strips
   // the slug from the URL and the user refreshes, detected.source becomes null — causing
   // tenantPath() to stop prepending the slug permanently. Instead, derive from hostname.
-  const isSharedHost = useMemo(() => {
-    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
-    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === 'app.project-nexus.ie';
-  }, []);
-  const usePathBasedSlug = isSharedHost && !!effectiveTenantSlug;
+  const usePathBasedSlug = isSharedHost() && !!effectiveTenantSlug;
 
   /**
    * Fetch tenant bootstrap data
@@ -537,7 +533,7 @@ export function TenantProvider({ children, tenantSlug }: TenantProviderProps) {
    * Preserves the slug in all internal navigation.
    */
   const tenantPath = useCallback((path: string): string => {
-    // Only prepend slug when on a path-based domain (localhost, app.project-nexus.ie).
+    // Only prepend slug when on a path-based domain (localhost, app.elwazir.org).
     // On custom domains (timebank.global), paths stay clean — domain identifies tenant.
     if (!usePathBasedSlug) {
       return path.startsWith('/') ? path : '/' + path;

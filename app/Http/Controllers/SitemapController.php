@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Domain detection:
  *   1. Tenant custom domain (hour-timebank.ie) → that tenant's content
- *   2. Main app domain (app.project-nexus.ie) → all tenants without custom domains
+ *   2. Main app domain (app.elwazir.org) → all tenants without custom domains
  *   3. Any other domain serving the React app → master tenant's content
  *
  * URLs in the sitemap always use the requesting domain — no cross-domain leaks.
@@ -33,7 +33,7 @@ class SitemapController
     {
         $host = $request->header('X-Sitemap-Host', $request->getHost());
         $baseUrl = 'https://' . $host;
-        $frontendHost = parse_url(env('FRONTEND_URL', 'https://app.project-nexus.ie'), PHP_URL_HOST);
+        $frontendHost = parse_url(env('FRONTEND_URL', 'https://app.elwazir.org'), PHP_URL_HOST);
 
         // 1. Check if this domain belongs to a specific tenant
         $tenant = DB::selectOne(
@@ -53,7 +53,7 @@ class SitemapController
             return $this->xmlResponse($xml);
         }
 
-        // 3. Any other domain (e.g., api.project-nexus.ie accessed directly)
+        // 3. Any other domain (e.g., api.elwazir.org accessed directly)
         //    Reuse the app domain sitemap — it already uses FRONTEND_URL for
         //    base URLs. Never generate content URLs pointing to the API domain.
         $xml = $service->generateForAppDomain();

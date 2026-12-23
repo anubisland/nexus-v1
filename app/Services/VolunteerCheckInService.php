@@ -256,7 +256,7 @@ class VolunteerCheckInService
             return null;
         }
 
-        $baseUrl = config('app.url', 'https://api.project-nexus.ie');
+        $baseUrl = config('app.url', 'https://api.elwazir.org');
 
         return [
             'id' => $checkin->id,

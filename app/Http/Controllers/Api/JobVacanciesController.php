@@ -2287,7 +2287,7 @@ class JobVacanciesController extends BaseApiController
             $description .= "\\nNotes: {$interview->location_notes}";
         }
 
-        $uid = "interview-{$interview->id}@" . config('app.url', 'project-nexus.ie');
+        $uid = "interview-{$interview->id}@" . config('app.url', 'elwazir.org');
         $now = now()->format('Ymd\THis\Z');
         $dtStart = $start->format('Ymd\THis\Z');
         $dtEnd = $end->format('Ymd\THis\Z');

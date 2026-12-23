@@ -121,7 +121,7 @@ class UrlHelper
             return true;
         }
 
-        // Check for subdomain matches (e.g., tenant.project-nexus.ie)
+        // Check for subdomain matches (e.g., tenant.elwazir.org)
         foreach ($allowedHosts as $allowed) {
             if (str_ends_with($host, '.' . $allowed)) {
                 return true;
@@ -181,7 +181,7 @@ class UrlHelper
      * Get the base URL for the current tenant/request.
      * Used for converting relative URLs to absolute in API responses.
      *
-     * @return string Base URL (e.g., 'https://project-nexus.ie')
+     * @return string Base URL (e.g., 'https://elwazir.org')
      */
     public static function getBaseUrl(): string
     {

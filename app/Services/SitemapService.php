@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Schema;
  * Multi-tenant aware: produces a sitemap index listing per-tenant sitemaps,
  * and per-tenant sitemaps containing all public content URLs.
  *
- * Content URLs point to the React frontend (app.project-nexus.ie).
+ * Content URLs point to the React frontend (app.elwazir.org).
  * Sitemap XML is served from the API backend.
  *
  * Respects feature/module gates per tenant — only includes content types
@@ -46,7 +46,7 @@ class SitemapService
 
             // Use the frontend URL for sub-sitemap references so Google finds
             // them on the same domain as the content URLs.
-            $frontendBase = rtrim(env('FRONTEND_URL', 'https://app.project-nexus.ie'), '/');
+            $frontendBase = rtrim(env('FRONTEND_URL', 'https://app.elwazir.org'), '/');
             $sitemaps = [];
 
             foreach ($tenants as $tenant) {
@@ -86,7 +86,7 @@ class SitemapService
     }
 
     /**
-     * Generate a combined sitemap for app.project-nexus.ie.
+     * Generate a combined sitemap for app.elwazir.org.
      * Includes all tenants that don't have their own custom domain,
      * with URLs prefixed by /{tenant-slug}/.
      */
@@ -97,7 +97,7 @@ class SitemapService
                 "SELECT id, slug, domain, features, configuration FROM tenants WHERE is_active = 1 ORDER BY id"
             );
 
-            $frontendBase = rtrim(env('FRONTEND_URL', 'https://app.project-nexus.ie'), '/');
+            $frontendBase = rtrim(env('FRONTEND_URL', 'https://app.elwazir.org'), '/');
             $allUrls = [];
 
             foreach ($tenants as $tenant) {
@@ -691,7 +691,7 @@ class SitemapService
         }
 
         $frontendBase = rtrim(
-            env('FRONTEND_URL', 'https://app.project-nexus.ie'),
+            env('FRONTEND_URL', 'https://app.elwazir.org'),
             '/'
         );
 
@@ -708,7 +708,7 @@ class SitemapService
      */
     private function getApiBaseUrl(): string
     {
-        return rtrim(env('APP_URL', 'https://api.project-nexus.ie'), '/');
+        return rtrim(env('APP_URL', 'https://api.elwazir.org'), '/');
     }
 
     /**
