@@ -138,22 +138,6 @@ class SendWelcomeNotification implements ShouldQueue
         $hashedToken = password_hash($token, PASSWORD_DEFAULT);
         $expiresAt = date('Y-m-d H:i:s', time() + 86400); // 24 hours
 
-        // Ensure table exists
-        DB::statement("
-            CREATE TABLE IF NOT EXISTS `email_verification_tokens` (
-                `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                `user_id` INT UNSIGNED NOT NULL,
-                `tenant_id` INT(11) NOT NULL,
-                `token` VARCHAR(255) NOT NULL,
-                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                `expires_at` TIMESTAMP NOT NULL,
-                INDEX `idx_user_id` (`user_id`),
-                INDEX `idx_tenant_id` (`tenant_id`),
-                INDEX `idx_tenant_user` (`tenant_id`, `user_id`),
-                INDEX `idx_expires_at` (`expires_at`)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-        ");
-
         // Clean up old tokens for this user
         DB::delete(
             "DELETE FROM email_verification_tokens WHERE user_id = ? AND tenant_id = ?",

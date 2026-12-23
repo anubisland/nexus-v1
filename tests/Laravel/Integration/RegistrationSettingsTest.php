@@ -48,6 +48,8 @@ class RegistrationSettingsTest extends TestCase
     public function test_open_community_accepts_and_closed_community_refuses(): void
     {
         $this->signUp('first@example.org')->assertStatus(201);
+        // Creating a table while signing someone up would commit whatever is open
+        $this->assertTrue(DB::getPdo()->inTransaction());
 
         $this->setting('registration_mode', 'closed');
 
