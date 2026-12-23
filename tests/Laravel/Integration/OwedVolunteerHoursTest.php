@@ -134,6 +134,28 @@ class OwedVolunteerHoursTest extends TestCase
         $this->assertSame(['3.50', '0.50'], $this->balances());
     }
 
+    public function test_coordinator_cannot_approve_their_own_support_hours(): void
+    {
+        $coordinator = User::factory()->forTenant($this->testTenantId)->admin()->create(['balance' => 0]);
+        DB::table('vol_organizations')->where('id', $this->org)->update(['balance' => 10]);
+        $log = function (int $supporter) use ($coordinator): array {
+            $relationship = (int) DB::table('caring_support_relationships')->insertGetId([
+                'tenant_id' => $this->testTenantId, 'supporter_id' => $supporter, 'recipient_id' => $this->owner,
+                'organization_id' => $this->org, 'title' => 'Weekly visit', 'frequency' => 'weekly', 'status' => 'active',
+                'start_date' => '2026-12-01', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            return app(\App\Services\CaringSupportRelationshipService::class)->logHours(
+                $this->testTenantId, $relationship, ['date' => '2026-12-01', 'hours' => 2], $coordinator->id
+            )['log'];
+        };
+
+        $this->assertSame('pending', $log($coordinator->id)['status']);
+        $this->assertEquals(10, DB::table('vol_organizations')->where('id', $this->org)->value('balance'));
+        $this->assertSame('paid', $log($this->volunteer)['payment_result']);
+        $this->assertSame(['2.00', '8.00'], $this->balances());
+    }
+
     public function test_already_paid_entry_does_not_block_later_ones(): void
     {
         $first = $this->approve(1);

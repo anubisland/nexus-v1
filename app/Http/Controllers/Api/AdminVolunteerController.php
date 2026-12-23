@@ -572,7 +572,7 @@ class AdminVolunteerController extends BaseApiController
     /** POST /api/v2/admin/volunteering/applications/{id}/approve */
     public function approveApplication($id): JsonResponse
     {
-        $this->requireAdmin();
+        $adminId = $this->requireAdmin();
         if (!TenantContext::hasFeature('volunteering')) {
             return $this->respondWithError('FEATURE_DISABLED', __('api.service_unavailable'), null, 403);
         }
@@ -593,6 +593,11 @@ class AdminVolunteerController extends BaseApiController
 
             if (!$app) {
                 return $this->respondWithError('NOT_FOUND', __('api.not_found', ['model' => 'Application']), null, 404);
+            }
+
+            // Being accepted can lead to paid hours, so nobody accepts themselves.
+            if ((int) $app->user_id === $adminId) {
+                return $this->respondWithError('FORBIDDEN', __('api.cannot_approve_own_application'), null, 403);
             }
 
             if ($app->status !== 'pending') {

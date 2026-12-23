@@ -48,6 +48,16 @@ class VolunteerControllerTest extends TestCase
         ]);
     }
 
+    private function acceptAsVolunteer(int $userId, int $orgId): void
+    {
+        $opportunityId = DB::table('vol_opportunities')->insertGetId([
+            'tenant_id' => $this->testTenantId, 'organization_id' => $orgId, 'title' => 'Visits', 'description' => 'Visits', 'created_at' => now(),
+        ]);
+        DB::table('vol_applications')->insert([
+            'tenant_id' => $this->testTenantId, 'opportunity_id' => $opportunityId, 'user_id' => $userId, 'status' => 'approved', 'created_at' => now(),
+        ]);
+    }
+
     private function setCaringWorkflowApprovalRequired(bool $approvalRequired): void
     {
         DB::table('tenant_settings')->updateOrInsert(
@@ -186,6 +196,7 @@ public function test_apply_requires_auth(): void
         $owner = User::factory()->forTenant($this->testTenantId)->create(['balance' => 0]);
         $volunteer = User::factory()->forTenant($this->testTenantId)->create(['balance' => 3]);
         $orgId = $this->createVolunteerOrganisation($owner->id, 20.00, true);
+        $this->acceptAsVolunteer($volunteer->id, $orgId);
         $this->setCaringWorkflowApprovalRequired(false);
 
         $logId = VolunteerService::logHours($volunteer->id, [
@@ -217,11 +228,49 @@ public function test_apply_requires_auth(): void
         $this->assertSame(2, (int) $walletTransaction->amount);
     }
 
-    public function test_auto_approved_hours_with_insufficient_org_balance_stay_approved_without_wallet_credit(): void
+    public function test_hours_for_an_org_that_never_accepted_the_member_are_not_paid_without_review(): void
+    {
+        $owner = User::factory()->forTenant($this->testTenantId)->create(['balance' => 0]);
+        $stranger = User::factory()->forTenant($this->testTenantId)->create(['balance' => 0]);
+        $orgId = $this->createVolunteerOrganisation($owner->id, 20.00, true);
+        $this->setCaringWorkflowApprovalRequired(false);
+
+        VolunteerService::logHours($stranger->id, [
+            'organization_id' => $orgId, 'date' => now()->subDay()->toDateString(), 'hours' => 5,
+        ]);
+
+        $this->assertSame('pending', VolunteerService::getLastLogStatus());
+        $this->assertEquals(20.00, (float) DB::table('vol_organizations')->where('id', $orgId)->value('balance'));
+    }
+
+    public function test_an_organisation_manager_cannot_pay_themselves(): void
+    {
+        $owner = User::factory()->forTenant($this->testTenantId)->admin()->create(['balance' => 0]);
+        $orgId = $this->createVolunteerOrganisation($owner->id, 20.00, true);
+        $this->acceptAsVolunteer($owner->id, $orgId);
+        $application = (int) DB::table('vol_applications')->where('user_id', $owner->id)->value('id');
+        DB::table('vol_applications')->where('id', $application)->update(['status' => 'pending']);
+
+        $this->assertFalse(VolunteerService::handleApplication($application, $owner->id, 'approve'));
+        Sanctum::actingAs($owner);
+        $this->apiPost("/v2/admin/volunteering/approvals/{$application}/approve")->assertStatus(403);
+
+        // Even with an application accepted earlier, their own hours wait for somebody else.
+        DB::table('vol_applications')->where('id', $application)->update(['status' => 'approved']);
+        $this->setCaringWorkflowApprovalRequired(false);
+        VolunteerService::logHours($owner->id, [
+            'organization_id' => $orgId, 'date' => now()->subDay()->toDateString(), 'hours' => 5,
+        ]);
+        $this->assertSame('pending', VolunteerService::getLastLogStatus());
+        $this->assertEquals(20.00, (float) DB::table('vol_organizations')->where('id', $orgId)->value('balance'));
+    }
+
+    public function test_unreviewed_hours_the_org_cannot_afford_wait_for_review_instead_of_becoming_a_debt(): void
     {
         $owner = User::factory()->forTenant($this->testTenantId)->create(['balance' => 0]);
         $volunteer = User::factory()->forTenant($this->testTenantId)->create(['balance' => 1]);
         $orgId = $this->createVolunteerOrganisation($owner->id, 1.00, true);
+        $this->acceptAsVolunteer($volunteer->id, $orgId);
         $this->setCaringWorkflowApprovalRequired(false);
 
         $logId = VolunteerService::logHours($volunteer->id, [
@@ -232,7 +281,9 @@ public function test_apply_requires_auth(): void
         ]);
 
         $this->assertNotNull($logId);
-        $this->assertSame('approved', DB::table('vol_logs')->where('id', $logId)->value('status'));
+        $this->assertSame('pending', VolunteerService::getLastLogStatus());
+        $this->assertSame('pending', DB::table('vol_logs')->where('id', $logId)->value('status'));
+        $this->assertNull(DB::table('vol_logs')->where('id', $logId)->value('payment_due_at'));
         $this->assertEquals(1.00, (float) DB::table('vol_organizations')->where('id', $orgId)->value('balance'));
         $this->assertEquals(1, (int) DB::table('users')->where('id', $volunteer->id)->value('balance'));
         $this->assertSame(0, DB::table('vol_org_transactions')->where('vol_log_id', $logId)->count());

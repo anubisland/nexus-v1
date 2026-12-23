@@ -734,6 +734,12 @@ class VolunteerService
             return false;
         }
 
+        // Being accepted can lead to paid hours, so nobody accepts themselves.
+        if ($action === 'approve' && (int) $app->user_id === $adminUserId) {
+            self::$errors[] = ['code' => 'FORBIDDEN', 'message' => __('api.cannot_approve_own_application')];
+            return false;
+        }
+
         $status = $action === 'approve' ? 'approved' : 'declined';
 
         try {
@@ -1062,9 +1068,15 @@ class VolunteerService
 
         try {
             $status = self::resolveCaringHourLogStatus($userId, $tenantId, $policy);
+            // Skipping review must not let the organisation's own managers, or someone who never
+            // volunteered there, draw on its wallet.
+            if ($status === 'approved' && (bool) $org->auto_pay_enabled
+                && (self::managesOrganization($userId, $org, $tenantId) || !self::volunteersFor($userId, (int) $org->id, $tenantId))) {
+                $status = 'pending';
+            }
             $logId = null;
 
-            DB::transaction(function () use ($tenantId, $userId, $data, $status, $org, &$logId): void {
+            DB::transaction(function () use ($tenantId, $userId, $data, &$status, $org, &$logId): void {
                 DB::insert(
                     "INSERT INTO vol_logs (tenant_id, user_id, organization_id, opportunity_id, date_logged, hours, description, status, created_at)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())",
@@ -1092,9 +1104,9 @@ class VolunteerService
                         (float) $data['hours'],
                     );
                     if ($payment !== 'paid') {
-                        Log::warning('VolunteerService::logHours approved but not paid', [
-                            'tenant_id' => $tenantId, 'org_id' => (int) $org->id, 'log_id' => $logId, 'reason' => $payment,
-                        ]);
+                        // Nobody has reviewed these hours, so they wait for a person instead of becoming a debt.
+                        $status = 'pending';
+                        DB::update("UPDATE vol_logs SET status = 'pending' WHERE id = ? AND tenant_id = ?", [$logId, $tenantId]);
                     }
                 }
             });
@@ -1792,6 +1804,30 @@ class VolunteerService
         return 'pending';
     }
 
+    private static function managesOrganization(int $userId, object $org, int $tenantId): bool
+    {
+        return (int) $org->user_id === $userId || DB::table('org_members')
+            ->where('tenant_id', $tenantId)
+            ->where('organization_id', (int) $org->id)
+            ->where('user_id', $userId)
+            ->where('status', 'active')
+            ->whereIn('role', ['owner', 'admin'])
+            ->exists();
+    }
+
+    /** Whether the organisation accepted this member for one of its opportunities. */
+    private static function volunteersFor(int $userId, int $organizationId, int $tenantId): bool
+    {
+        return DB::table('vol_applications as a')
+            ->join('vol_opportunities as o', 'o.id', '=', 'a.opportunity_id')
+            ->where('a.user_id', $userId)
+            ->where('a.tenant_id', $tenantId)
+            ->where('a.status', 'approved')
+            ->where('o.organization_id', $organizationId)
+            ->where('o.tenant_id', $tenantId)
+            ->exists();
+    }
+
     private static function applyVolunteerAutoPayment(
         int $tenantId,
         int $organizationId,
@@ -1808,8 +1844,6 @@ class VolunteerService
         );
 
         if (!$orgLocked || (float) $orgLocked->balance < $hours) {
-            OwedVolunteerHoursService::record($tenantId, $logId);
-
             return 'insufficient_balance';
         }
 

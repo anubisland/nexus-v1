@@ -704,6 +704,7 @@ return [
     // ============================================
     // ADMIN — VOLUNTEER (additional)
     // ============================================
+    'cannot_approve_own_application' => 'لا يمكنك قبول طلبك بنفسك',
     'cannot_verify_own_hours' => 'لا يمكنك اعتماد ساعاتك بنفسك',
     'only_pending_can_be_verified'         => 'يمكن التحقق من الساعات المعلّقة فقط',
 

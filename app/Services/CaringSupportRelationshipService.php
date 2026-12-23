@@ -304,7 +304,10 @@ class CaringSupportRelationshipService
             return ['success' => false, 'code' => 'ALREADY_EXISTS'];
         }
 
-        $status = $this->resolveLogStatus($tenantId, $coordinatorId);
+        // Approval can pay out credits, so a coordinator's own hours need another reviewer.
+        $status = (int) $relationship->supporter_id === $coordinatorId
+            ? 'pending'
+            : $this->resolveLogStatus($tenantId, $coordinatorId);
         $description = trim((string) ($input['description'] ?? ''));
         if ($description === '') {
             $description = (string) $relationship->title;
