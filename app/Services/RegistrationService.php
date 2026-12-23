@@ -56,7 +56,8 @@ class RegistrationService
         if ($mode === 'closed') {
             return ['error' => __('api.reg_closed')];
         }
-        $inviteCode = $mode === 'invite_only' ? trim((string) ($data['invite_code'] ?? '')) : null;
+        $inviteCode = $data['invite_code'] ?? '';
+        $inviteCode = $mode === 'invite_only' ? trim(is_string($inviteCode) ? $inviteCode : '') : null;
         if ($inviteCode !== null && ! InviteCodeService::validate($tenantId, $inviteCode)['valid']) {
             return ['error' => __('api.reg_invite_code_invalid')];
         }

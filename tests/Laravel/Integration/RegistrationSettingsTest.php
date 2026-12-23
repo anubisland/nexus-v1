@@ -66,7 +66,11 @@ class RegistrationSettingsTest extends TestCase
             'max_uses' => 1, 'uses_count' => 0, 'is_active' => 1,
         ]);
 
-        $this->signUp('none@example.org')->assertStatus(422);
+        // Three requests at most: sign-up is limited to three per five minutes
+        $this->apiPost('/v2/auth/register', [
+            'first_name' => 'Sara', 'last_name' => 'Ali', 'email' => 'none@example.org',
+            'password' => 'SecurePass123!', 'invite_code' => ['GOODCODE'],
+        ])->assertStatus(422);
         $this->signUp('one@example.org', 'goodcode')->assertStatus(201);
         $this->signUp('two@example.org', 'GOODCODE')->assertStatus(422);
 
