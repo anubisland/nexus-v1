@@ -1,7 +1,9 @@
 {
+  "vol_org_wallet.hours_not_owed": "These hours have already been paid",
+  "vol_hours.owed_paid": "The organization has paid your {{hours}} approved hours. They're now in your wallet!",
   "vol_hours.approved_paid": "Your {{hours}} hours were approved and added to your wallet!",
-  "vol_hours.approved_unpaid": "Your {{hours}} hours were approved, but the organization's wallet doesn't have enough hours to pay them yet. We've let the organization know.",
-  "vol_hours.org_wallet_short": "You approved {{hours}} hours for a volunteer, but your organization's wallet doesn't have enough hours to pay them. Please add hours to the wallet.",
+  "vol_hours.approved_unpaid": "Your {{hours}} hours were approved, but the organization's wallet doesn't have enough hours right now. They'll be added to your wallet automatically once it's topped up.",
+  "vol_hours.org_wallet_short": "You approved {{hours}} hours for a volunteer, but your organization's wallet doesn't have enough hours. Top it up and they'll be paid automatically.",
   "vol_hours.approved": "Your {{hours}} volunteering hours were approved!",
   "vol_hours.declined": "Your log of {{hours}} volunteering hours was declined.",
     "org_wallet.amount_must_be_greater_than_zero": "Amount must be greater than zero",

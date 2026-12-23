@@ -704,6 +704,7 @@ return [
     // ============================================
     // ADMIN — VOLUNTEER (additional)
     // ============================================
+    'cannot_verify_own_hours' => 'You cannot verify your own logged hours',
     'only_pending_can_be_verified'         => 'Only pending hours can be verified',
 
     // ============================================

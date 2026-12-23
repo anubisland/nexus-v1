@@ -261,9 +261,8 @@ with config values. Notable ones:
 - **Credit Commons partners are read-only** (`config/credit_commons.php`). Before
   enabling writes, build per-payment approval by the paying member and tie each
   entry to the partner that created it.
-- **Volunteer hours an organisation could not afford stay unpaid.** They are
-  approved and both sides are notified, but nothing pays them later when the
-  organisation tops up its wallet. Not built yet.
+- **Volunteer hours an organisation cannot afford** are paid automatically, oldest
+  first, when its wallet is topped up (deposit or admin adjustment, auto-pay on).
 - **Migrations to expect on first deploy:** `users.status` gains `deleted`;
   `notification_queue.tenant_id` is added (it was missing from the schema dump,
   so notifications failed on fresh installs); `users.balance` and

@@ -1288,6 +1288,7 @@ class VolunteerService
                         $paymentResult = 'paid';
                     } else {
                         $paymentResult = 'insufficient_balance';
+                        OwedVolunteerHoursService::record($tenantId, $logId);
                     }
                 }
             });
@@ -1807,6 +1808,8 @@ class VolunteerService
         );
 
         if (!$orgLocked || (float) $orgLocked->balance < $hours) {
+            OwedVolunteerHoursService::record($tenantId, $logId);
+
             return 'insufficient_balance';
         }
 

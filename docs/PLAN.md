@@ -47,6 +47,7 @@ Status: ✅ done · 🔄 in progress · ⏳ next · 🟡 default chosen (owner c
 | 3.4 | Independent security review of everything changed since the fork (no >=80% findings; 3 hardening follow-ups applied) | ✅ |
 | 3.5 | Update the handoff document with everything above | ✅ |
 | 3.9 | Event emails and reminders use the community's timezone and the reader's language | ✅ |
+| 3.10 | Volunteer hours an organisation could not afford are paid automatically when its wallet is topped up | ✅ |
 
 ## Phase 4 — Launch
 | # | Task | Status |

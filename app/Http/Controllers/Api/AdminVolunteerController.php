@@ -6,6 +6,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Services\OwedVolunteerHoursService;
 use App\Services\VolunteerService;
 use App\Services\VolunteerReminderService;
 use Illuminate\Http\JsonResponse;
@@ -304,7 +305,7 @@ class AdminVolunteerController extends BaseApiController
     /** POST /api/v2/admin/volunteering/hours/{id}/verify */
     public function verifyHours(int $id): JsonResponse
     {
-        $this->requireAdmin();
+        $adminId = $this->requireAdmin();
         if (!TenantContext::hasFeature('volunteering')) {
             return $this->respondWithError('FEATURE_DISABLED', __('api.service_unavailable'), null, 403);
         }
@@ -333,11 +334,16 @@ class AdminVolunteerController extends BaseApiController
                 return $this->respondWithError('VALIDATION_ERROR', __('api.only_pending_can_be_verified'), null, 422);
             }
 
+            // Approval can pay out credits, so nobody reviews their own hours.
+            if ((int) $log->user_id === $adminId) {
+                return $this->respondWithError('FORBIDDEN', __('api.cannot_verify_own_hours'), null, 403);
+            }
+
             $newStatus = $action === 'approve' ? 'approved' : 'declined';
-            DB::update(
-                "UPDATE vol_logs SET status = ?, updated_at = NOW() WHERE id = ? AND tenant_id = ?",
-                [$newStatus, $id, $tenantId]
-            );
+            $review = OwedVolunteerHoursService::review($tenantId, $id, $action === 'approve');
+            if (!$review['reviewed']) {
+                return $this->respondWithError('VALIDATION_ERROR', __('api.only_pending_can_be_verified'), null, 422);
+            }
 
             // Send hours approved/declined email notification
             try {
@@ -380,8 +386,10 @@ class AdminVolunteerController extends BaseApiController
             return $this->respondWithData([
                 'id' => $id,
                 'status' => $newStatus,
+                'payment_result' => $review['payment_result'],
             ]);
         } catch (\Exception $e) {
+            Log::error('AdminVolunteerController::verifyHours failed', ['tenant_id' => $tenantId, 'log_id' => $id, 'error' => $e->getMessage()]);
             return $this->respondWithError('SERVER_ERROR', __('api.update_failed', ['resource' => 'hours verification']), null, 500);
         }
     }

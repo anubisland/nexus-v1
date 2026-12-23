@@ -7,7 +7,7 @@
 namespace App\Services;
 
 use App\Core\EmailTemplateBuilder;
-use App\Core\Mailer;
+use App\Jobs\SendTenantEmailJob;
 use App\Core\TenantContext;
 use App\I18n\LocaleContext;
 use Illuminate\Support\Facades\DB;
@@ -180,7 +180,17 @@ class VolOrgWalletService
 
         $tenantId = TenantContext::getId();
 
-        return DB::transaction(function () use ($userId, $volOrgId, $amount, $note, $tenantId) {
+        $result = DB::transaction(function () use ($userId, $volOrgId, $amount, $note, $tenantId) {
+            // Lock the organisation before the user, like the payment paths, so they cannot deadlock
+            $org = DB::selectOne(
+                "SELECT id, name, balance FROM vol_organizations WHERE id = ? AND tenant_id = ? FOR UPDATE",
+                [$volOrgId, $tenantId]
+            );
+
+            if (!$org) {
+                return ['success' => false, 'message' => __('svc_notifications_2.vol_org_wallet.organization_not_found')];
+            }
+
             // Lock user row to prevent concurrent balance changes
             $user = DB::selectOne(
                 "SELECT id, balance, name FROM users WHERE id = ? AND tenant_id = ? FOR UPDATE",
@@ -189,16 +199,6 @@ class VolOrgWalletService
 
             if (!$user) {
                 return ['success' => false, 'message' => __('svc_notifications_2.vol_org_wallet.user_not_found')];
-            }
-
-            // Lock org row BEFORE validating user balance (prevent race condition on org balance_after)
-            $org = DB::selectOne(
-                "SELECT id, name, balance FROM vol_organizations WHERE id = ? AND tenant_id = ? FOR UPDATE",
-                [$volOrgId, $tenantId]
-            );
-
-            if (!$org) {
-                return ['success' => false, 'message' => __('svc_notifications_2.vol_org_wallet.organization_not_found')];
             }
 
             // Balances are DECIMAL(10,2): the user loses exactly what the org gains.
@@ -237,7 +237,7 @@ class VolOrgWalletService
             try {
                 $depositor = DB::table('users')->where('id', $userId)->where('tenant_id', TenantContext::getId())->select(['email', 'first_name', 'name', 'preferred_language'])->first();
                 if ($depositor && !empty($depositor->email)) {
-                    LocaleContext::withLocale($depositor, function () use ($depositor, $result, $userId) {
+                    LocaleContext::withLocale($depositor, function () use ($depositor, $result) {
                         $orgNameSafe  = htmlspecialchars($result['_org_name'] ?? '', ENT_QUOTES, 'UTF-8');
                         $amount       = (float) ($result['_amount'] ?? 0);
                         $walletUrl    = TenantContext::getFrontendUrl() . TenantContext::getSlugPrefix() . '/wallet';
@@ -252,15 +252,14 @@ class VolOrgWalletService
                             ->render();
 
                         $subject = __('emails_misc.vol_org_wallet.deposit_subject', ['org' => $result['_org_name'] ?? '']);
-                        if (!Mailer::forCurrentTenant()->send($depositor->email, $subject, $html)) {
-                            Log::warning('[VolOrgWalletService] Deposit confirmation email failed', ['user_id' => $userId]);
-                        }
+                        SendTenantEmailJob::dispatch((int) TenantContext::getId(), $depositor->email, $subject, $html);
                     });
                 }
             } catch (\Throwable $e) {
                 Log::warning('[VolOrgWalletService] depositFromUser email error: ' . $e->getMessage());
             }
             unset($result['_deposit_user_id'], $result['_org_name'], $result['_amount']);
+            $result['new_balance'] = self::settleOwedHours($volOrgId, $result['new_balance']);
         }
 
         return $result;
@@ -285,7 +284,7 @@ class VolOrgWalletService
 
         $tenantId = TenantContext::getId();
 
-        return DB::transaction(function () use ($volOrgId, $volunteerId, $amount, $adminId, $note, $logId, $tenantId) {
+        $result = DB::transaction(function () use ($volOrgId, $volunteerId, $amount, $adminId, $note, $logId, $tenantId) {
             // Lock org row
             $org = DB::selectOne(
                 "SELECT id, name, balance, user_id FROM vol_organizations WHERE id = ? AND tenant_id = ? FOR UPDATE",
@@ -297,7 +296,7 @@ class VolOrgWalletService
             }
 
             if ((float) $org->balance < $amount) {
-                return ['success' => false, 'message' => __('svc_notifications_2.vol_org_wallet.insufficient_organization_balance')];
+                return ['success' => false, 'code' => 'INSUFFICIENT_BALANCE', 'message' => __('svc_notifications_2.vol_org_wallet.insufficient_organization_balance')];
             }
 
             // Lock volunteer user row
@@ -308,6 +307,19 @@ class VolOrgWalletService
 
             if (!$volunteer) {
                 return ['success' => false, 'message' => __('svc_notifications_2.vol_org_wallet.volunteer_not_found')];
+            }
+
+            // Claim the owed hours so two simultaneous top-ups cannot both pay them.
+            if ($logId !== null) {
+                $claimed = DB::update(
+                    "UPDATE vol_logs SET payment_due_at = NULL
+                     WHERE id = ? AND tenant_id = ? AND organization_id = ? AND user_id = ?
+                       AND status = 'approved' AND payment_due_at IS NOT NULL",
+                    [$logId, $tenantId, $volOrgId, $volunteerId]
+                );
+                if ($claimed === 0) {
+                    return ['success' => false, 'code' => 'NOT_OWED', 'message' => __('svc_notifications_2.vol_org_wallet.hours_not_owed')];
+                }
             }
 
             // Balances are DECIMAL(10,2): the org pays exactly what the volunteer receives.
@@ -351,7 +363,7 @@ class VolOrgWalletService
             try {
                 $volunteer = DB::table('users')->where('id', $volunteerId)->where('tenant_id', TenantContext::getId())->select(['email', 'first_name', 'name', 'preferred_language'])->first();
                 if ($volunteer && !empty($volunteer->email)) {
-                    LocaleContext::withLocale($volunteer, function () use ($volunteer, $result, $volunteerId) {
+                    LocaleContext::withLocale($volunteer, function () use ($volunteer, $result) {
                         $orgNameSafe = htmlspecialchars($result['_org_name'] ?? '', ENT_QUOTES, 'UTF-8');
                         $amount      = (float) ($result['_amount'] ?? 0);
                         $walletUrl   = TenantContext::getFrontendUrl() . TenantContext::getSlugPrefix() . '/wallet';
@@ -367,9 +379,7 @@ class VolOrgWalletService
                             ->render();
 
                         $subject = __('emails_misc.vol_org_wallet.payment_subject', ['org' => $result['_org_name'] ?? '']);
-                        if (!Mailer::forCurrentTenant()->send($volunteer->email, $subject, $html)) {
-                            Log::warning('[VolOrgWalletService] Payment confirmation email failed', ['volunteer_id' => $volunteerId]);
-                        }
+                        SendTenantEmailJob::dispatch((int) TenantContext::getId(), $volunteer->email, $subject, $html);
                     });
                 }
             } catch (\Throwable $e) {
@@ -395,7 +405,7 @@ class VolOrgWalletService
 
         $tenantId = TenantContext::getId();
 
-        return DB::transaction(function () use ($volOrgId, $amount, $adminId, $reason, $tenantId) {
+        $result = DB::transaction(function () use ($volOrgId, $amount, $adminId, $reason, $tenantId) {
             $org = DB::selectOne(
                 "SELECT id, balance FROM vol_organizations WHERE id = ? AND tenant_id = ? FOR UPDATE",
                 [$volOrgId, $tenantId]
@@ -422,5 +432,24 @@ class VolOrgWalletService
 
             return ['success' => true, 'message' => __('svc_notifications_2.vol_org_wallet.adjustment_applied'), 'new_balance' => $newBalance];
         });
+
+        if ($result['success'] && $amount > 0) {
+            $result['new_balance'] = self::settleOwedHours($volOrgId, $result['new_balance']);
+        }
+
+        return $result;
+    }
+
+    /** Pay hours the organisation still owes; returns the balance left afterwards. */
+    private static function settleOwedHours(int $volOrgId, float $balance): float
+    {
+        if (OwedVolunteerHoursService::settle($volOrgId) === 0) {
+            return $balance;
+        }
+
+        return (float) DB::table('vol_organizations')
+            ->where('id', $volOrgId)
+            ->where('tenant_id', TenantContext::getId())
+            ->value('balance');
     }
 }

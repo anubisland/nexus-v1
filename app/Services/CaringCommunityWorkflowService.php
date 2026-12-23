@@ -493,6 +493,8 @@ class CaringCommunityWorkflowService
             [$organizationId, $tenantId]
         );
         if (!$orgLocked || (float) $orgLocked->balance < $hours) {
+            OwedVolunteerHoursService::record($tenantId, $logId);
+
             return 'insufficient_balance';
         }
 

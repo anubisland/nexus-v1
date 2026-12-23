@@ -12550,6 +12550,7 @@ CREATE TABLE `vol_logs` (
   `assigned_at` timestamp NULL DEFAULT NULL,
   `escalated_at` timestamp NULL DEFAULT NULL,
   `escalation_note` text DEFAULT NULL,
+  `payment_due_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NULL DEFAULT NULL ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
