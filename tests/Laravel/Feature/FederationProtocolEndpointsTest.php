@@ -35,6 +35,8 @@ class FederationProtocolEndpointsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Off in production until payments need member approval; the protocol is still tested.
+        config(['credit_commons.writes_enabled' => true]);
         FederationApiMiddleware::reset();
         Cache::flush();
 

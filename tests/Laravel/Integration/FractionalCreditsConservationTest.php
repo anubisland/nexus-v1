@@ -231,6 +231,8 @@ class FractionalCreditsConservationTest extends TestCase
         [$payer, $payee] = [$this->member(10), $this->member(0)];
         $controller = app(FederationCreditCommonsController::class);
         $json = fn (array $body) => Request::create('/', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($body));
+        $this->assertSame(403, $controller->createTransaction($json([]))->status(), 'writes are off by default');
+        config(['credit_commons.writes_enabled' => true]);
         $uuid = $controller->proposeTransaction($json(['payer' => (string) $payer, 'payee' => (string) $payee, 'quant' => 2.505]))
             ->getData(true)['data']['uuid'];
 

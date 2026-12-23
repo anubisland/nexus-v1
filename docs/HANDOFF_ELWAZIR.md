@@ -258,9 +258,9 @@ with config values. Notable ones:
 - **Set each community's timezone** (admin → system config, `timezone`, e.g.
   `Africa/Cairo`). Event emails use it; without it they show UTC and say so. The
   website itself converts to the visitor's own timezone.
-- **Do not connect Credit Commons partners yet.** A partner node can charge any
-  member who enabled federated transactions without asking them per payment. Federation is off
-  by default; build member approval first.
+- **Credit Commons partners are read-only** (`config/credit_commons.php`). Before
+  enabling writes, build per-payment approval by the paying member and tie each
+  entry to the partner that created it.
 - **Volunteer hours an organisation could not afford stay unpaid.** They are
   approved and both sides are notified, but nothing pays them later when the
   organisation tops up its wallet. Not built yet.

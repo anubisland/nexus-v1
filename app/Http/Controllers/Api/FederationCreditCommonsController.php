@@ -263,6 +263,10 @@ class FederationCreditCommonsController extends BaseApiController
 
     public function createTransaction(Request $request): JsonResponse
     {
+        if ($refused = $this->refuseWrites()) {
+            return $refused;
+        }
+
         $tenantId = TenantContext::getId();
         $payload = $request->json()->all();
 
@@ -548,6 +552,10 @@ class FederationCreditCommonsController extends BaseApiController
 
     public function transitionTransaction(Request $request, string $uuid, string $destState): JsonResponse
     {
+        if ($refused = $this->refuseWrites()) {
+            return $refused;
+        }
+
         $tenantId = TenantContext::getId();
         $destState = strtoupper($destState);
 
@@ -787,6 +795,10 @@ class FederationCreditCommonsController extends BaseApiController
      */
     public function relayTransaction(Request $request): JsonResponse
     {
+        if ($refused = $this->refuseWrites()) {
+            return $refused;
+        }
+
         $tenantId = TenantContext::getId();
         $payload = $request->json()->all();
 
@@ -926,6 +938,10 @@ class FederationCreditCommonsController extends BaseApiController
      */
     public function proposeTransaction(Request $request): JsonResponse
     {
+        if ($refused = $this->refuseWrites()) {
+            return $refused;
+        }
+
         $tenantId = TenantContext::getId();
         $payload = $request->json()->all();
 
@@ -993,6 +1009,10 @@ class FederationCreditCommonsController extends BaseApiController
      */
     public function validateTransaction(Request $request, string $uuid): JsonResponse
     {
+        if ($refused = $this->refuseWrites()) {
+            return $refused;
+        }
+
         $tenantId = TenantContext::getId();
 
         $entry = DB::table('federation_cc_entries')
@@ -1036,6 +1056,10 @@ class FederationCreditCommonsController extends BaseApiController
      */
     public function commitTransaction(Request $request, string $uuid): JsonResponse
     {
+        if ($refused = $this->refuseWrites()) {
+            return $refused;
+        }
+
         $tenantId = TenantContext::getId();
 
         $entry = DB::table('federation_cc_entries')
@@ -1233,9 +1257,21 @@ class FederationCreditCommonsController extends BaseApiController
     }
 
     /**
+     * Every endpoint that changes entries or balances is refused until two things exist:
+     * approval of each payment by the member who pays, and entries bound to the partner
+     * that created them (any partner can currently act on another partner's entries).
+     * See config/credit_commons.php.
+     */
+    private function refuseWrites(): ?JsonResponse
+    {
+        return config('credit_commons.writes_enabled') === true
+            ? null
+            : $this->ccError('PermissionViolation', 'This node does not accept transactions', 403);
+    }
+
+    /**
      * Partners authenticate as a node, not as the member, so never let one debit a member
-     * who has not enabled federated transactions. Per-payment approval by the member is not built yet
-     * (docs/HANDOFF_ELWAZIR.md section 9): keep Credit Commons partners off until it is.
+     * who has not enabled federated transactions.
      */
     private function acceptsFederation(int $userId, int $tenantId): bool
     {
