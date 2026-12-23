@@ -7,6 +7,7 @@
 namespace App\Services;
 
 use App\Core\TenantContext;
+use App\Exceptions\InsufficientBalanceException;
 use App\I18n\LocaleContext;
 use App\Models\JobApplication;
 use App\Models\JobOffer;
@@ -107,6 +108,62 @@ class JobOfferService
     }
 
     /**
+     * Mark the offer accepted and, for timebank jobs, move the credits from the poster to
+     * the candidate. All or nothing: false when the offer was already answered.
+     *
+     * @throws InsufficientBalanceException when the poster cannot pay (rolls everything back)
+     */
+    private static function settleAcceptedOffer(JobOffer $offer, int $tenantId): bool
+    {
+        return DB::transaction(function () use ($offer, $tenantId): bool {
+            $claimed = JobOffer::where('id', $offer->id)->where('status', 'pending')
+                ->update(['status' => 'accepted', 'responded_at' => now()]);
+            if ($claimed === 0) {
+                return false;
+            }
+
+            $vacancy = $offer->application->vacancy;
+            $amount = $vacancy && $vacancy->type === 'timebank' ? round((float) $vacancy->time_credits, 2) : 0.0;
+            if ($amount > 0) {
+                self::payCandidate($vacancy, (int) $offer->application->user_id, $amount, $tenantId);
+            }
+
+            $offer->application->update(['status' => 'accepted', 'stage' => 'accepted']);
+            $vacancy?->update(['status' => 'filled']);
+
+            return true;
+        });
+    }
+
+    private static function payCandidate(object $vacancy, int $candidateId, float $amount, int $tenantId): void
+    {
+        $posterId = (int) $vacancy->user_id;
+        $debited = DB::update(
+            'UPDATE users SET balance = balance - ? WHERE id = ? AND tenant_id = ? AND balance >= ?',
+            [$amount, $posterId, $tenantId, $amount]
+        );
+        if ($debited === 0) {
+            throw new InsufficientBalanceException("Job #{$vacancy->id}: poster cannot pay {$amount} credits");
+        }
+        $credited = DB::update(
+            'UPDATE users SET balance = balance + ? WHERE id = ? AND tenant_id = ?',
+            [$amount, $candidateId, $tenantId]
+        );
+        if ($credited === 0) {
+            throw new \RuntimeException("Job #{$vacancy->id}: candidate not found");
+        }
+
+        \App\Models\Transaction::create([
+            'sender_id'        => $posterId,
+            'receiver_id'      => $candidateId,
+            'amount'           => $amount,
+            'transaction_type' => 'job_completion',
+            'description'      => $vacancy->title,
+            'status'           => 'completed',
+        ]);
+    }
+
+    /**
      * Accept an offer (candidate accepts).
      *
      * On accept: update application status to 'accepted', update vacancy status to 'filled'.
@@ -144,45 +201,17 @@ class JobOfferService
                 return false;
             }
 
-            $offer->update([
-                'status'       => 'accepted',
-                'responded_at' => now(),  // column added via 2026_03_27_000000 migration
-            ]);
-
-            // Update application status to accepted
-            $offer->application->update([
-                'status' => 'accepted',
-                'stage'  => 'accepted',
-            ]);
-
-            // Update vacancy status to filled
-            if ($offer->application->vacancy) {
-                $offer->application->vacancy->update(['status' => 'filled']);
+            if (! self::settleAcceptedOffer($offer, $tenantId)) {
+                return false;
             }
 
-            // Auto-credit time credits for timebank jobs
+            // Tell the candidate about the credits they received
             try {
                 $vacancy = $offer->application->vacancy;
                 if ($vacancy && $vacancy->type === 'timebank' && $vacancy->time_credits > 0) {
                     $candidateId = (int) $offer->application->user_id;
-                    $creditAmount = (float) $vacancy->time_credits;
+                    $creditAmount = round((float) $vacancy->time_credits, 2);
                     $jobTitle = $vacancy->title ?? 'a timebank job';
-
-                    // Create transaction record
-                    \App\Models\Transaction::create([
-                        'sender_id'        => (int) $vacancy->user_id,
-                        'receiver_id'      => $candidateId,
-                        'amount'           => $creditAmount,
-                        'transaction_type' => 'job_completion',
-                        'description'      => "Time credits earned: {$jobTitle}",
-                        'status'           => 'completed',
-                    ]);
-
-                    // Update balances
-                    DB::table('users')
-                        ->where('id', $candidateId)
-                        ->where('tenant_id', $tenantId)
-                        ->increment('balance', $creditAmount);
 
                     // Notify the candidate about their earned credits
                     $candidate = DB::table('users')
@@ -208,7 +237,7 @@ class JobOfferService
                     });
                 }
             } catch (\Throwable $e) {
-                Log::warning('JobOfferService::accept auto-credit failed', ['error' => $e->getMessage()]);
+                Log::warning('JobOfferService::accept credit notification failed', ['error' => $e->getMessage()]);
             }
 
             // Notify the job poster

@@ -201,13 +201,13 @@ class VolOrgWalletService
                 return ['success' => false, 'message' => __('svc_notifications_2.vol_org_wallet.organization_not_found')];
             }
 
-            // Use floor (not ceil) to prevent phantom debit: user loses same INT as org gains
-            $intAmount = (int) floor($amount);
-            if ($intAmount <= 0) {
+            // Balances are DECIMAL(10,2): the user loses exactly what the org gains.
+            $intAmount = round($amount, 2);
+            if ($intAmount < 0.01) {
                 return ['success' => false, 'message' => __('svc_notifications_2.vol_org_wallet.amount_must_be_at_least_1')];
             }
 
-            if ((int) $user->balance < $intAmount) {
+            if (round((float) $user->balance, 2) < $intAmount) {
                 return ['success' => false, 'message' => __('svc_notifications_2.vol_org_wallet.insufficient_personal_balance')];
             }
             DB::update(
@@ -215,7 +215,7 @@ class VolOrgWalletService
                 [$intAmount, $userId, $tenantId]
             );
 
-            // Credit to org (same INT amount as deducted from user — no phantom credits)
+            // Credit to org (same amount as deducted from user — no phantom credits)
             DB::update(
                 "UPDATE vol_organizations SET balance = balance + ? WHERE id = ? AND tenant_id = ?",
                 [$intAmount, $volOrgId, $tenantId]
@@ -227,7 +227,7 @@ class VolOrgWalletService
             DB::insert("
                 INSERT INTO vol_org_transactions (tenant_id, vol_organization_id, user_id, type, amount, balance_after, description, created_at)
                 VALUES (?, ?, ?, 'deposit', ?, ?, ?, NOW())
-            ", [$tenantId, $volOrgId, $userId, $amount, $newBalance, $note ?: "Deposit from {$user->name}"]);
+            ", [$tenantId, $volOrgId, $userId, $intAmount, $newBalance, $note ?: "Deposit from {$user->name}"]);
 
             return ['success' => true, 'message' => __('svc_notifications_2.vol_org_wallet.deposit_successful'), 'new_balance' => $newBalance, '_deposit_user_id' => $userId, '_org_name' => $org->name, '_amount' => $intAmount];
         });
@@ -239,7 +239,7 @@ class VolOrgWalletService
                 if ($depositor && !empty($depositor->email)) {
                     LocaleContext::withLocale($depositor, function () use ($depositor, $result, $userId) {
                         $orgNameSafe  = htmlspecialchars($result['_org_name'] ?? '', ENT_QUOTES, 'UTF-8');
-                        $amount       = (int) ($result['_amount'] ?? 0);
+                        $amount       = (float) ($result['_amount'] ?? 0);
                         $walletUrl    = TenantContext::getFrontendUrl() . TenantContext::getSlugPrefix() . '/wallet';
                         $firstName    = $depositor->first_name ?? $depositor->name ?? __('emails.common.fallback_name');
 
@@ -310,16 +310,11 @@ class VolOrgWalletService
                 return ['success' => false, 'message' => __('svc_notifications_2.vol_org_wallet.volunteer_not_found')];
             }
 
-            // users.balance is an INT (whole hours). If the org is paying out
-            // a fractional amount, we pay only the integer floor to the
-            // volunteer and retain the fractional remainder in the org balance
-            // so no hours vanish.
-            $intAmount = (int) floor($amount);
-            $fractional = round($amount - $intAmount, 4);
-            $netOrgDebit = $amount - $fractional; // == $intAmount as float
+            // Balances are DECIMAL(10,2): the org pays exactly what the volunteer receives.
+            $intAmount = round($amount, 2);
+            $netOrgDebit = $intAmount;
 
-            // Deduct from org (only the integer portion actually leaves the org;
-            // the fractional remainder stays so it can accumulate with future payouts)
+            // Deduct from org
             DB::update(
                 "UPDATE vol_organizations SET balance = balance - ? WHERE id = ? AND tenant_id = ?",
                 [$netOrgDebit, $volOrgId, $tenantId]
@@ -327,7 +322,7 @@ class VolOrgWalletService
 
             $newOrgBalance = (float) $org->balance - $netOrgDebit;
 
-            // Credit to volunteer (users.balance is INT)
+            // Credit to volunteer
             if ($intAmount > 0) {
                 DB::update(
                     "UPDATE users SET balance = balance + ? WHERE id = ? AND tenant_id = ?",
@@ -340,7 +335,7 @@ class VolOrgWalletService
             DB::insert("
                 INSERT INTO vol_org_transactions (tenant_id, vol_organization_id, user_id, vol_log_id, type, amount, balance_after, description, created_at)
                 VALUES (?, ?, ?, ?, 'volunteer_payment', ?, ?, ?, NOW())
-            ", [$tenantId, $volOrgId, $volunteerId, $logId, -$amount, $newOrgBalance, $description]);
+            ", [$tenantId, $volOrgId, $volunteerId, $logId, -$intAmount, $newOrgBalance, $description]);
 
             // Also record in main transactions table (uses existing 'volunteer' type)
             DB::insert("
@@ -358,7 +353,7 @@ class VolOrgWalletService
                 if ($volunteer && !empty($volunteer->email)) {
                     LocaleContext::withLocale($volunteer, function () use ($volunteer, $result, $volunteerId) {
                         $orgNameSafe = htmlspecialchars($result['_org_name'] ?? '', ENT_QUOTES, 'UTF-8');
-                        $amount      = (int) ($result['_amount'] ?? 0);
+                        $amount      = (float) ($result['_amount'] ?? 0);
                         $walletUrl   = TenantContext::getFrontendUrl() . TenantContext::getSlugPrefix() . '/wallet';
                         $firstName   = $volunteer->first_name ?? $volunteer->name ?? __('emails.common.fallback_name');
 
@@ -393,6 +388,7 @@ class VolOrgWalletService
      */
     public static function adminAdjustment(int $volOrgId, float $amount, int $adminId, string $reason): array
     {
+        $amount = round($amount, 2);
         if ($amount == 0) {
             return ['success' => false, 'message' => __('svc_notifications_2.vol_org_wallet.amount_cannot_be_zero')];
         }

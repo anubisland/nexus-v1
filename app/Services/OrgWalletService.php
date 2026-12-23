@@ -59,6 +59,7 @@ class OrgWalletService
      */
     public function transfer(int $fromOrgId, int $toOrgId, float $amount, int $tenantId, ?string $note = null): bool
     {
+        $amount = round($amount, 2); // DECIMAL(10,2) balances: debit and credit the same stored value
         if ($amount <= 0 || $fromOrgId === $toOrgId) {
             return false;
         }
@@ -108,6 +109,7 @@ class OrgWalletService
      */
     public static function depositToOrg(int $userId, int $orgId, float $amount, ?string $note = null): array
     {
+        $amount = round($amount, 2); // DECIMAL(10,2) balances: debit and credit the same stored value
         if ($amount <= 0) {
             return ['success' => false, 'message' => __('svc_notifications_2.org_wallet.amount_must_be_greater_than_zero')];
         }
@@ -163,6 +165,7 @@ class OrgWalletService
      */
     public static function createTransferRequest(int $orgId, int $requesterId, int $recipientId, float $amount, ?string $description = null): array
     {
+        $amount = round($amount, 2); // DECIMAL(10,2) balances: debit and credit the same stored value
         if ($amount <= 0) {
             return ['success' => false, 'message' => __('svc_notifications_2.org_wallet.amount_must_be_greater_than_zero')];
         }
@@ -369,6 +372,7 @@ class OrgWalletService
      */
     public static function directTransferFromOrg(int $orgId, int $recipientId, float $amount, ?string $note = null, ?int $adminId = null): array
     {
+        $amount = round($amount, 2); // DECIMAL(10,2) balances: debit and credit the same stored value
         if ($amount <= 0) {
             return ['success' => false, 'message' => __('svc_notifications_2.org_wallet.amount_must_be_greater_than_zero')];
         }

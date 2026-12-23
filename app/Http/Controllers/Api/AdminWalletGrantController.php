@@ -114,7 +114,7 @@ class AdminWalletGrantController extends BaseApiController
         $input = $this->getAllInput();
 
         $userId = isset($input['user_id']) ? (int) $input['user_id'] : 0;
-        $amount = isset($input['amount']) ? (float) $input['amount'] : 0;
+        $amount = isset($input['amount']) ? round((float) $input['amount'], 2) : 0;
         $reason = $input['reason'] ?? null;
 
         // Validate required fields

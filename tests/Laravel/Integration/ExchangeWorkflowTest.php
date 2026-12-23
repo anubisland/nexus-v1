@@ -260,6 +260,32 @@ class ExchangeWorkflowTest extends TestCase
         $this->assertEquals('cancelled', $scenario['exchange']->status);
     }
 
+    public function test_fractional_hours_exchange_credits_exactly(): void
+    {
+        // PLAN 3.6: 1.5h must move exactly 1.5 — balances are DECIMAL(10,2).
+        $scenario = $this->createExchangeScenario([
+            'provider'  => ['balance' => 10.00, 'status' => 'active', 'is_approved' => true],
+            'requester' => ['balance' => 10.00, 'status' => 'active', 'is_approved' => true],
+            'exchange'  => ['status' => 'in_progress', 'proposed_hours' => 1.5],
+        ]);
+        $exchangeId = $scenario['exchange']->id;
+
+        Sanctum::actingAs($scenario['provider'], ['*']);
+        $this->apiPost("/v2/exchanges/{$exchangeId}/complete")->assertSuccessful();
+        $this->apiPost("/v2/exchanges/{$exchangeId}/confirm", ['hours' => 1.5])->assertSuccessful();
+
+        Sanctum::actingAs($scenario['requester'], ['*']);
+        $this->apiPost("/v2/exchanges/{$exchangeId}/confirm", ['hours' => 1.5])->assertSuccessful();
+
+        $this->assertSame('completed', ExchangeRequest::find($exchangeId)->status);
+        $balance = fn (int $id) => (string) DB::table('users')->where('id', $id)->value('balance');
+        $this->assertSame('11.50', $balance($scenario['provider']->id));
+        $this->assertSame('8.50', $balance($scenario['requester']->id));
+        $this->assertSame('1.50', (string) DB::table('transactions')
+            ->where('tenant_id', $this->testTenantId)
+            ->where('receiver_id', $scenario['provider']->id)->value('amount'));
+    }
+
     public function test_confirm_requires_positive_hours(): void
     {
         $scenario = $this->createExchangeScenario([

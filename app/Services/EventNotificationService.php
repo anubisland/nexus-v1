@@ -6,6 +6,7 @@
 
 namespace App\Services;
 
+use App\Helpers\EventTime;
 use App\Core\Mailer;
 use App\Core\TenantContext;
 use App\I18n\LocaleContext;
@@ -734,7 +735,7 @@ class EventNotificationService
     private function createReminderNotification(int $userId, object $event, string $reminderType): string
     {
         $title = htmlspecialchars($event->title, ENT_QUOTES, 'UTF-8');
-        $when = date('l, M j \a\t g:i A', strtotime($event->start_time));
+        $when = EventTime::format((string) $event->start_time);
 
         $locationText = '';
         if (!empty($event->is_online) && !empty($event->online_url)) {
@@ -887,7 +888,7 @@ HTML;
 
         $dateHtml = '';
         if (!empty($event->start_time)) {
-            $when = date('l, M j \a\t g:i A', strtotime($event->start_time));
+            $when = EventTime::format((string) $event->start_time);
             $scheduledFor = htmlspecialchars(__('emails.events.cancelled_scheduled_for', ['when' => $when]), ENT_QUOTES, 'UTF-8');
             $dateHtml = "<p style=\"color: #64748b; margin: 4px 0 0; font-size: 14px;\">{$scheduledFor}</p>";
         }
@@ -937,7 +938,7 @@ HTML;
 
         $changesHtml = '';
         if (isset($changes['start_time'])) {
-            $newTime = date('l, M j \a\t g:i A', strtotime($changes['start_time']));
+            $newTime = EventTime::format((string) $changes['start_time']);
             $changesHtml .= "<li style=\"color: #1e293b; margin-bottom: 8px;\"><strong>{$dateTimeLabel}</strong> {$newTime}</li>";
         }
         if (isset($changes['location'])) {
@@ -998,7 +999,7 @@ HTML;
         // Date/time row
         $dateHtml = '';
         if (!empty($event->start_time)) {
-            $when = date('l, F j, Y \a\t g:i A', strtotime($event->start_time));
+            $when = EventTime::format((string) $event->start_time);
             $safeWhen = htmlspecialchars($when, ENT_QUOTES, 'UTF-8');
             $dateHtml = "<p style=\"color: #64748b; margin: 0 0 6px; font-size: 14px;\">&#128197; {$safeWhen}</p>";
         }
@@ -1048,7 +1049,7 @@ HTML;
         $basePath = TenantContext::getSlugPrefix();
         $eventUrl = $baseUrl . $basePath . '/events/' . $event->id;
 
-        $when = date('l, M j \a\t g:i A', strtotime($event->start_time));
+        $when = EventTime::format((string) $event->start_time);
         $heading = $reminderType === '24h'
             ? htmlspecialchars(__('emails.events.reminder_heading_24h'), ENT_QUOTES, 'UTF-8')
             : htmlspecialchars(__('emails.events.reminder_heading_1h'), ENT_QUOTES, 'UTF-8');

@@ -990,6 +990,7 @@ return [
     'exchange_complete_failed'             => 'Unable to complete this exchange',
     'exchange_hours_gt_zero'               => 'hours must be greater than 0',
     'exchange_confirm_failed'              => 'Unable to confirm this exchange',
+    'exchange_requester_insufficient'      => 'The member receiving the service doesn\'t have enough hours to complete this exchange',
     'exchange_completed_credits'           => 'Exchange completed! Credits have been transferred.',
     'exchange_disputed_broker'             => 'Hours recorded. There is a discrepancy - a broker will review.',
     'exchange_hours_confirmed'             => 'Hours confirmed',

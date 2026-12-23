@@ -990,6 +990,7 @@ return [
     'exchange_complete_failed'             => 'تعذّر إكمال هذا التبادل',
     'exchange_hours_gt_zero'               => 'يجب أن تكون hours أكبر من 0',
     'exchange_confirm_failed'              => 'تعذّر تأكيد هذا التبادل',
+    'exchange_requester_insufficient'      => 'رصيد العضو المستفيد من الخدمة لا يكفي لإتمام هذا التبادل',
     'exchange_completed_credits'           => 'اكتمل التبادل! تم تحويل الرصيد.',
     'exchange_disputed_broker'             => 'تم تسجيل الساعات. يوجد اختلاف - سيراجعه منسّق.',
     'exchange_hours_confirmed'             => 'تم تأكيد الساعات',

@@ -79,7 +79,7 @@ class WalletServiceEdgeCasesTest extends TestCase
     //  DECIMAL PRECISION VALIDATION
     // ------------------------------------------------------------------
 
-    public function test_transfer_fails_with_fractional_hours(): void
+    public function test_transfer_fails_with_more_than_two_decimals(): void
     {
         $sender = User::factory()->forTenant($this->testTenantId)->create([
             'balance' => 20.00,
@@ -87,13 +87,13 @@ class WalletServiceEdgeCasesTest extends TestCase
         $receiver = User::factory()->forTenant($this->testTenantId)->create();
 
         $this->expectException(\InvalidArgumentException::class);
-        // Transfers accept whole hours only
-        $this->expectExceptionMessage('Amount must be a whole number of hours');
+        // Balances are DECIMAL(10,2)
+        $this->expectExceptionMessage('Amount can have at most 2 decimal places');
 
         $this->service->transfer($sender->id, [
             'recipient' => $receiver->id,
             'amount' => 1.123,
-            'description' => 'Fractional hours',
+            'description' => 'Too precise',
         ]);
     }
 

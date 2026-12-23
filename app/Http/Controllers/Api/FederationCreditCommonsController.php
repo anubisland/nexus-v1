@@ -268,7 +268,7 @@ class FederationCreditCommonsController extends BaseApiController
 
         $payerPath = $payload['payer'] ?? null;
         $payeePath = $payload['payee'] ?? null;
-        $quant = (float) ($payload['quant'] ?? 0);
+        $quant = round((float) ($payload['quant'] ?? 0), 2); // balances are DECIMAL(10,2)
         $description = $payload['description'] ?? '';
         $workflow = $payload['workflow'] ?? '0|PC-CE=';
 
@@ -289,6 +289,9 @@ class FederationCreditCommonsController extends BaseApiController
         }
         if (!$payeeId) {
             return $this->ccError('UnresolvedAccountnameViolation', "Payee account not found", 400);
+        }
+        if (!$this->acceptsFederation($payerId, $tenantId)) {
+            return $this->ccError('UnresolvedAccountnameViolation', "Payer account not found", 400);
         }
 
         $uuid = (string) Str::uuid();
@@ -562,15 +565,15 @@ class FederationCreditCommonsController extends BaseApiController
                 "Cannot transition from {$entry->state} to {$destState}", 400);
         }
 
+        // Completing must move the balances, which only the commit path does.
+        if ($destState === CreditCommonsAdapter::STATE_COMPLETED) {
+            return $this->commitTransaction($request, $uuid);
+        }
+
         $updates = [
             'state' => $destState,
             'updated_at' => now(),
         ];
-
-        // Handle state-specific side effects
-        if ($destState === CreditCommonsAdapter::STATE_COMPLETED) {
-            $updates['written_at'] = now();
-        }
 
         if ($destState === CreditCommonsAdapter::STATE_ERASED) {
             // Reverse the balance changes and update state atomically whenever the
@@ -581,6 +584,10 @@ class FederationCreditCommonsController extends BaseApiController
             if ($entry->state === CreditCommonsAdapter::STATE_COMPLETED) {
                 DB::beginTransaction();
                 try {
+                    if (!$this->lockEntryInState($entry, $tenantId)) {
+                        DB::rollBack();
+                        return $this->ccError('InvalidStateTransition', 'Transaction state changed, retry', 400);
+                    }
                     $this->reverseTransaction($entry, $tenantId);
 
                     DB::table('federation_cc_entries')
@@ -590,7 +597,8 @@ class FederationCreditCommonsController extends BaseApiController
                     DB::commit();
                 } catch (\Throwable $e) {
                     DB::rollBack();
-                    return $this->ccError('InternalError', 'Failed to erase transaction: ' . $e->getMessage(), 500);
+                    Log::error('[FederationCC] Erase failed', ['uuid' => $uuid, 'error' => $e->getMessage()]);
+                    return $this->ccError('InternalError', 'Failed to erase transaction', 500);
                 }
 
                 return response()->json([
@@ -611,9 +619,15 @@ class FederationCreditCommonsController extends BaseApiController
             return response()->json(null, 204);
         }
 
-        DB::table('federation_cc_entries')
+        // Conditional on the state we checked, so a concurrent commit is never overwritten.
+        $affected = DB::table('federation_cc_entries')
             ->where('id', $entry->id)
+            ->where('tenant_id', $tenantId)
+            ->where('state', $entry->state)
             ->update($updates);
+        if ($affected === 0) {
+            return $this->ccError('InvalidStateTransition', 'Transaction state changed, retry', 400);
+        }
 
         return response()->json([
             'data' => [
@@ -785,12 +799,18 @@ class FederationCreditCommonsController extends BaseApiController
 
         $payerPath = $payload['payer'] ?? null;
         $payeePath = $payload['payee'] ?? null;
-        $quant = (float) ($payload['quant'] ?? 0);
+        $quant = round((float) ($payload['quant'] ?? 0), 2); // balances are DECIMAL(10,2)
         $description = $payload['description'] ?? '';
         $workflow = $payload['workflow'] ?? '0|PC-CE=';
 
         if (!$payerPath || !$payeePath || $quant <= 0) {
             return $this->ccError('MissingParameter', 'Required: payer, payee, quant > 0', 400);
+        }
+
+        // A relay carries a payment from another node. Our own members pay through
+        // POST /transaction, which debits them; accepting them here would mint credits.
+        if (CreditCommonsNodeService::isLocalAccount($payerPath, $tenantId)) {
+            return $this->ccError('UnresolvedAccountnameViolation', 'Relayed payer must be a remote account', 400);
         }
 
         $payeeIsLocal = CreditCommonsNodeService::isLocalAccount($payeePath, $tenantId);
@@ -918,7 +938,7 @@ class FederationCreditCommonsController extends BaseApiController
 
         $payerPath = $payload['payer'] ?? null;
         $payeePath = $payload['payee'] ?? null;
-        $quant = (float) ($payload['quant'] ?? 0);
+        $quant = round((float) ($payload['quant'] ?? 0), 2); // balances are DECIMAL(10,2)
         $description = $payload['description'] ?? '';
         $workflow = $payload['workflow'] ?? '+|PPC-PE+CE-';
 
@@ -989,12 +1009,18 @@ class FederationCreditCommonsController extends BaseApiController
                 "Cannot transition from {$entry->state} to V", 400);
         }
 
-        DB::table('federation_cc_entries')
+        // Conditional, so a concurrent commit cannot be reopened and paid a second time.
+        $affected = DB::table('federation_cc_entries')
             ->where('id', $entry->id)
+            ->where('tenant_id', $tenantId)
+            ->where('state', $entry->state)
             ->update([
                 'state' => CreditCommonsAdapter::STATE_VALIDATED,
                 'updated_at' => now(),
             ]);
+        if ($affected === 0) {
+            return $this->ccError('InvalidStateTransition', 'Transaction state changed, retry', 400);
+        }
 
         return response()->json([
             'data' => [
@@ -1026,12 +1052,21 @@ class FederationCreditCommonsController extends BaseApiController
                 "Cannot transition from {$entry->state} to C", 400);
         }
 
-        $payerId = $this->resolveAccountId($entry->payer, $tenantId);
-        $payeeId = $this->resolveAccountId($entry->payee, $tenantId);
-        $quant = (float) $entry->quant;
+        $quant = round((float) $entry->quant, 2);
 
         DB::beginTransaction();
         try {
+            if (!$this->lockEntryInState($entry, $tenantId)) {
+                DB::rollBack();
+                return $this->ccError('InvalidStateTransition', 'Transaction state changed, retry', 400);
+            }
+            $payerId = $this->localParty($entry->payer, $tenantId);
+            $payeeId = $this->localParty($entry->payee, $tenantId);
+            if ($payerId && !$this->acceptsFederation($payerId, $tenantId)) {
+                DB::rollBack();
+                return $this->ccError('UnresolvedAccountnameViolation', "Payer account not found", 400);
+            }
+
             // Apply balances only when accounts are local. Remote-only entries
             // are recorded as audit rows (relay case).
             if ($payerId) {
@@ -1158,6 +1193,11 @@ class FederationCreditCommonsController extends BaseApiController
             return $exists ? (int) $accountRef : null;
         }
 
+        // "other-node/alice" is not our alice
+        if (!CreditCommonsNodeService::isLocalAccount($accountRef, $tenantId)) {
+            return null;
+        }
+
         // Strip node prefix: "my-node/alice" → "alice"
         $username = str_contains($accountRef, '/')
             ? explode('/', $accountRef, 2)[1]
@@ -1169,7 +1209,52 @@ class FederationCreditCommonsController extends BaseApiController
             ->where('username', $username)
             ->first(['id']);
 
-        return $user ? (int) $user->id : null;
+        if ($user) {
+            return (int) $user->id;
+        }
+
+        // toAccountPath() writes "user-{id}" for members without a username
+        return preg_match('/^user-(\d+)$/', $username, $m) ? $this->resolveAccountId($m[1], $tenantId) : null;
+    }
+
+    /**
+     * The local member behind an account path, or null when the account is on another
+     * node. A local path that no longer resolves is an error: settling only the other
+     * side would create or destroy credits.
+     */
+    private function localParty(string $path, int $tenantId): ?int
+    {
+        if (!CreditCommonsNodeService::isLocalAccount($path, $tenantId)) {
+            return null;
+        }
+
+        return $this->resolveAccountId($path, $tenantId)
+            ?? throw new \RuntimeException("Local account '{$path}' not found");
+    }
+
+    /**
+     * Partners authenticate as a node, not as the member, so never let one debit a member
+     * who has not enabled federated transactions. Per-payment approval by the member is not built yet
+     * (docs/HANDOFF_ELWAZIR.md section 9): keep Credit Commons partners off until it is.
+     */
+    private function acceptsFederation(int $userId, int $tenantId): bool
+    {
+        return DB::table('federation_user_settings as s')
+            ->join('users as u', 'u.id', '=', 's.user_id')
+            ->where('u.id', $userId)
+            ->where('u.tenant_id', $tenantId)
+            ->where('s.federation_optin', 1)->where('s.transactions_enabled_federated', 1)
+            ->exists();
+    }
+
+    /** Lock the entry and confirm it is still in the state the caller validated. */
+    private function lockEntryInState(object $entry, int $tenantId): bool
+    {
+        return DB::table('federation_cc_entries')
+            ->where('id', $entry->id)
+            ->where('tenant_id', $tenantId)
+            ->lockForUpdate()
+            ->value('state') === $entry->state;
     }
 
     /**
@@ -1204,14 +1289,20 @@ class FederationCreditCommonsController extends BaseApiController
      */
     private function reverseTransaction(object $entry, int $tenantId): void
     {
-        $payerId = $this->resolveAccountId($entry->payer, $tenantId);
-        $payeeId = $this->resolveAccountId($entry->payee, $tenantId);
+        $quant = round((float) $entry->quant, 2);
+        $payerId = $this->localParty($entry->payer, $tenantId);
+        $payeeId = $this->localParty($entry->payee, $tenantId);
 
-        if ($payerId && $payeeId) {
+        if ($payeeId) {
+            $affected = DB::update("UPDATE users SET balance = balance - ? WHERE id = ? AND tenant_id = ? AND balance >= ?",
+                [$quant, $payeeId, $tenantId, $quant]);
+            if ($affected === 0) {
+                throw new \RuntimeException('Payee can no longer cover the reversal');
+            }
+        }
+        if ($payerId) {
             DB::update("UPDATE users SET balance = balance + ? WHERE id = ? AND tenant_id = ?",
-                [(float) $entry->quant, $payerId, $tenantId]);
-            DB::update("UPDATE users SET balance = balance - ? WHERE id = ? AND tenant_id = ?",
-                [(float) $entry->quant, $payeeId, $tenantId]);
+                [$quant, $payerId, $tenantId]);
         }
     }
 }

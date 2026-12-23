@@ -291,7 +291,11 @@ class ExchangesController extends BaseApiController
             return $this->respondWithError('VALIDATION_REQUIRED_FIELD', __('api.exchange_hours_gt_zero'), 'hours', 400);
         }
 
-        $success = $this->exchangeWorkflowService->confirmCompletion($id, $userId, $hours);
+        try {
+            $success = $this->exchangeWorkflowService->confirmCompletion($id, $userId, $hours);
+        } catch (\App\Exceptions\InsufficientBalanceException) {
+            return $this->respondWithError('INSUFFICIENT_BALANCE', __('api.exchange_requester_insufficient'), null, 400);
+        }
         if (!$success) {
             return $this->respondWithError('EXCHANGE_ERROR', __('api.exchange_confirm_failed'), null, 400);
         }

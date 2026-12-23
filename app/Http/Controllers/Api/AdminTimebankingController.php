@@ -62,11 +62,11 @@ class AdminTimebankingController extends BaseApiController
 
         return $this->respondWithData([
             'total_transactions' => (int) ($txRow->total_transactions ?? 0),
-            'total_volume' => round((float) ($txRow->total_volume ?? 0), 1),
+            'total_volume' => round((float) ($txRow->total_volume ?? 0), 2),
             'avg_transaction' => round((float) ($txRow->avg_transaction ?? 0), 2),
             'active_alerts' => $activeAlerts,
-            'top_earners' => array_map(fn($r) => ['user_id' => (int) $r->user_id, 'user_name' => $r->user_name, 'amount' => round((float) $r->amount, 1)], $topEarners),
-            'top_spenders' => array_map(fn($r) => ['user_id' => (int) $r->user_id, 'user_name' => $r->user_name, 'amount' => round((float) $r->amount, 1)], $topSpenders),
+            'top_earners' => array_map(fn($r) => ['user_id' => (int) $r->user_id, 'user_name' => $r->user_name, 'amount' => round((float) $r->amount, 2)], $topEarners),
+            'top_spenders' => array_map(fn($r) => ['user_id' => (int) $r->user_id, 'user_name' => $r->user_name, 'amount' => round((float) $r->amount, 2)], $topSpenders),
         ]);
     }
 
@@ -160,7 +160,7 @@ class AdminTimebankingController extends BaseApiController
 
         $userId = $this->inputInt('user_id');
         $rawAmount = $this->input('amount', 0);
-        $amount = (float) $rawAmount;
+        $amount = round((float) $rawAmount, 2);
         $reason = trim($this->input('reason', ''));
 
         if (!$userId) return $this->respondWithError('VALIDATION_ERROR', __('api.user_id_required'), 'user_id', 400);
@@ -273,13 +273,13 @@ class AdminTimebankingController extends BaseApiController
                  JOIN vol_organizations vo ON ow.organization_id = vo.id
                  LEFT JOIN org_members om ON om.organization_id = ow.organization_id AND om.status = 'active'
                  LEFT JOIN (
-                     SELECT organization_id, ROUND(SUM(amount), 1) as total_in
+                     SELECT organization_id, ROUND(SUM(amount), 2) as total_in
                      FROM org_transactions
                      WHERE tenant_id = ? AND receiver_type = 'organization'
                      GROUP BY organization_id
                  ) ot_in ON ot_in.organization_id = ow.organization_id
                  LEFT JOIN (
-                     SELECT organization_id, ROUND(SUM(amount), 1) as total_out
+                     SELECT organization_id, ROUND(SUM(amount), 2) as total_out
                      FROM org_transactions
                      WHERE tenant_id = ? AND sender_type = 'organization'
                      GROUP BY organization_id
@@ -295,9 +295,9 @@ class AdminTimebankingController extends BaseApiController
                     'id' => (int) $row->id,
                     'org_id' => (int) $row->org_id,
                     'org_name' => $row->org_name ?? 'Unknown',
-                    'balance' => round((float) ($row->balance ?? 0), 1),
-                    'total_in' => round((float) ($row->total_in ?? 0), 1),
-                    'total_out' => round((float) ($row->total_out ?? 0), 1),
+                    'balance' => round((float) ($row->balance ?? 0), 2),
+                    'total_in' => round((float) ($row->total_in ?? 0), 2),
+                    'total_out' => round((float) ($row->total_out ?? 0), 2),
                     'member_count' => (int) ($row->member_count ?? 0),
                     'created_at' => $row->created_at ?? '',
                 ];
@@ -361,9 +361,9 @@ class AdminTimebankingController extends BaseApiController
             'last_name' => $row['last_name'],
             'email' => $row['email'],
             'avatar_url' => $row['avatar_url'] ?? null,
-            'balance' => round((float) ($row['balance'] ?? 0), 1),
-            'total_earned' => round((float) ($row['total_earned'] ?? 0), 1),
-            'total_spent' => round((float) ($row['total_spent'] ?? 0), 1),
+            'balance' => round((float) ($row['balance'] ?? 0), 2),
+            'total_earned' => round((float) ($row['total_earned'] ?? 0), 2),
+            'total_spent' => round((float) ($row['total_spent'] ?? 0), 2),
             'transaction_count' => (int) ($row['transaction_count'] ?? 0),
         ], $users);
 

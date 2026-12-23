@@ -10,6 +10,7 @@ namespace App\Services;
 
 use App\Services\CaringCommunity\CaringRegionalPointService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -366,7 +367,8 @@ class CaringSupportRelationshipService
                     $hours,
                     $coordinatorId
                 );
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                Log::error('Regional points award failed', ['tenant_id' => $tenantId, 'log_id' => $logId, 'error' => $e->getMessage()]);
                 $regionalPointsResult = null;
             }
         }
@@ -495,6 +497,7 @@ class CaringSupportRelationshipService
         int $logId,
         float $hours,
     ): string {
+        $hours = round($hours, 2); // DECIMAL(10,2): the org pays exactly what the member receives
         $orgLocked = DB::selectOne(
             "SELECT id, balance FROM vol_organizations WHERE id = ? AND tenant_id = ? FOR UPDATE",
             [$organizationId, $tenantId]
@@ -508,12 +511,11 @@ class CaringSupportRelationshipService
             ->where('id', $organizationId)
             ->update(['balance' => DB::raw('balance - ' . (float) $hours)]);
 
-        $wholeHours = (int) floor($hours);
-        if ($wholeHours > 0) {
+        if ($hours > 0) {
             DB::table('users')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $supporterId)
-                ->increment('balance', $wholeHours);
+                ->increment('balance', $hours);
         }
 
         $description = __('api.caring_support_relationship_payment_description', ['hours' => $hours]);
@@ -533,7 +535,7 @@ class CaringSupportRelationshipService
             'tenant_id' => $tenantId,
             'sender_id' => $organizationOwnerId,
             'receiver_id' => $supporterId,
-            'amount' => $wholeHours,
+            'amount' => $hours,
             'description' => $description,
             'transaction_type' => 'volunteer',
             'status' => 'completed',

@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\Log;
  */
 class GroupExchangeService
 {
+    private const SPLIT_TYPES = ['equal', 'custom', 'weighted'];
+
     public function __construct()
     {
     }
@@ -37,9 +39,9 @@ class GroupExchangeService
             'description'  => trim($data['description'] ?? '') ?: null,
             'organizer_id' => $organizerId,
             'listing_id'   => $data['listing_id'] ?? null,
-            'status'       => $data['status'] ?? 'draft',
-            'split_type'   => $data['split_type'] ?? 'equal',
-            'total_hours'  => (float) ($data['total_hours'] ?? 0),
+            'status'       => 'draft',
+            'split_type'   => in_array($data['split_type'] ?? '', self::SPLIT_TYPES, true) ? $data['split_type'] : 'equal',
+            'total_hours'  => round((float) ($data['total_hours'] ?? 0), 2),
             'broker_id'    => $data['broker_id'] ?? null,
             'broker_notes' => $data['broker_notes'] ?? null,
             'created_at'   => now(),
@@ -68,6 +70,7 @@ class GroupExchangeService
         $participants = DB::table('group_exchange_participants as p')
             ->join('users as u', 'p.user_id', '=', 'u.id')
             ->where('p.group_exchange_id', $id)
+            ->where('u.tenant_id', $tenantId)
             ->select([
                 'p.id as participant_id',
                 'p.user_id',
@@ -175,6 +178,19 @@ class GroupExchangeService
      */
     public function addParticipant(int $exchangeId, int $userId, string $role, float $hours = 0, float $weight = 1.0): bool
     {
+        if (! in_array($role, ['provider', 'receiver'], true) || $hours < 0 || $weight <= 0) {
+            return false;
+        }
+
+        // Members of other communities must not be added (get() would expose their names).
+        $isMember = DB::table('users')
+            ->where('id', $userId)
+            ->where('tenant_id', TenantContext::getId())
+            ->exists();
+        if (! $isMember) {
+            return false;
+        }
+
         // Check if already exists
         $exists = DB::table('group_exchange_participants')
             ->where('group_exchange_id', $exchangeId)
@@ -256,17 +272,25 @@ class GroupExchangeService
             ]);
         }
 
-        DB::table('group_exchange_participants')->insert([
-            'group_exchange_id' => $exchangeId,
-            'user_id'           => $userId,
-            'role'              => $role,
-            'hours'             => $hours,
-            'weight'            => $weight,
-            'confirmed'         => 0,
-            'created_at'        => now(),
-        ]);
+        return DB::transaction(function () use ($exchangeId, $userId, $role, $hours, $weight): bool {
+            $exchange = $this->lockExchange($exchangeId);
+            if (! $exchange || self::isFinal($exchange)) {
+                return false;
+            }
 
-        return true;
+            DB::table('group_exchange_participants')->insert([
+                'group_exchange_id' => $exchangeId,
+                'user_id'           => $userId,
+                'role'              => $role,
+                'hours'             => round($hours, 2),
+                'weight'            => $weight,
+                'confirmed'         => 0,
+                'created_at'        => now(),
+            ]);
+            $this->resetConfirmations($exchangeId); // the others' shares changed
+
+            return true;
+        });
     }
 
     /**
@@ -274,12 +298,22 @@ class GroupExchangeService
      */
     public function removeParticipant(int $exchangeId, int $userId): bool
     {
-        $deleted = DB::table('group_exchange_participants')
-            ->where('group_exchange_id', $exchangeId)
-            ->where('user_id', $userId)
-            ->delete();
+        return DB::transaction(function () use ($exchangeId, $userId): bool {
+            $exchange = $this->lockExchange($exchangeId);
+            if (! $exchange || self::isFinal($exchange)) {
+                return false;
+            }
 
-        return $deleted > 0;
+            $deleted = DB::table('group_exchange_participants')
+                ->where('group_exchange_id', $exchangeId)
+                ->where('user_id', $userId)
+                ->delete();
+            if ($deleted > 0) {
+                $this->resetConfirmations($exchangeId); // the others' shares changed
+            }
+
+            return $deleted > 0;
+        });
     }
 
     /**
@@ -327,19 +361,14 @@ class GroupExchangeService
             $byRole = $participants->groupBy('role');
 
             foreach ($byRole as $roleParticipants) {
-                $totalWeight = $roleParticipants->sum('weight');
-                if ($totalWeight <= 0) {
-                    $totalWeight = $roleParticipants->count();
-                }
+                $weights = $roleParticipants->map(fn ($p) => (float) $p->weight > 0 ? (float) $p->weight : 1.0)->values()->all();
+                $shares = self::splitExactly($totalHours, $weights);
 
-                foreach ($roleParticipants as $p) {
-                    $weight = (float) ($p->weight ?: 1.0);
-                    $hours = ($weight / $totalWeight) * $totalHours;
-
+                foreach ($roleParticipants->values() as $i => $p) {
                     $result[] = [
                         'user_id' => (int) $p->user_id,
                         'role'    => $p->role,
-                        'hours'   => round($hours, 2),
+                        'hours'   => $shares[$i],
                     ];
                 }
             }
@@ -348,20 +377,42 @@ class GroupExchangeService
             $byRole = $participants->groupBy('role');
 
             foreach ($byRole as $roleParticipants) {
-                $count = $roleParticipants->count();
-                $hoursEach = $count > 0 ? round($totalHours / $count, 2) : 0;
+                $shares = self::splitExactly($totalHours, array_fill(0, $roleParticipants->count(), 1.0));
 
-                foreach ($roleParticipants as $p) {
+                foreach ($roleParticipants->values() as $i => $p) {
                     $result[] = [
                         'user_id' => (int) $p->user_id,
                         'role'    => $p->role,
-                        'hours'   => $hoursEach,
+                        'hours'   => $shares[$i],
                     ];
                 }
             }
         }
 
         return $result;
+    }
+
+    /**
+     * Split hours by weight so the shares always add up to exactly $total.
+     *
+     * Rounding each share on its own loses or creates credits (10h / 3 = 3 x 3.33),
+     * so work in hundredths and hand the leftover ones to the first participants.
+     *
+     * @param  float[] $weights
+     * @return float[]
+     */
+    private static function splitExactly(float $total, array $weights): array
+    {
+        $cents = (int) round($total * 100);
+        $sum = array_sum($weights);
+        $shares = array_map(fn ($w) => (int) floor($cents * $w / $sum), $weights);
+
+        $left = $cents - array_sum($shares);
+        for ($i = 0; $i < $left; $i++) {
+            $shares[$i % count($shares)]++;
+        }
+
+        return array_map(fn ($c) => $c / 100, $shares);
     }
 
     /**
@@ -374,18 +425,49 @@ class GroupExchangeService
         $allowed = ['title', 'description', 'split_type', 'total_hours', 'broker_id', 'broker_notes', 'listing_id'];
         $updates = collect($data)->only($allowed)->filter(fn ($v) => $v !== null)->all();
 
-        if (empty($updates)) {
+        // The organizer can open the exchange for confirmation; payout and cancellation
+        // have their own endpoints.
+        $start = ($data['status'] ?? null) === 'pending_confirmation';
+
+        if (empty($updates) && ! $start) {
             return true;
         }
+        if (isset($updates['total_hours'])) {
+            $updates['total_hours'] = round((float) $updates['total_hours'], 2);
+            if ($updates['total_hours'] <= 0) {
+                return false;
+            }
+        }
+        if (isset($updates['split_type']) && ! in_array($updates['split_type'], self::SPLIT_TYPES, true)) {
+            return false;
+        }
 
-        $updates['updated_at'] = now();
+        return DB::transaction(function () use ($id, $tenantId, $updates, $start): bool {
+            $exchange = $this->lockExchange($id);
+            if (! $exchange || self::isFinal($exchange)) {
+                return false;
+            }
+            if ($start) {
+                if (in_array($exchange->status, ['draft', 'pending_participants'], true)) {
+                    $updates['status'] = 'pending_confirmation';
+                } elseif ($exchange->status !== 'pending_confirmation') {
+                    return false;
+                }
+            }
 
-        $affected = DB::table('group_exchanges')
-            ->where('id', $id)
-            ->where('tenant_id', $tenantId)
-            ->update($updates);
+            $termsChanged = (isset($updates['total_hours']) && $updates['total_hours'] !== (float) $exchange->total_hours)
+                || (isset($updates['split_type']) && $updates['split_type'] !== $exchange->split_type);
+            if ($termsChanged) {
+                $this->resetConfirmations($id);
+            }
 
-        return $affected >= 0;
+            DB::table('group_exchanges')
+                ->where('id', $id)
+                ->where('tenant_id', $tenantId)
+                ->update($updates + ['updated_at' => now()]);
+
+            return true;
+        });
     }
 
     /**
@@ -407,6 +489,7 @@ class GroupExchangeService
         $affected = DB::table('group_exchanges')
             ->where('id', $id)
             ->where('tenant_id', $tenantId)
+            ->whereNotIn('status', ['completed', 'cancelled'])
             ->update($updates);
 
         return $affected > 0;
@@ -417,111 +500,189 @@ class GroupExchangeService
      */
     public function confirmParticipation(int $exchangeId, int $userId): bool
     {
-        $affected = DB::table('group_exchange_participants')
-            ->where('group_exchange_id', $exchangeId)
-            ->where('user_id', $userId)
-            ->where('confirmed', 0)
-            ->update([
-                'confirmed'    => 1,
-                'confirmed_at' => now(),
-            ]);
+        return DB::transaction(function () use ($exchangeId, $userId): bool {
+            if ($this->lockExchange($exchangeId)?->status !== 'pending_confirmation') {
+                return false;
+            }
 
-        return $affected > 0;
+            return DB::table('group_exchange_participants')
+                ->where('group_exchange_id', $exchangeId)
+                ->where('user_id', $userId)
+                ->where('confirmed', 0)
+                ->update(['confirmed' => 1, 'confirmed_at' => now()]) > 0;
+        });
     }
 
     /**
      * Complete an exchange: verify all participants confirmed, create wallet transactions.
      *
+     * Everything is read under the exchange lock, which update/add/remove also take, so
+     * the amounts paid are exactly the ones the participants confirmed.
+     *
      * @return array{success: bool, error?: string, transaction_ids?: array}
      */
     public function complete(int $exchangeId): array
     {
-        $tenantId = TenantContext::getId();
-
-        $exchange = DB::table('group_exchanges')
-            ->where('id', $exchangeId)
-            ->where('tenant_id', $tenantId)
-            ->first();
-
-        if (! $exchange) {
-            return ['success' => false, 'error' => 'Exchange not found'];
-        }
-
-        if ($exchange->status === 'completed') {
-            return ['success' => false, 'error' => 'Exchange is already completed'];
-        }
-
-        if ($exchange->status === 'cancelled') {
-            return ['success' => false, 'error' => __('api_controllers_1.group_exchange.exchange_cancelled')];
-        }
-
-        // Check all participants have confirmed
-        $unconfirmed = DB::table('group_exchange_participants')
-            ->where('group_exchange_id', $exchangeId)
-            ->where('confirmed', 0)
-            ->count();
-
-        if ($unconfirmed > 0) {
-            return ['success' => false, 'error' => "Not all participants have confirmed ({$unconfirmed} remaining)"];
-        }
-
-        $split = $this->calculateSplit($exchangeId);
-        if (empty($split)) {
-            return ['success' => false, 'error' => 'No participants to split hours'];
-        }
-
-        $transactionIds = [];
-
-        DB::transaction(function () use ($exchangeId, $exchange, $split, $tenantId, &$transactionIds) {
-            // Create wallet transactions for each participant
-            foreach ($split as $entry) {
-                if ((float) $entry['hours'] <= 0) {
-                    continue;
-                }
-
-                // Providers earn credits, receivers spend them
-                if ($entry['role'] === 'provider') {
-                    // Credit the provider: system (sender=0) sends to provider
-                    $txnId = DB::table('transactions')->insertGetId([
-                        'tenant_id'        => $tenantId,
-                        'sender_id'        => $exchange->created_by,
-                        'receiver_id'      => $entry['user_id'],
-                        'amount'           => (int) $entry['hours'],
-                        'description'      => "Group exchange: {$exchange->title}",
-                        'status'           => 'completed',
-                        'transaction_type' => 'exchange',
-                        'listing_id'       => null,
-                        'created_at'       => now(),
-                    ]);
-                    $transactionIds[] = (int) $txnId;
-
-                    DB::table('users')
-                        ->where('id', $entry['user_id'])
-                        ->where('tenant_id', $tenantId)
-                        ->increment('balance', (int) $entry['hours']);
-                } else {
-                    // Debit the receiver
-                    DB::table('users')
-                        ->where('id', $entry['user_id'])
-                        ->where('tenant_id', $tenantId)
-                        ->decrement('balance', (int) $entry['hours']);
-                }
+        return DB::transaction(function () use ($exchangeId): array {
+            $exchange = $this->lockExchange($exchangeId);
+            $error = $this->completionError($exchange);
+            if ($error !== null) {
+                return ['success' => false, 'error' => $error];
             }
 
-            // Mark exchange as completed
+            $split = $this->calculateSplit($exchangeId);
+            $error = $this->splitError($exchangeId, $split);
+            if ($error !== null) {
+                return ['success' => false, 'error' => $error];
+            }
+
+            $transactionIds = $this->payOut($exchange, $split);
+
             DB::table('group_exchanges')
                 ->where('id', $exchangeId)
-                ->where('tenant_id', $tenantId)
-                ->update([
-                    'status'       => 'completed',
-                    'completed_at' => now(),
-                    'updated_at'   => now(),
-                ]);
-        });
+                ->where('tenant_id', TenantContext::getId())
+                ->update(['status' => 'completed', 'completed_at' => now(), 'updated_at' => now()]);
 
-        return [
-            'success'         => true,
-            'transaction_ids' => $transactionIds,
-        ];
+            return ['success' => true, 'transaction_ids' => $transactionIds];
+        });
+    }
+
+    private function lockExchange(int $exchangeId): ?object
+    {
+        return DB::table('group_exchanges')
+            ->where('id', $exchangeId)
+            ->where('tenant_id', TenantContext::getId())
+            ->lockForUpdate()
+            ->first();
+    }
+
+    private static function isFinal(object $exchange): bool
+    {
+        return in_array($exchange->status, ['completed', 'cancelled'], true);
+    }
+
+    /** Anyone who confirmed agreed to the old terms, so they must confirm again. */
+    private function resetConfirmations(int $exchangeId): void
+    {
+        DB::table('group_exchange_participants')
+            ->where('group_exchange_id', $exchangeId)
+            ->update(['confirmed' => 0, 'confirmed_at' => null]);
+    }
+
+    private function completionError(?object $exchange): ?string
+    {
+        if (! $exchange) {
+            return __('api.not_found', ['model' => 'Exchange']);
+        }
+        if ($exchange->status !== 'pending_confirmation') {
+            return match ($exchange->status) {
+                'completed' => __('api_controllers_1.group_exchange.already_completed'),
+                'cancelled' => __('api_controllers_1.group_exchange.exchange_cancelled'),
+                default     => __('api_controllers_1.group_exchange.not_ready'),
+            };
+        }
+
+        $unconfirmed = DB::table('group_exchange_participants')
+            ->where('group_exchange_id', $exchange->id)
+            ->where('confirmed', 0)
+            ->exists();
+
+        return $unconfirmed ? __('api_controllers_1.group_exchange.unconfirmed') : null;
+    }
+
+    /**
+     * Custom splits are user input: what providers earn must equal what receivers pay,
+     * otherwise completing the exchange would mint (or destroy) credits.
+     */
+    private function splitError(int $exchangeId, array $split): ?string
+    {
+        $earned = array_sum(self::centsByUser($split, 'provider'));
+        $owed = self::centsByUser($split, 'receiver');
+        if ($earned <= 0 || $earned !== array_sum($owed)) {
+            return __('api_controllers_1.group_exchange.split_unbalanced');
+        }
+
+        // Ascending id avoids deadlocks between exchanges that share members.
+        $balances = DB::table('users')
+            ->where('tenant_id', TenantContext::getId())
+            ->whereIn('id', array_column($split, 'user_id'))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('balance', 'id');
+
+        foreach ($split as $entry) {
+            if (! $balances->has($entry['user_id'])) {
+                return __('api.user_not_found');
+            }
+        }
+        foreach ($owed as $userId => $cents) {
+            if ((int) round((float) $balances[$userId] * 100) < $cents) {
+                Log::warning('[GroupExchange] receiver cannot cover their share', [
+                    'exchange_id' => $exchangeId, 'user_id' => $userId,
+                ]);
+
+                return __('api_controllers_1.group_exchange.receiver_insufficient');
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array<int, int> user id => hundredths of an hour */
+    private static function centsByUser(array $split, string $role): array
+    {
+        $cents = [];
+        foreach ($split as $entry) {
+            $amount = (int) round((float) $entry['hours'] * 100);
+            if ($entry['role'] === $role && $amount > 0) {
+                $cents[$entry['user_id']] = $amount;
+            }
+        }
+
+        return $cents;
+    }
+
+    /**
+     * Move the hours from receivers to providers, with one ledger row per pair so every
+     * balance change is explained by the wallet history.
+     *
+     * @return array<int, int> transaction ids
+     */
+    private function payOut(object $exchange, array $split): array
+    {
+        $tenantId = TenantContext::getId();
+        $owed = self::centsByUser($split, 'receiver');
+        $ids = [];
+
+        foreach (self::centsByUser($split, 'provider') as $providerId => $due) {
+            while ($due > 0) {
+                $receiverId = array_key_first($owed);
+                $cents = min($due, $owed[$receiverId]);
+                $due -= $cents;
+                $owed[$receiverId] -= $cents;
+                if ($owed[$receiverId] === 0) {
+                    unset($owed[$receiverId]);
+                }
+                if ($receiverId === $providerId) {
+                    continue; // paying oneself changes nothing
+                }
+
+                $hours = $cents / 100;
+                DB::table('users')->where('id', $receiverId)->where('tenant_id', $tenantId)->decrement('balance', $hours);
+                DB::table('users')->where('id', $providerId)->where('tenant_id', $tenantId)->increment('balance', $hours);
+                $ids[] = (int) DB::table('transactions')->insertGetId([
+                    'tenant_id'        => $tenantId,
+                    'sender_id'        => $receiverId,
+                    'receiver_id'      => $providerId,
+                    'amount'           => $hours,
+                    'description'      => $exchange->title,
+                    'status'           => 'completed',
+                    'transaction_type' => 'exchange',
+                    'created_at'       => now(),
+                ]);
+            }
+        }
+
+        return $ids;
     }
 }

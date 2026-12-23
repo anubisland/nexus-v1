@@ -1218,9 +1218,9 @@ class UsersController extends BaseApiController
 
                 foreach ($users as &$user) {
                     $user['rating'] = $user['rating'] ? (float) $user['rating'] : null;
-                    $user['total_hours_given'] = (int) $user['total_hours_given'];
+                    $user['total_hours_given'] = round((float) $user['total_hours_given'], 2);
                     $user['hours_given'] = $user['total_hours_given'];
-                    $user['total_hours_received'] = (int) $user['total_hours_received'];
+                    $user['total_hours_received'] = round((float) $user['total_hours_received'], 2);
                     $user['offer_count'] = (int) $user['offer_count'];
                     $user['request_count'] = (int) $user['request_count'];
                     $user['is_verified'] = (bool) $user['is_verified'];
@@ -1372,9 +1372,9 @@ class UsersController extends BaseApiController
 
         foreach ($users as &$user) {
             $user['rating'] = $user['rating'] ? (float) $user['rating'] : null;
-            $user['total_hours_given'] = (int) $user['total_hours_given'];
+            $user['total_hours_given'] = round((float) $user['total_hours_given'], 2);
             $user['hours_given'] = $user['total_hours_given'];
-            $user['total_hours_received'] = (int) $user['total_hours_received'];
+            $user['total_hours_received'] = round((float) $user['total_hours_received'], 2);
             $user['offer_count'] = (int) $user['offer_count'];
             $user['request_count'] = (int) $user['request_count'];
             $user['is_verified'] = (bool) $user['is_verified'];

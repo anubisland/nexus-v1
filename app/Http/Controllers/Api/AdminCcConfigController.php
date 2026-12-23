@@ -109,7 +109,15 @@ class AdminCcConfigController extends BaseApiController
         }
 
         // Ensure config exists
-        CreditCommonsNodeService::getNodeConfig($tenantId);
+        $config = CreditCommonsNodeService::getNodeConfig($tenantId);
+
+        // Recorded entries identify local members by "node-slug/username". After a rename
+        // they would look remote, and erasing them would no longer return the credits.
+        if (isset($input['node_slug']) && $input['node_slug'] !== $config->node_slug
+            && DB::table('federation_cc_entries')->where('tenant_id', $tenantId)->exists()) {
+            return $this->respondWithError('VALIDATION_ERROR',
+                'The node slug cannot change once transactions have been recorded', 'node_slug', 422);
+        }
 
         // Update
         CreditCommonsNodeService::updateNodeConfig($tenantId, $input);

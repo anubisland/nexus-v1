@@ -41,11 +41,12 @@ Status: ✅ done · 🔄 in progress · ⏳ next · 🟡 default chosen (owner c
 | 3.1 | Upgrade vitest (closes the last critical dev-tool vulnerability) | ✅ |
 | 3.2 | 🟡 User deletion: anonymise the user, keep transaction and audit records (no cascade-delete of financial history) | ✅ |
 | 3.3 | Tests for the critical paths: sign-up, login, wallet transfer, exchange approval (found and fixed: logged-out refresh tokens still worked; fractional transfers created credits) | ✅ |
-| 3.6 | Fractional hours: move balances/amounts to DECIMAL so 0.5h exchanges work (whole hours enforced meanwhile) | ⏳ |
-| 3.7 | CI runs the PHP test suite (it ran zero tests before) and all PHP tests pass | 🔄 |
+| 3.6 | Fractional hours: balances/amounts are DECIMAL(10,2), so 0.5h exchanges work. The review also fixed: community fund (every operation failed), group exchanges (could never be started or paid), hours changed after confirmation, volunteer hours payable twice, job offers creating credits | ✅ |
+| 3.7 | CI runs the PHP test suite (it ran zero tests before) and all PHP tests pass | ✅ |
 | 3.8 | Fix remaining bugs found by the test repair: match preferences save, poll ranking, cross-tenant lookups (help feedback, resend verification, newsletter unsubscribe), group join error mapping; resend-verification per-email cooldown + queued send (no account enumeration) | ✅ |
 | 3.4 | Independent security review of everything changed since the fork (no >=80% findings; 3 hardening follow-ups applied) | ✅ |
 | 3.5 | Update the handoff document with everything above | ✅ |
+| 3.9 | Event emails and reminders use the community's timezone and the reader's language | ✅ |
 
 ## Phase 4 — Launch
 | # | Task | Status |

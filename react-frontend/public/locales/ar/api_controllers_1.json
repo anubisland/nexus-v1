@@ -215,6 +215,13 @@
     "challenge_deleted": "تم حذف التحدي"
   },
   "group_exchange": {
+        "already_completed": "اكتمل هذا التبادل بالفعل",
+        "not_ready": "ابدأ التبادل قبل إكماله",
+        "unconfirmed": "لم يؤكد بعض المشاركين ساعاتهم بعد",
+        "receiver_insufficient": "رصيد أحد المستفيدين لا يكفي لتغطية حصته من الساعات",
+        "update_rejected": "لا يمكن تعديل هذا التبادل بهذه الطريقة",
+        "confirm_rejected": "هذا التبادل لا ينتظر تأكيدك",
+    "split_unbalanced": "ساعات مقدّمي الخدمة لا تساوي ساعات المستفيدين. عدّل التقسيم ثم حاول مرة أخرى.",
     "exchange_cancelled": "تم إلغاء التبادل",
     "exchange_completed": "اكتمل التبادل بنجاح"
   },

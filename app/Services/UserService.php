@@ -757,8 +757,8 @@ class UserService
                 'xp'                   => (int) ($user->xp ?? 0),
                 'level'                => (int) ($user->level ?? 0),
                 'rating'               => $user->rating ? (float) $user->rating : null,
-                'total_hours_given'    => (int) ($user->total_hours_given ?? 0),
-                'total_hours_received' => (int) ($user->total_hours_received ?? 0),
+                'total_hours_given'    => round((float) ($user->total_hours_given ?? 0), 2),
+                'total_hours_received' => round((float) ($user->total_hours_received ?? 0), 2),
                 'showcased_badges'     => $badgesByUser[$user->id] ?? [],
                 'distance'             => round((float) $user->distance, 1),
             ];

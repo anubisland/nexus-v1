@@ -216,6 +216,13 @@
         "challenge_deleted": "Challenge deleted"
     },
     "group_exchange": {
+        "already_completed": "This exchange is already completed",
+        "not_ready": "Start the exchange before completing it",
+        "unconfirmed": "Some participants haven't confirmed their hours yet",
+        "receiver_insufficient": "One of the receivers doesn't have enough hours to cover their share",
+        "update_rejected": "This exchange can't be changed that way",
+        "confirm_rejected": "This exchange isn't waiting for your confirmation",
+        "split_unbalanced": "Provider hours don't match receiver hours. Adjust the split and try again.",
         "exchange_cancelled": "Exchange cancelled",
         "exchange_completed": "Exchange completed successfully"
     },

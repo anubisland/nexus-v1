@@ -1,4 +1,9 @@
 {
+  "vol_hours.approved_paid": "تم اعتماد ساعاتك ({{hours}}) وإضافتها إلى محفظتك!",
+  "vol_hours.approved_unpaid": "تم اعتماد ساعاتك ({{hours}})، لكن رصيد محفظة المنظمة لا يكفي لدفعها حاليًا. وقد أبلغنا المنظمة بذلك.",
+  "vol_hours.org_wallet_short": "اعتمدت ساعات ({{hours}}) لأحد المتطوعين، لكن رصيد محفظة منظمتك لا يكفي لدفعها. يُرجى إضافة ساعات إلى المحفظة.",
+  "vol_hours.approved": "تم اعتماد ساعاتك التطوعية ({{hours}})!",
+  "vol_hours.declined": "تم رفض سجل ساعاتك التطوعية ({{hours}}).",
   "org_wallet.amount_must_be_greater_than_zero": "يجب أن يكون المبلغ أكبر من صفر",
   "org_wallet.user_not_active_member": "المستخدم ليس عضوًا نشطًا في هذه المنظمة",
   "org_wallet.insufficient_balance": "الرصيد غير كافٍ",
@@ -16,7 +21,7 @@
   "vol_org_wallet.deposit_cannot_exceed_1000": "لا يمكن أن يتجاوز مبلغ الإيداع 1000 ساعة",
   "vol_org_wallet.user_not_found": "المستخدم غير موجود",
   "vol_org_wallet.organization_not_found": "المنظمة غير موجودة",
-  "vol_org_wallet.amount_must_be_at_least_1": "يجب ألا يقل المبلغ عن ساعة واحدة",
+  "vol_org_wallet.amount_must_be_at_least_1": "يجب ألا يقل المبلغ عن 0.01 ساعة",
   "vol_org_wallet.insufficient_personal_balance": "الرصيد الشخصي غير كافٍ",
   "vol_org_wallet.deposit_successful": "تم الإيداع بنجاح",
   "vol_org_wallet.insufficient_organization_balance": "رصيد المنظمة غير كافٍ",

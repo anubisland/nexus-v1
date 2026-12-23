@@ -34,6 +34,7 @@ class CreditDonationService
      */
     public function donate(int $tenantId, int $fromUserId, int $toUserId, float $amount, ?string $message = null): bool
     {
+        $amount = round($amount, 2); // DECIMAL(10,2) balances: debit and credit the same stored value
         if ($amount <= 0 || $fromUserId === $toUserId) {
             return false;
         }

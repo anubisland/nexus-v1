@@ -126,16 +126,35 @@ class WalletTransferJourneyTest extends TestCase
         $this->assertEqualsWithDelta(5.0, $this->balanceOf($this->recipient->id), 0.001);
     }
 
-    public function test_fractional_amount_is_rejected_and_creates_no_credits(): void
+    public function test_fractional_amount_moves_exactly_and_creates_no_credits(): void
     {
-        // Balances are INT columns; 2.5h used to debit 2 and credit 3.
+        // Before DECIMAL balances (PLAN 3.6), 2.5h debited 2 and credited 3.
         $response = $this->apiPost('/v2/wallet/transfer', [
             'recipient' => $this->recipient->id,
             'amount'    => 2.5,
         ]);
 
+        $response->assertSuccessful();
+        $this->assertSame('7.50', $this->rawBalance($this->sender->id));
+        $this->assertSame('7.50', $this->rawBalance($this->recipient->id));
+        $this->assertSame('2.50', (string) DB::table('transactions')
+            ->where('sender_id', $this->sender->id)->value('amount'));
+    }
+
+    public function test_more_than_two_decimals_is_rejected(): void
+    {
+        $response = $this->apiPost('/v2/wallet/transfer', [
+            'recipient' => $this->recipient->id,
+            'amount'    => 0.001,
+        ]);
+
         $response->assertStatus(400);
-        $this->assertEqualsWithDelta(10.0, $this->balanceOf($this->sender->id), 0.001);
-        $this->assertEqualsWithDelta(5.0, $this->balanceOf($this->recipient->id), 0.001);
+        $this->assertSame('10.00', $this->rawBalance($this->sender->id));
+        $this->assertSame('5.00', $this->rawBalance($this->recipient->id));
+    }
+
+    private function rawBalance(int $userId): string
+    {
+        return (string) DB::table('users')->where('id', $userId)->value('balance');
     }
 }

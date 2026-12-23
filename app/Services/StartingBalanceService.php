@@ -58,7 +58,7 @@ class StartingBalanceService
     public static function applyToNewUser(int $userId): array
     {
         $tenantId = TenantContext::getId();
-        $amount = static::getStartingBalance();
+        $amount = round((float) static::getStartingBalance(), 2);
 
         // If starting balance is zero, nothing to do
         if ($amount <= 0.0) {

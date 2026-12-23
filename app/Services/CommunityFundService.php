@@ -72,6 +72,7 @@ class CommunityFundService
      */
     public static function adminDeposit(int $adminId, float $amount, string $description = ''): array
     {
+        $amount = round($amount, 2); // DECIMAL(10,2) balances: debit and credit the same stored value
         if ($amount <= 0) {
             return ['success' => false, 'error' => __('api.amount_must_be_greater_than_0')];
         }
@@ -110,7 +111,6 @@ class CommunityFundService
                 'description' => $description ?: 'Admin deposit',
                 'admin_id' => $adminId,
                 'created_at' => now(),
-                'updated_at' => now(),
             ]);
 
             DB::commit();
@@ -128,6 +128,7 @@ class CommunityFundService
      */
     public static function adminWithdraw(int $adminId, int $recipientId, float $amount, string $description = ''): array
     {
+        $amount = round($amount, 2); // DECIMAL(10,2) balances: debit and credit the same stored value
         if ($amount <= 0) {
             return ['success' => false, 'error' => __('api.amount_must_be_greater_than_0')];
         }
@@ -162,10 +163,14 @@ class CommunityFundService
             );
 
             // Credit the recipient user
-            DB::table('users')
+            $credited = DB::table('users')
                 ->where('id', $recipientId)
                 ->where('tenant_id', $tenantId)
                 ->increment('balance', $amount);
+            if ($credited === 0) {
+                DB::rollBack();
+                return ['success' => false, 'error' => __('api.user_not_found')];
+            }
 
             // Log fund transaction
             DB::table('community_fund_transactions')->insert([
@@ -178,13 +183,12 @@ class CommunityFundService
                 'description' => $description ?: 'Admin grant to member',
                 'admin_id' => $adminId,
                 'created_at' => now(),
-                'updated_at' => now(),
             ]);
 
-            // Log wallet transaction for the recipient (sender_id is NULL — credits come from the fund, not a user)
+            // Log wallet transaction for the recipient (sender 0 = system: credits come from the fund, not a user)
             DB::table('transactions')->insert([
                 'tenant_id' => $tenantId,
-                'sender_id' => null,
+                'sender_id' => 0,
                 'receiver_id' => $recipientId,
                 'amount' => $amount,
                 'description' => $description ?: 'Community fund grant',
@@ -268,6 +272,7 @@ class CommunityFundService
      */
     public static function receiveDonation(int $donorId, float $amount, string $message = ''): array
     {
+        $amount = round($amount, 2); // DECIMAL(10,2) balances: debit and credit the same stored value
         if ($amount <= 0) {
             return ['success' => false, 'error' => __('api.amount_must_be_greater_than_0')];
         }
@@ -318,7 +323,6 @@ class CommunityFundService
                 'balance_after' => $newBalance,
                 'description' => $message ?: 'Member donation',
                 'created_at' => now(),
-                'updated_at' => now(),
             ]);
 
             // Log donation record
@@ -329,14 +333,13 @@ class CommunityFundService
                 'amount' => $amount,
                 'message' => $message,
                 'created_at' => now(),
-                'updated_at' => now(),
             ]);
 
-            // Log wallet transaction for the donor (receiver_id is NULL — credits go to the fund, not a user)
+            // Log wallet transaction for the donor (receiver 0 = system: credits go to the fund, not a user)
             DB::table('transactions')->insert([
                 'tenant_id' => $tenantId,
                 'sender_id' => $donorId,
-                'receiver_id' => null,
+                'receiver_id' => 0,
                 'amount' => $amount,
                 'description' => 'Donation to community fund' . ($message ? ": $message" : ''),
                 'transaction_type' => 'donation',

@@ -975,6 +975,7 @@ class ExchangeWorkflowService
         }
 
         $tenantId = TenantContext::getId();
+        $hours = round($hours, 2); // DECIMAL(10,2) balances
 
         try {
             $requesterId = (int) $exchangeData['requester_id'];
@@ -989,7 +990,7 @@ class ExchangeWorkflowService
 
             if (!$sender || (float) $sender->balance < $hours) {
                 Log::warning("Exchange #{$exchangeId}: requester #{$requesterId} has insufficient balance (" . ($sender->balance ?? 0) . " < {$hours})");
-                return null;
+                throw new \App\Exceptions\InsufficientBalanceException("Exchange #{$exchangeId}: insufficient balance");
             }
 
             // Lock receiver row too for consistency
@@ -1017,6 +1018,8 @@ class ExchangeWorkflowService
             ]);
 
             return $transactionId;
+        } catch (\App\Exceptions\InsufficientBalanceException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error("Failed to create transaction for exchange $exchangeId: " . $e->getMessage());
             return null;

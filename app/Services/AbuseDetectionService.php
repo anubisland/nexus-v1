@@ -110,7 +110,7 @@ class AbuseDetectionService
             "SELECT user_id, transaction_count FROM (
                 SELECT sender_id as user_id, COUNT(*) as transaction_count
                 FROM transactions
-                WHERE tenant_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)
+                WHERE tenant_id = ? AND sender_id > 0 AND created_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)
                 GROUP BY sender_id
                 HAVING transaction_count >= ?
                 UNION
@@ -175,7 +175,7 @@ class AbuseDetectionService
                     t1.created_at as first_time, t2.created_at as return_time
              FROM transactions t1
              JOIN transactions t2 ON t1.sender_id = t2.receiver_id
-                                  AND t1.receiver_id = t2.sender_id
+                                  AND t1.receiver_id = t2.sender_id AND t1.sender_id > 0 AND t1.receiver_id > 0
                                   AND t2.created_at > t1.created_at
              WHERE t1.tenant_id = ?
              AND t1.created_at >= DATE_SUB(NOW(), INTERVAL ? HOUR)

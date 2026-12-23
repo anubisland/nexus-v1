@@ -324,13 +324,12 @@ class WalletService
             throw new \InvalidArgumentException('Transfer amount cannot exceed 1000 hours');
         }
 
-        // users.balance and transactions.amount are INT columns: a fractional amount
-        // was truncated differently on debit and credit, creating credits out of
-        // nothing (2.5h: sender -2, recipient +3). Only whole hours until the
-        // columns move to DECIMAL (docs/PLAN.md 3.6).
-        if (floor($amount) != $amount) {
-            throw new \InvalidArgumentException('Amount must be a whole number of hours');
+        // Balances are DECIMAL(10,2) (docs/PLAN.md 3.6): accept at most 2 decimals so
+        // the debit and credit are the exact same stored value.
+        if (abs(round($amount, 2) - $amount) > 1e-9) {
+            throw new \InvalidArgumentException('Amount can have at most 2 decimal places');
         }
+        $amount = round($amount, 2);
 
         // Resolve recipient: ID, email, or username
         $receiver = null;
@@ -521,8 +520,8 @@ class WalletService
     private function formatTransaction(Transaction $txn, int $userId): array
     {
         $isSender = $txn->sender_id === $userId;
-        // If sender_id is null (community fund grant), the user is always the receiver
-        if ($txn->sender_id === null) {
+        // Without a sender (0 = system, e.g. a community fund grant), the user is always the receiver
+        if (! $txn->sender_id) {
             $isSender = false;
         }
         $sender = $txn->sender;

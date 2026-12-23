@@ -64,16 +64,23 @@ class GroupExchangeController extends BaseApiController
 
         // Add participants if provided inline
         $participants = $data['participants'] ?? [];
+        $rejected = false;
         foreach ($participants as $p) {
             if (!empty($p['user_id']) && !empty($p['role'])) {
-                $this->groupExchangeService->addParticipant(
+                $rejected = !$this->groupExchangeService->addParticipant(
                     $id,
                     (int) $p['user_id'],
                     $p['role'],
                     (float) ($p['hours'] ?? 0),
                     (float) ($p['weight'] ?? 1.0)
-                );
+                ) || $rejected;
             }
+        }
+        if ($rejected) {
+            // Dropping someone silently would move their share onto the others.
+            $this->groupExchangeService->updateStatus($id, 'cancelled');
+
+            return $this->respondWithError('VALIDATION_ERROR', __('api.failed_add_participant'), 'participants', 400);
         }
 
         $exchange = $this->groupExchangeService->get($id);
@@ -117,7 +124,9 @@ class GroupExchangeController extends BaseApiController
         }
 
         $data = $this->getAllInput();
-        $this->groupExchangeService->update($id, $data);
+        if (!$this->groupExchangeService->update($id, $data)) {
+            return $this->respondWithError('VALIDATION_ERROR', __('api_controllers_1.group_exchange.update_rejected'), null, 400);
+        }
 
         $updated = $this->groupExchangeService->get($id);
 
@@ -139,7 +148,9 @@ class GroupExchangeController extends BaseApiController
             return $this->respondWithError('FORBIDDEN', __('api.organizer_only_cancel'), null, 403);
         }
 
-        $this->groupExchangeService->updateStatus($id, 'cancelled');
+        if (!$this->groupExchangeService->updateStatus($id, 'cancelled')) {
+            return $this->respondWithError('VALIDATION_ERROR', __('api.cannot_update_completed_exchange'), null, 400);
+        }
 
         return $this->respondWithData(['message' => __('api_controllers_1.group_exchange.exchange_cancelled')]);
     }
@@ -147,12 +158,16 @@ class GroupExchangeController extends BaseApiController
     /** POST /api/v2/group-exchanges/{id}/participants */
     public function addParticipant($id): JsonResponse
     {
-        $this->requireAuth();
+        $userId = $this->requireAuth();
 
         $exchange = $this->groupExchangeService->get((int) $id);
 
         if (!$exchange) {
             return $this->respondWithError('NOT_FOUND', __('api.not_found', ['model' => 'Exchange']), null, 404);
+        }
+
+        if ((int) $exchange['organizer_id'] !== $userId) {
+            return $this->respondWithError('FORBIDDEN', __('api.organizer_only_update'), null, 403);
         }
 
         $data = $this->getAllInput();
@@ -181,9 +196,21 @@ class GroupExchangeController extends BaseApiController
     /** DELETE /api/v2/group-exchanges/{id}/participants/{userId} */
     public function removeParticipant($id, $userId): JsonResponse
     {
-        $this->requireAuth();
+        $currentUserId = $this->requireAuth();
 
-        $this->groupExchangeService->removeParticipant((int) $id, (int) $userId);
+        $exchange = $this->groupExchangeService->get((int) $id);
+        if (!$exchange) {
+            return $this->respondWithError('NOT_FOUND', __('api.not_found', ['model' => 'Exchange']), null, 404);
+        }
+
+        // The organizer manages participants; members may only remove themselves.
+        if ((int) $exchange['organizer_id'] !== $currentUserId && (int) $userId !== $currentUserId) {
+            return $this->respondWithError('FORBIDDEN', __('api.organizer_only_update'), null, 403);
+        }
+
+        if (!$this->groupExchangeService->removeParticipant((int) $id, (int) $userId)) {
+            return $this->respondWithError('VALIDATION_ERROR', __('api_controllers_1.group_exchange.update_rejected'), null, 400);
+        }
 
         $updated = $this->groupExchangeService->get((int) $id);
 
@@ -201,7 +228,9 @@ class GroupExchangeController extends BaseApiController
             return $this->respondWithError('NOT_FOUND', __('api.not_found', ['model' => 'Exchange']), null, 404);
         }
 
-        $this->groupExchangeService->confirmParticipation($id, $userId);
+        if (!$this->groupExchangeService->confirmParticipation($id, $userId)) {
+            return $this->respondWithError('VALIDATION_ERROR', __('api_controllers_1.group_exchange.confirm_rejected'), null, 400);
+        }
 
         $updated = $this->groupExchangeService->get($id);
 

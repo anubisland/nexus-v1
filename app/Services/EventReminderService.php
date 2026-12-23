@@ -6,6 +6,7 @@
 
 namespace App\Services;
 
+use App\Helpers\EventTime;
 use App\Core\EmailTemplateBuilder;
 use App\Core\Mailer;
 use App\Core\TenantContext;
@@ -147,7 +148,7 @@ class EventReminderService
                     // workers default to config('app.locale') = 'en' otherwise.
                     LocaleContext::withLocale($attendee, function () use ($tenantId, $eventId, $reminderType, $event, $attendee, $userId, &$sent) {
                         $title = htmlspecialchars($event->title, ENT_QUOTES, 'UTF-8');
-                        $when = date('l, M j \\a\\t g:i A', strtotime($event->start_time));
+                        $when = EventTime::format((string) $event->start_time);
 
                         if ($reminderType === '24h') {
                             $message = __('svc_notifications_2.event.reminder_tomorrow', ['title' => $title, 'when' => $when]);

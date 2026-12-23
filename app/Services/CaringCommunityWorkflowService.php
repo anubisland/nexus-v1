@@ -10,6 +10,7 @@ namespace App\Services;
 
 use App\Services\CaringCommunity\CaringRegionalPointService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -98,16 +99,20 @@ class CaringCommunityWorkflowService
         $status = $action === 'approve' ? 'approved' : 'declined';
         $paymentResult = null;
         $regionalPointsResult = null;
+        $claimed = false;
 
-        DB::transaction(function () use ($tenantId, $logId, $log, $status, $action, &$paymentResult): void {
-            DB::table('vol_logs')
+        DB::transaction(function () use ($tenantId, $logId, $log, $status, $action, &$paymentResult, &$claimed): void {
+            $claimed = DB::table('vol_logs')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $logId)
                 ->where('status', 'pending')
                 ->update([
                     'status' => $status,
                     'updated_at' => now(),
-                ]);
+                ]) > 0;
+            if (!$claimed) {
+                return; // another reviewer got here first and already paid
+            }
 
             if ($action !== 'approve' || empty($log->organization_id) || !Schema::hasTable('vol_organizations')) {
                 return;
@@ -131,6 +136,10 @@ class CaringCommunityWorkflowService
             );
         });
 
+        if (!$claimed) {
+            return null;
+        }
+
         if ($action === 'approve') {
             try {
                 $regionalPointsResult = $this->regionalPointService->awardForApprovedHours(
@@ -140,7 +149,8 @@ class CaringCommunityWorkflowService
                     (float) $log->hours,
                     $reviewerId
                 );
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                Log::error('Regional points award failed', ['tenant_id' => $tenantId, 'log_id' => $logId, 'error' => $e->getMessage()]);
                 $regionalPointsResult = null;
             }
         }
@@ -473,6 +483,7 @@ class CaringCommunityWorkflowService
         int $logId,
         float $hours,
     ): string {
+        $hours = round($hours, 2); // DECIMAL(10,2): the org pays exactly what the member receives
         if (!Schema::hasTable('vol_org_transactions') || !Schema::hasTable('transactions')) {
             return 'audit_schema_missing';
         }
@@ -490,11 +501,10 @@ class CaringCommunityWorkflowService
             [$hours, $organizationId, $tenantId]
         );
 
-        $wholeHours = (int) floor($hours);
-        if ($wholeHours > 0) {
+        if ($hours > 0) {
             DB::update(
                 "UPDATE users SET balance = balance + ? WHERE id = ? AND tenant_id = ?",
-                [$wholeHours, $volunteerId, $tenantId]
+                [$hours, $volunteerId, $tenantId]
             );
         }
 
@@ -515,7 +525,7 @@ class CaringCommunityWorkflowService
             'tenant_id' => $tenantId,
             'sender_id' => $organizationOwnerId,
             'receiver_id' => $volunteerId,
-            'amount' => $wholeHours,
+            'amount' => $hours,
             'description' => $description,
             'transaction_type' => 'volunteer',
             'status' => 'completed',

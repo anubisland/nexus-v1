@@ -1083,7 +1083,7 @@ class VolunteerService
                 $logId = (int) DB::getPdo()->lastInsertId();
 
                 if ($status === 'approved' && (bool) $org->auto_pay_enabled) {
-                    self::applyVolunteerAutoPayment(
+                    $payment = self::applyVolunteerAutoPayment(
                         $tenantId,
                         (int) $org->id,
                         (int) $org->user_id,
@@ -1091,6 +1091,11 @@ class VolunteerService
                         $logId,
                         (float) $data['hours'],
                     );
+                    if ($payment !== 'paid') {
+                        Log::warning('VolunteerService::logHours approved but not paid', [
+                            'tenant_id' => $tenantId, 'org_id' => (int) $org->id, 'log_id' => $logId, 'reason' => $payment,
+                        ]);
+                    }
                 }
             });
 
@@ -1229,15 +1234,22 @@ class VolunteerService
             $volunteerId = (int) $log->user_id;
             $orgName = $org->name ?? __('emails.common.fallback_organization');
             $paymentResult = null;
+            $alreadyReviewed = false;
 
             // DB transaction for data mutations only — notifications sent AFTER commit
-            DB::transaction(function () use ($logId, $tenantId, $status, $action, $log, $org, $adminUserId, $hours, $volunteerId, &$paymentResult) {
+            DB::transaction(function () use ($logId, $tenantId, $status, $action, $log, $org, $adminUserId, $hours, $volunteerId, &$paymentResult, &$alreadyReviewed) {
                 // 1. Update hours status
-                DB::update("UPDATE vol_logs SET status = ? WHERE id = ? AND tenant_id = ?", [$status, $logId, $tenantId]);
+                $claimed = DB::update("UPDATE vol_logs SET status = ? WHERE id = ? AND tenant_id = ? AND status = 'pending'", [$status, $logId, $tenantId]);
+                if ($claimed === 0) {
+                    $alreadyReviewed = true; // another reviewer got here first and already paid
+                    return;
+                }
 
                 // 2. If approved and org has auto-pay enabled, pay inline (avoid nested transaction)
                 if ($action === 'approve' && $org->auto_pay_enabled) {
-                    $intHours = (int) floor($hours); // Use floor, not ceil, to prevent phantom debit
+                    // DECIMAL(10,2) balances: the volunteer receives exactly what the org pays.
+                    $hours = round((float) $hours, 2);
+                    $intHours = $hours;
                     // Lock org row
                     $orgLocked = DB::selectOne(
                         "SELECT id, balance, user_id FROM vol_organizations WHERE id = ? AND tenant_id = ? FOR UPDATE",
@@ -1252,7 +1264,7 @@ class VolunteerService
                         );
                         $newOrgBalance = (float) $orgLocked->balance - $hours;
 
-                        // Credit to volunteer (INT — use floor to match deduction)
+                        // Credit to volunteer (same amount as the org deduction)
                         if ($intHours > 0) {
                             DB::update(
                                 "UPDATE users SET balance = balance + ? WHERE id = ? AND tenant_id = ?",
@@ -1280,6 +1292,11 @@ class VolunteerService
                 }
             });
 
+            if ($alreadyReviewed) {
+                self::$errors[] = ['code' => 'VALIDATION_ERROR', 'message' => 'Only pending hours can be verified'];
+                return false;
+            }
+
             // 3. Send notifications AFTER transaction committed successfully
             try {
                 // Fetch volunteer preferred_language so the dispatched bell/push/email
@@ -1294,7 +1311,7 @@ class VolunteerService
                     LocaleContext::withLocale($volunteerRow, function () use ($volunteerId, $hours, $orgName) {
                         NotificationDispatcher::dispatch(
                             $volunteerId, 'global', 0, 'vol_hours_approved',
-                            "Your {$hours}h were approved and {$hours} time credits added to your wallet!",
+                            __('svc_notifications_2.vol_hours.approved_paid', ['hours' => $hours]),
                             '/wallet',
                             NotificationDispatcher::buildVolHoursApprovedPaidEmail($hours, $orgName)
                         );
@@ -1303,7 +1320,7 @@ class VolunteerService
                     LocaleContext::withLocale($volunteerRow, function () use ($volunteerId, $hours, $orgName) {
                         NotificationDispatcher::dispatch(
                             $volunteerId, 'global', 0, 'vol_hours_approved',
-                            "Your {$hours}h were approved! Time credits will be paid when the organization funds their wallet.",
+                            __('svc_notifications_2.vol_hours.approved_unpaid', ['hours' => $hours]),
                             '/volunteering?tab=hours',
                             NotificationDispatcher::buildVolHoursApprovedEmail($hours, $orgName)
                         );
@@ -1317,7 +1334,7 @@ class VolunteerService
                     LocaleContext::withLocale($ownerRow, function () use ($ownerId, $hours, $org) {
                         NotificationDispatcher::dispatch(
                             $ownerId, 'global', 0, 'vol_hours_approved',
-                            "Approved {$hours}h for a volunteer but your org wallet has insufficient balance. Please fund your wallet.",
+                            __('svc_notifications_2.vol_hours.org_wallet_short', ['hours' => $hours]),
                             '/volunteering/org/' . (int) $org->id . '/dashboard?tab=wallet',
                             null
                         );
@@ -1326,7 +1343,7 @@ class VolunteerService
                     LocaleContext::withLocale($volunteerRow, function () use ($volunteerId, $hours, $orgName) {
                         NotificationDispatcher::dispatch(
                             $volunteerId, 'global', 0, 'vol_hours_approved',
-                            "Your {$hours}h of volunteering were approved!",
+                            __('svc_notifications_2.vol_hours.approved', ['hours' => $hours]),
                             '/volunteering?tab=hours',
                             NotificationDispatcher::buildVolHoursApprovedEmail($hours, $orgName)
                         );
@@ -1335,7 +1352,7 @@ class VolunteerService
                     LocaleContext::withLocale($volunteerRow, function () use ($volunteerId, $hours, $orgName) {
                         NotificationDispatcher::dispatch(
                             $volunteerId, 'global', 0, 'vol_hours_declined',
-                            "Your {$hours}h volunteering log was declined.",
+                            __('svc_notifications_2.vol_hours.declined', ['hours' => $hours]),
                             '/volunteering?tab=hours',
                             NotificationDispatcher::buildVolHoursDeclinedEmail($hours, $orgName)
                         );
@@ -1782,7 +1799,8 @@ class VolunteerService
         int $logId,
         float $hours,
     ): string {
-        $intHours = (int) floor($hours);
+        $hours = round($hours, 2);
+        $intHours = $hours;
         $orgLocked = DB::selectOne(
             "SELECT id, balance FROM vol_organizations WHERE id = ? AND tenant_id = ? FOR UPDATE",
             [$organizationId, $tenantId]

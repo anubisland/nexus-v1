@@ -252,11 +252,24 @@ with config values. Notable ones:
   use `/<tenant-slug>`.
 - **User deletion** now *anonymises* (status `deleted`, PII scrubbed, all
   credentials and social-login links revoked) and keeps financial/audit history.
-- **Whole hours only** for wallet transfers until balances move to DECIMAL
-  (PLAN.md 3.6) — fractional transfers used to create credits from nothing.
+- **Fractional hours work** (up to 2 decimals). Balances are `DECIMAL(10,2)`; any
+  new code that moves credits must debit and credit the same rounded value.
+  Federation partners still exchange whole hours only.
+- **Set each community's timezone** (admin → system config, `timezone`, e.g.
+  `Africa/Cairo`). Event emails use it; without it they show UTC and say so. The
+  website itself converts to the visitor's own timezone.
+- **Do not connect Credit Commons partners yet.** A partner node can charge any
+  member who enabled federated transactions without asking them per payment. Federation is off
+  by default; build member approval first.
+- **Volunteer hours an organisation could not afford stay unpaid.** They are
+  approved and both sides are notified, but nothing pays them later when the
+  organisation tops up its wallet. Not built yet.
 - **Migrations to expect on first deploy:** `users.status` gains `deleted`;
   `notification_queue.tenant_id` is added (it was missing from the schema dump,
-  so notifications failed on fresh installs). Both are guarded/idempotent.
+  so notifications failed on fresh installs); `users.balance` and
+  `transactions.amount` become DECIMAL and `transactions.transaction_type` becomes
+  VARCHAR(30). All are guarded/idempotent. On a database that already has data, run
+  them in maintenance mode: the ALTERs lock `users` and `transactions`.
 - **Event discovery is disabled** (`bootstrap/app.php`): every listener must be
   registered in `EventServiceProvider::$listen`. Discovery had been registering
   each listener a second time, so every event fired twice (duplicate emails).

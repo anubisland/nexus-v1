@@ -146,6 +146,11 @@ const STATUS_CONFIGS: Record<GroupExchangeStatus, StatusConfig> = {
 // Component
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** The API client reports failures in the response instead of throwing. */
+function assertOk(response: { success: boolean; error?: string }) {
+  if (!response.success) throw new Error(response.error);
+}
+
 export function GroupExchangeDetailPage() {
   const { t } = useTranslation('group_exchanges');
   usePageTitle(t('detail.page_title'));
@@ -242,15 +247,7 @@ export function GroupExchangeDetailPage() {
 
     try {
       setIsSubmitting(true);
-      await api.put(`/v2/group-exchanges/${exchange.id}`, { status: newStatus });
-
-      // If just updating status, use the status endpoint approach
-      // Since the update endpoint only handles field changes,
-      // for status changes we rely on specific action endpoints
-      if (newStatus === 'pending_confirmation') {
-        // Transition to pending_confirmation via update
-        await api.put(`/v2/group-exchanges/${exchange.id}`, {});
-      }
+      assertOk(await api.put(`/v2/group-exchanges/${exchange.id}`, { status: newStatus }));
 
       toastRef.current.success(tRef.current('toast.exchange_updated'));
       loadExchange();
@@ -267,7 +264,7 @@ export function GroupExchangeDetailPage() {
 
     try {
       setIsSubmitting(true);
-      await api.post(`/v2/group-exchanges/${exchange.id}/confirm`);
+      assertOk(await api.post(`/v2/group-exchanges/${exchange.id}/confirm`));
       toastRef.current.success(tRef.current('toast.hours_confirmed'));
       loadExchange();
     } catch (err) {
@@ -306,7 +303,7 @@ export function GroupExchangeDetailPage() {
 
     try {
       setIsSubmitting(true);
-      await api.delete(`/v2/group-exchanges/${exchange.id}`);
+      assertOk(await api.delete(`/v2/group-exchanges/${exchange.id}`));
       toastRef.current.success(tRef.current('toast.exchange_cancelled'));
       setShowCancelModal(false);
       navigate(tenantPath('/group-exchanges'));
@@ -352,10 +349,10 @@ export function GroupExchangeDetailPage() {
 
     try {
       setIsSubmitting(true);
-      await api.post(`/v2/group-exchanges/${exchange.id}/participants`, {
+      assertOk(await api.post(`/v2/group-exchanges/${exchange.id}/participants`, {
         user_id: userId,
         role: addRole,
-      });
+      }));
       toastRef.current.success(tRef.current('toast.participant_added'));
       setSearchResults((prev) => prev.filter((r) => r.id !== userId));
       loadExchange();
@@ -372,7 +369,7 @@ export function GroupExchangeDetailPage() {
 
     try {
       setIsSubmitting(true);
-      await api.delete(`/v2/group-exchanges/${exchange.id}/participants/${userId}`);
+      assertOk(await api.delete(`/v2/group-exchanges/${exchange.id}/participants/${userId}`));
       toastRef.current.success(tRef.current('toast.participant_removed'));
       loadExchange();
     } catch (err) {

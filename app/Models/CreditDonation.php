@@ -15,6 +15,9 @@ class CreditDonation extends Model
 {
     use HasFactory, HasTenantScope;
 
+    // The table has created_at only; writing updated_at made every donation fail.
+    public const UPDATED_AT = null;
+
     protected $table = 'credit_donations';
 
     protected $fillable = [

@@ -82,7 +82,7 @@ class OrgWalletController extends BaseApiController
 
         $fromOrgId = (int) $this->requireInput('from_org_id');
         $toOrgId = (int) $this->requireInput('to_org_id');
-        $amount = (float) $this->requireInput('amount');
+        $amount = round((float) $this->requireInput('amount'), 2);
         $note = $this->input('note', '');
 
         if ($amount <= 0) {

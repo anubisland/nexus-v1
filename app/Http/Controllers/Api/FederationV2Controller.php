@@ -2275,6 +2275,11 @@ class FederationV2Controller extends BaseApiController
         if (empty($description)) $errors[] = ['code' => 'VALIDATION_ERROR', 'message' => __('api.fed_description_required'), 'field' => 'description'];
         if (!empty($errors)) return $this->respondWithErrors($errors);
 
+        // Federation transfers stay whole hours (partner protocols are integer); reject
+        // rather than silently truncate a fractional amount.
+        if (!is_numeric($amount) || (float) $amount != (int) $amount) {
+            return $this->respondWithError('INVALID_AMOUNT', __('api.fed_amount_range'), null, 400);
+        }
         $amount = (int) $amount;
         if ($amount < 1 || $amount > 100) {
             return $this->respondWithError('INVALID_AMOUNT', __('api.fed_amount_range'), null, 400);
