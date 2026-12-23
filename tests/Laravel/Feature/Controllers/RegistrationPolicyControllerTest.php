@@ -64,27 +64,27 @@ class RegistrationPolicyControllerTest extends TestCase
     }
 
     // ------------------------------------------------------------------
-    //  POST /v2/auth/validate-invite (auth required)
+    //  POST /v2/auth/validate-invite (public: used by the sign-up form)
     // ------------------------------------------------------------------
 
-    public function test_validate_invite_requires_auth(): void
+    public function test_visitor_can_check_an_invite_code(): void
     {
         $response = $this->apiPost('/v2/auth/validate-invite', [
             'code' => 'INVITE123',
         ]);
 
-        $response->assertStatus(401);
+        $response->assertOk()->assertJsonPath('data.valid', false);
     }
 
     // ------------------------------------------------------------------
-    //  GET /v2/auth/registration-info (auth required)
+    //  GET /v2/auth/registration-info (public: used by the sign-up form)
     // ------------------------------------------------------------------
 
-    public function test_registration_info_requires_auth(): void
+    public function test_visitor_can_read_registration_info(): void
     {
         $response = $this->apiGet('/v2/auth/registration-info');
 
-        $response->assertStatus(401);
+        $response->assertOk();
     }
 
     public function test_registration_info_returns_data(): void

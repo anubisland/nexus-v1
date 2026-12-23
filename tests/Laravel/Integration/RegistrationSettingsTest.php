@@ -21,6 +21,8 @@ class RegistrationSettingsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The settings cache outlives the rolled-back rows
+        $this->beforeApplicationDestroyed(fn () => app(TenantSettingsService::class)->clearCacheForTenant($this->testTenantId));
         DB::table('tenant_registration_policies')->where('tenant_id', $this->testTenantId)->delete();
         $this->setting('registration_mode', 'open');
     }
@@ -51,7 +53,8 @@ class RegistrationSettingsTest extends TestCase
 
         $this->signUp('second@example.org')->assertStatus(422);
         $this->assertFalse($this->userExists('second@example.org'));
-        $this->apiGet('/v2/auth/registration-info')->assertJsonPath('data.registration_mode', 'closed');
+        // Asked by the sign-up form, so without signing in
+        $this->apiGet('/v2/auth/registration-info')->assertOk()->assertJsonPath('data.registration_mode', 'closed');
     }
 
     public function test_an_invite_code_lets_in_one_person_only(): void

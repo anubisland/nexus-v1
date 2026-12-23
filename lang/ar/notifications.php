@@ -273,4 +273,6 @@ return [
     'label_action_needed' => 'مطلوب إجراء:',
     'label_why_approval' => 'لماذا الموافقة؟',
     'label_under_review' => 'قيد المراجعة:',
+    'appreciation_received' => 'أرسل لك :name رسالة شكر',
+    'marketplace' => ['low_stock' => 'المخزون منخفض: تبقّى :count من ":title"', 'restocked' => '":title" متوفر من جديد'],
 ];

@@ -44,8 +44,11 @@ function parsePhpReturnArray(text) {
   // Good enough for lang files which are "return ['key' => 'value', 'section' => ['nested' => '...']]".
   // Returns a Set of dotted keys.
   const keys = new Set();
-  // Strip PHP comments
-  const src = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').replace(/#[^\n]*/g, '');
+  // Strip PHP comments, but not the '//' or '#' inside a string such as a URL
+  const src = text.replace(
+    /('(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*")|\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*/g,
+    (_, string) => string ?? '',
+  );
   // Walk character-by-character tracking depth and key/value positions
   // We only track keys before '=>'
   const stack = [];

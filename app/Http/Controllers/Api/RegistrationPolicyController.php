@@ -319,7 +319,7 @@ class RegistrationPolicyController extends BaseApiController
         $input = $this->getAllInput();
         $code = $input['code'] ?? '';
 
-        if (!$code || strlen($code) < 4) {
+        if (!is_string($code) || strlen($code) < 4) {
             return $this->respondWithError('VALIDATION_REQUIRED_FIELD', __('api.reg_invite_code_required'), null, 400);
         }
 

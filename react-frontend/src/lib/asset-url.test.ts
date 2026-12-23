@@ -60,10 +60,10 @@ describe('resolveAssetUrl', () => {
 
   it('re-routes stale domain upload paths through API server', () => {
     // Legacy DB rows may have the old frontend domain stored
-    const result = resolveAssetUrl('https://hour-timebank.ie/uploads/avatars/old.jpg');
+    const result = resolveAssetUrl('https://app.elwazir.org/uploads/avatars/old.jpg');
     expect(result).toContain('/uploads/avatars/old.jpg');
     // Should NOT contain the stale domain
-    expect(result).not.toContain('hour-timebank.ie');
+    expect(result).not.toContain('app.elwazir.org');
   });
 
   it('leaves non-upload absolute URLs from external domains untouched', () => {

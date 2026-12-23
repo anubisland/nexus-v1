@@ -1988,4 +1988,10 @@ return [
     // Misc
     'municipal_pdf_value_na'  => 'غير متاح',
     'municipal_pdf_footer'    => 'تم الإنشاء بواسطة Project NEXUS في :date - الأقسام: :sections',
+    'field_too_long' => 'النص أطول من المسموح.',
+    'invalid_file_type' => 'نوع الملف غير مدعوم.',
+    'invalid_date' => 'يرجى إدخال تاريخ صحيح.',
+    'data_export_rate_limit' => 'يمكنك طلب 5 نسخ من بياناتك يوميًا. حاول مرة أخرى غدًا.',
+    'data_export_build_failed' => 'تعذّر تجهيز بياناتك. يرجى المحاولة مرة أخرى.',
+    'generic_error' => 'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
 ];
