@@ -323,7 +323,7 @@ class RegistrationOrchestrationService
                 case 'limited_access':
                     // Grant limited access (is_approved stays 0 but a special status allows some access)
                     DB::statement(
-                        "UPDATE users SET status = 'active' WHERE id = ? AND tenant_id = ? AND status NOT IN ('suspended', 'banned')",
+                        "UPDATE users SET status = 'active' WHERE id = ? AND tenant_id = ? AND status NOT IN ('suspended', 'banned', 'deleted')",
                         [$userId, $tenantId]
                     );
                     break;
@@ -331,7 +331,7 @@ class RegistrationOrchestrationService
         } else {
             if ($policy['post_verification'] === 'reject_on_fail') {
                 DB::statement(
-                    "UPDATE users SET status = 'inactive' WHERE id = ? AND tenant_id = ? AND status NOT IN ('suspended', 'banned')",
+                    "UPDATE users SET status = 'inactive' WHERE id = ? AND tenant_id = ? AND status NOT IN ('suspended', 'banned', 'deleted')",
                     [$userId, $tenantId]
                 );
             } elseif ($policy['fallback_mode'] === 'admin_review') {
