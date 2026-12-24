@@ -23,7 +23,7 @@ use App\I18n\LocaleContext;
 class RegistrationOrchestrationService
 {
     /** Stored on the session; it stands until an administrator approves that session. */
-    private const ADMIN_REJECTION = 'Rejected by administrator';
+    public const ADMIN_REJECTION = 'Rejected by administrator';
 
     /**
      * Process a newly registered user according to the tenant's registration policy.

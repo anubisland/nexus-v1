@@ -9,6 +9,7 @@ namespace Tests\Laravel\Feature\Controllers;
 use Tests\Laravel\TestCase;
 use App\Models\User;
 use App\Services\Identity\IdentityProviderRegistry;
+use App\Services\Identity\IdentityVerificationSessionService;
 use App\Services\Identity\MockIdentityProvider;
 use App\Services\Identity\RegistrationOrchestrationService;
 use App\Services\Identity\RegistrationPolicyService;
@@ -164,6 +165,8 @@ class IdentityWebhookControllerTest extends TestCase
         $user = $this->memberWithDocument(self::DOCUMENT, ['verification_status' => 'pending', 'is_approved' => 0]);
         $sessionId = (int) DB::table('identity_verification_sessions')->where('user_id', $user->id)->value('id');
         RegistrationOrchestrationService::adminReview($sessionId, $user->id, 'reject');
+        DB::table('identity_verification_sessions')->where('id', $sessionId)->update(['completed_at' => now()->subYear()]);
+        IdentityVerificationSessionService::purgeOldSessions();
 
         $this->sendPassedEvent($user);
 

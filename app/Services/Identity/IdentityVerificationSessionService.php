@@ -298,6 +298,7 @@ class IdentityVerificationSessionService
     /**
      * Delete completed/expired sessions older than the retention period.
      * Keeps audit trail in identity_verification_events but cleans session table.
+     * An administrator's rejection stays, because it blocks later automatic approval.
      *
      * @param int $retentionDays  Delete sessions older than this (default 180 days)
      * @return int Number of sessions deleted
@@ -308,8 +309,9 @@ class IdentityVerificationSessionService
             "DELETE FROM identity_verification_sessions
              WHERE status IN ('passed', 'failed', 'expired', 'cancelled')
                AND completed_at IS NOT NULL
-               AND completed_at < DATE_SUB(NOW(), INTERVAL ? DAY)",
-            [$retentionDays]
+               AND completed_at < DATE_SUB(NOW(), INTERVAL ? DAY)
+               AND NOT (failure_reason <=> ?)",
+            [$retentionDays, RegistrationOrchestrationService::ADMIN_REJECTION]
         );
     }
 
