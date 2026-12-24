@@ -140,6 +140,19 @@ class IdentityWebhookControllerTest extends TestCase
         $this->assertSame(0, (int) DB::table('users')->where('id', $user->id)->value('is_approved'));
     }
 
+    public function test_a_passed_check_does_not_reopen_a_suspended_account(): void
+    {
+        RegistrationPolicyService::upsertPolicy($this->testTenantId, [
+            'registration_mode' => 'verified_identity', 'verification_provider' => 'mock', 'verification_level' => 'document_only',
+            'post_verification' => 'limited_access',
+        ]);
+        foreach (['none', 'pending'] as $verificationStatus) {
+            $user = $this->memberWithDocument(self::DOCUMENT, ['verification_status' => $verificationStatus, 'status' => 'suspended']);
+            $this->sendPassedEvent($user);
+            $this->assertSame('suspended', DB::table('users')->where('id', $user->id)->value('status'));
+        }
+    }
+
     public function test_the_hourly_job_completes_a_sign_up_check(): void
     {
         $user = $this->memberWithDocument(self::DOCUMENT, ['verification_status' => 'pending', 'date_of_birth' => null]);

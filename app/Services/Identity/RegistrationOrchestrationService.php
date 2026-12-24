@@ -265,13 +265,12 @@ class RegistrationOrchestrationService
      */
     private static function applyPostVerificationAction(int $userId, int $tenantId, string $verificationStatus): void
     {
-        // 'pending' means verification is a condition of signing up. A member who only asked
-        // for the optional badge keeps the account when the document is refused.
-        if ($verificationStatus === 'failed') {
-            $current = DB::table('users')->where('id', $userId)->where('tenant_id', $tenantId)->value('verification_status');
-            if ($current !== 'pending') {
-                return;
-            }
+        // Verification is a condition of signing up only for these two. For other members it is
+        // an optional badge, which must not open, close or approve an account.
+        $current = DB::table('users')->where('id', $userId)->where('tenant_id', $tenantId)->value('verification_status');
+        $isSignUpCheck = in_array($current, ['pending', 'failed'], true);
+        if ($verificationStatus === 'failed' && ! $isSignUpCheck) {
+            return;
         }
 
         $policy = RegistrationPolicyService::getEffectivePolicy($tenantId);
@@ -283,6 +282,10 @@ class RegistrationOrchestrationService
             "UPDATE users SET verification_status = ?, verification_completed_at = ? WHERE id = ? AND tenant_id = ?",
             [$dbStatus, $completedAt, $userId, $tenantId]
         );
+
+        if (! $isSignUpCheck) {
+            return;
+        }
 
         if ($verificationStatus === 'passed') {
             switch ($policy['post_verification']) {
@@ -317,7 +320,7 @@ class RegistrationOrchestrationService
                 case 'limited_access':
                     // Grant limited access (is_approved stays 0 but a special status allows some access)
                     DB::statement(
-                        "UPDATE users SET status = 'active' WHERE id = ? AND tenant_id = ?",
+                        "UPDATE users SET status = 'active' WHERE id = ? AND tenant_id = ? AND status NOT IN ('suspended', 'banned')",
                         [$userId, $tenantId]
                     );
                     break;
@@ -325,7 +328,7 @@ class RegistrationOrchestrationService
         } else {
             if ($policy['post_verification'] === 'reject_on_fail') {
                 DB::statement(
-                    "UPDATE users SET status = 'inactive' WHERE id = ? AND tenant_id = ?",
+                    "UPDATE users SET status = 'inactive' WHERE id = ? AND tenant_id = ? AND status NOT IN ('suspended', 'banned')",
                     [$userId, $tenantId]
                 );
             } elseif ($policy['fallback_mode'] === 'admin_review') {
