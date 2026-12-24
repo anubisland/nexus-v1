@@ -177,6 +177,28 @@ class IdentityWebhookControllerTest extends TestCase
         RegistrationOrchestrationService::initiateVerification($user->id, $this->testTenantId);
     }
 
+    public function test_an_approval_lifts_the_rejection_from_all_of_the_members_checks(): void
+    {
+        $user = $this->memberWithDocument(self::DOCUMENT, ['verification_status' => 'pending']);
+        $reviewedId = DB::table('identity_verification_sessions')->insertGetId([
+            'tenant_id' => $this->testTenantId, 'user_id' => $user->id, 'provider_slug' => 'mock',
+            'provider_session_id' => 'mock_reviewed', 'verification_level' => 'document_only', 'status' => 'processing',
+        ]);
+        $running = fn () => DB::table('identity_verification_sessions')->where('provider_session_id', 'mock_' . $user->id)->value('status');
+
+        RegistrationOrchestrationService::adminReview($reviewedId, $user->id, 'reject');
+        $this->sendPassedEvent($user);
+        $this->assertSame('failed', $running());
+
+        RegistrationOrchestrationService::adminReview($reviewedId, $user->id, 'approve');
+        $this->sendPassedEvent($user);
+        $this->assertSame('passed', $running());
+
+        // An older answer does not undo the approval
+        $this->assertSame('passed', RegistrationOrchestrationService::handleVerificationResult($reviewedId, 'processing', []));
+        $this->assertSame('passed', DB::table('identity_verification_sessions')->where('id', $reviewedId)->value('status'));
+    }
+
     public function test_the_hourly_job_completes_a_sign_up_check(): void
     {
         $user = $this->memberWithDocument(self::DOCUMENT, ['verification_status' => 'pending', 'date_of_birth' => null]);

@@ -11,7 +11,6 @@ namespace App\Console\Commands;
 use App\Core\TenantContext;
 use App\Services\Identity\RegistrationOrchestrationService;
 use App\Services\Identity\IdentityProviderRegistry;
-use App\Services\Identity\IdentityVerificationSessionService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -73,24 +72,12 @@ class PollStuckIdentityVerifications extends Command
                 $stripeStatus = $provider->getSessionStatus($providerSessId);
                 $mapped       = $stripeStatus['status'] ?? null;
 
-                if ($mapped === 'passed' || $mapped === 'failed') {
+                if ($mapped !== null && $mapped !== $prevStatus) {
                     $final = RegistrationOrchestrationService::handleVerificationResult($sessionId, $mapped, $stripeStatus);
                     $updated++;
                     Log::info('[poll-stuck] session ' . $final, [
                         'session_id' => $sessionId, 'tenant_id' => $tenantId, 'user_id' => $userId,
                     ]);
-                } elseif ($mapped === 'cancelled' && $prevStatus !== 'cancelled') {
-                    IdentityVerificationSessionService::updateStatus(
-                        $sessionId, 'cancelled', null, null, null
-                    );
-                    $updated++;
-                } elseif ($mapped !== null && $mapped !== $prevStatus) {
-                    // Intermediate transition (e.g. created -> processing). Still bump status
-                    // so updated_at moves forward and we don't re-poll immediately.
-                    IdentityVerificationSessionService::updateStatus(
-                        $sessionId, $mapped, null, null, null
-                    );
-                    $updated++;
                 } else {
                     // Touch updated_at so we don't spin on the same unchanged session every hour.
                     DB::statement(

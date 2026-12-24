@@ -6,6 +6,7 @@
 
 namespace App\Services\Identity;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\Core\TenantContext;
 use App\I18n\LocaleContext;
@@ -186,6 +187,24 @@ class RegistrationOrchestrationService
      */
     public static function handleVerificationResult(int $sessionId, string $status, array $result): string
     {
+        return self::oneAtATime($sessionId, fn () => self::applyResult($sessionId, $status, $result));
+    }
+
+    /**
+     * An administrator's decision and a provider's result for the same member must not overlap.
+     * The lock outlasts the emails sent inside; if it stays busy, the caller gets an exception and retries.
+     */
+    private static function oneAtATime(int $sessionId, \Closure $action): mixed
+    {
+        $session = IdentityVerificationSessionService::getById($sessionId);
+
+        return $session
+            ? Cache::lock("identity_result:{$session['tenant_id']}:{$session['user_id']}", 120)->block(10, $action)
+            : $action();
+    }
+
+    private static function applyResult(int $sessionId, string $status, array $result): string
+    {
         $session = IdentityVerificationSessionService::getById($sessionId);
         if (!$session) {
             \Illuminate\Support\Facades\Log::warning("[RegistrationOrchestrationService] Session {$sessionId} not found");
@@ -197,6 +216,11 @@ class RegistrationOrchestrationService
 
         if (TenantContext::getId() !== $tenantId) {
             TenantContext::setById($tenantId);
+        }
+
+        // Final: the provider's answer may be older than an administrator's approval
+        if ($session['status'] === 'passed') {
+            return 'passed';
         }
 
         if (self::isRejectedByAdmin($userId, $tenantId)) {
@@ -654,6 +678,11 @@ class RegistrationOrchestrationService
      */
     public static function adminReview(int $sessionId, int $adminId, string $decision): array
     {
+        return self::oneAtATime($sessionId, fn () => self::applyAdminReview($sessionId, $adminId, $decision));
+    }
+
+    private static function applyAdminReview(int $sessionId, int $adminId, string $decision): array
+    {
         if (!in_array($decision, ['approve', 'reject'], true)) {
             throw new \InvalidArgumentException('Decision must be "approve" or "reject".');
         }
@@ -674,6 +703,13 @@ class RegistrationOrchestrationService
         if ($decision === 'approve') {
             // Update session status to passed
             IdentityVerificationSessionService::updateStatus($sessionId, 'passed', null, null, null);
+
+            // The approval also lifts a rejection stored on the member's other sessions
+            DB::table('identity_verification_sessions')
+                ->where('tenant_id', $tenantId)
+                ->where('user_id', $userId)
+                ->where('failure_reason', self::ADMIN_REJECTION)
+                ->update(['failure_reason' => null]);
 
             // Activate the user
             DB::statement(
