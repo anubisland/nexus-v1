@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Identity\IdentityProviderRegistry;
 use App\Services\Identity\MockIdentityProvider;
 use App\Services\Identity\RegistrationPolicyService;
+use App\Services\TenantSettingsService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 
@@ -58,6 +59,8 @@ class IdentityWebhookControllerTest extends TestCase
     protected function tearDown(): void
     {
         IdentityProviderRegistry::reset();
+        // The settings cache outlives the rolled-back rows
+        app(TenantSettingsService::class)->clearCacheForTenant($this->testTenantId);
         parent::tearDown();
     }
 
@@ -120,7 +123,9 @@ class IdentityWebhookControllerTest extends TestCase
         foreach ($refused as $details) {
             $user = $this->memberWithDocument($details);
             $this->sendPassedEvent($user);
+            $this->sendPassedEvent($user); // Sent again: not reported twice
             $this->assertResult($user, 'failed', false, 'none');
+            $this->assertSame(1, DB::table('identity_verification_events')->where('user_id', $user->id)->count());
         }
     }
 

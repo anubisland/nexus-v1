@@ -21,7 +21,7 @@ namespace App\Services\Identity;
  * 9. No contract required — self-serve signup, instant activation
  *
  * REQUIRED ENV VARS (per-tenant in provider_config or global fallback):
- * - STRIPE_IDENTITY_SECRET_KEY (sk_live_... or sk_test_...)
+ * - STRIPE_IDENTITY_SECRET_KEY (restricted key: rk_live_... or rk_test_...)
  * - STRIPE_IDENTITY_WEBHOOK_SECRET (whsec_...)
  *
  * STRIPE IDENTITY API:

@@ -195,6 +195,9 @@ class RegistrationOrchestrationService
         if ($status === 'passed') {
             $refusal = IdentityDocumentCheck::refusalReason($userId, $tenantId, $result);
             if ($refusal !== null) {
+                if ($session['status'] === 'failed' && $session['failure_reason'] === $refusal) {
+                    return 'failed'; // Already recorded and reported
+                }
                 $status = 'failed';
                 $result = array_merge($result, ['status' => 'failed', 'decision' => 'declined', 'failure_reason' => $refusal]);
             } else {
