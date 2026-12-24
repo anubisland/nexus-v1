@@ -81,11 +81,15 @@ class RegistrationSettingsTest extends TestCase
 
         $member = User::factory()->forTenant($this->testTenantId)->create();
         Sanctum::actingAs($member, ['*']);
-        $this->apiPut('/v2/users/me', ['date_of_birth' => '2010-01-01 00:00:00 -20 years']);
+        $this->apiPut('/v2/users/me', ['date_of_birth' => '2010-01-01 00:00:00 -20 years'])->assertStatus(422);
         $this->assertNull(DB::table('users')->where('id', $member->id)->value('date_of_birth'));
         $this->apiPost('/v2/identity/save-dob', ['date_of_birth' => ['2000-01-01']])->assertStatus(422);
         $this->apiPost('/v2/identity/save-dob', ['date_of_birth' => now()->subYears(17)->toDateString()])->assertStatus(422);
         $this->apiPost('/v2/identity/save-dob', ['date_of_birth' => '1990-05-01'])->assertOk();
+
+        // A birth date stored before the rule existed
+        DB::table('users')->where('id', $member->id)->update(['date_of_birth' => now()->subYears(17)->toDateString()]);
+        $this->apiPost('/v2/identity/start')->assertStatus(422)->assertSee(__('api_controllers_2.identity.must_be_18'));
     }
 
     public function test_an_invite_code_lets_in_one_person_only(): void
