@@ -22,6 +22,9 @@ use App\I18n\LocaleContext;
  */
 class RegistrationOrchestrationService
 {
+    /** Stored on the session; it stands until an administrator approves that session. */
+    private const ADMIN_REJECTION = 'Rejected by administrator';
+
     /**
      * Process a newly registered user according to the tenant's registration policy.
      *
@@ -92,6 +95,10 @@ class RegistrationOrchestrationService
      */
     public static function initiateVerification(int $userId, int $tenantId): array
     {
+        if (self::isRejectedByAdmin($userId, $tenantId)) {
+            throw new \RuntimeException('An administrator rejected this member.');
+        }
+
         $policy = RegistrationPolicyService::getEffectivePolicy($tenantId);
 
         if (!$policy['verification_provider']) {
@@ -192,6 +199,14 @@ class RegistrationOrchestrationService
             TenantContext::setById($tenantId);
         }
 
+        if (self::isRejectedByAdmin($userId, $tenantId)) {
+            // Close a check that was still running, without changing the decision
+            if ($session['status'] !== 'failed' && in_array($status, ['passed', 'failed'], true)) {
+                IdentityVerificationSessionService::updateStatus($sessionId, 'failed', null, null, self::ADMIN_REJECTION);
+            }
+            return 'failed';
+        }
+
         if ($status === 'passed') {
             $refusal = IdentityDocumentCheck::refusalReason($userId, $tenantId, $result);
             if ($refusal !== null) {
@@ -247,6 +262,16 @@ class RegistrationOrchestrationService
         }
 
         return $status;
+    }
+
+    private static function isRejectedByAdmin(int $userId, int $tenantId): bool
+    {
+        return DB::table('identity_verification_sessions')
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $userId)
+            ->where('status', 'failed')
+            ->where('failure_reason', self::ADMIN_REJECTION)
+            ->exists();
     }
 
     private static function notifyResult(int $userId, string $status, string $failureReason): void
@@ -696,7 +721,7 @@ class RegistrationOrchestrationService
                 'failed',
                 null,
                 null,
-                'Rejected by administrator'
+                self::ADMIN_REJECTION
             );
 
             // Update user verification status

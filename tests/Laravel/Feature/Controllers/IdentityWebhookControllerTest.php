@@ -10,6 +10,7 @@ use Tests\Laravel\TestCase;
 use App\Models\User;
 use App\Services\Identity\IdentityProviderRegistry;
 use App\Services\Identity\MockIdentityProvider;
+use App\Services\Identity\RegistrationOrchestrationService;
 use App\Services\Identity\RegistrationPolicyService;
 use App\Services\TenantSettingsService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -156,6 +157,21 @@ class IdentityWebhookControllerTest extends TestCase
             $this->sendPassedEvent($user);
             $this->assertSame('suspended', DB::table('users')->where('id', $user->id)->value('status'));
         }
+    }
+
+    public function test_a_passed_check_does_not_override_an_administrators_rejection(): void
+    {
+        $user = $this->memberWithDocument(self::DOCUMENT, ['verification_status' => 'pending', 'is_approved' => 0]);
+        $sessionId = (int) DB::table('identity_verification_sessions')->where('user_id', $user->id)->value('id');
+        RegistrationOrchestrationService::adminReview($sessionId, $user->id, 'reject');
+
+        $this->sendPassedEvent($user);
+
+        $this->assertResult($user, 'failed', false, 'failed');
+        $this->assertSame(0, (int) DB::table('users')->where('id', $user->id)->value('is_approved'));
+
+        $this->expectExceptionMessage('An administrator rejected this member.');
+        RegistrationOrchestrationService::initiateVerification($user->id, $this->testTenantId);
     }
 
     public function test_the_hourly_job_completes_a_sign_up_check(): void
