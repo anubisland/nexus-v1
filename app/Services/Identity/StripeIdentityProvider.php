@@ -107,8 +107,8 @@ class StripeIdentityProvider implements IdentityVerificationProviderInterface
     {
         $apiKey = $this->getGlobalApiKey();
 
-        // Expand verified_outputs to get name/DOB from the document
-        $params = ['expand' => ['verified_outputs']];
+        // Stripe leaves the birth date out unless it is expanded by name, which needs a restricted key
+        $params = ['expand' => ['verified_outputs', 'verified_outputs.dob']];
         $response = $this->stripeRequest('GET', "/identity/verification_sessions/{$providerSessionId}", $params, $apiKey);
 
         $statusMap = [

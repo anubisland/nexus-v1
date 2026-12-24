@@ -8,11 +8,9 @@ namespace App\Http\Controllers\Api;
 
 use Illuminate\Http\JsonResponse;
 use App\Core\ApiErrorCodes;
-use App\Core\TenantContext;
 use App\Services\Identity\IdentityProviderRegistry;
 use App\Services\Identity\IdentityVerificationSessionService;
 use App\Services\Identity\RegistrationOrchestrationService;
-use App\Services\NotificationDispatcher;
 use App\Services\RateLimitService;
 
 /**
@@ -118,31 +116,6 @@ class IdentityWebhookController extends BaseApiController
         // Route to orchestration service
         $status = $result['status'] ?? 'processing';
 
-        $sessionUserId   = (int) $session['user_id'];
-        $sessionTenantId = (int) $session['tenant_id'];
-
-        // Ensure TenantContext is set for the profile check and email sending
-        if (TenantContext::getId() !== $sessionTenantId) {
-            TenantContext::setById($sessionTenantId);
-        }
-
-        // The event says only that the document is genuine, not that it belongs to this member
-        if ($status === 'passed') {
-            try {
-                $details = $provider->getSessionStatus($providerSessionId);
-            } catch (\Throwable $e) {
-                // An error makes the provider send the event again
-                \Illuminate\Support\Facades\Log::warning("[IdentityWebhook] Could not read session details from '{$providerSlug}': " . $e->getMessage());
-                return $this->respondWithError(ApiErrorCodes::SERVER_INTERNAL_ERROR, 'Webhook processing failed', null, 500);
-            }
-
-            $mismatch = OptionalIdentityVerificationController::checkNameDobMismatch($sessionUserId, $sessionTenantId, $details);
-            if ($mismatch !== null) {
-                $status = 'failed';
-                $result = array_merge($result, ['status' => 'failed', 'decision' => 'declined', 'failure_reason' => $mismatch]);
-            }
-        }
-
         // Idempotency check: skip if this session already has this terminal status
         $currentStatus = $session['status'] ?? '';
         $isTerminal = in_array($currentStatus, ['passed', 'failed', 'expired', 'cancelled'], true);
@@ -151,41 +124,18 @@ class IdentityWebhookController extends BaseApiController
             return $this->respondWithData(['received' => true, 'status' => $status, 'duplicate' => true]);
         }
 
-        $this->orchestrationService->handleVerificationResult(
-            (int) $session['id'],
-            $status,
-            $result
-        );
-
-        // Auto-grant ID Verified badge when verification passes
+        // The event says only that the document is genuine; its details show whose it is
         if ($status === 'passed') {
             try {
-                OptionalIdentityVerificationController::grantIdVerifiedBadge(
-                    $sessionUserId,
-                    $sessionTenantId
-                );
+                $result = array_merge($provider->getSessionStatus($providerSessionId), $result);
             } catch (\Throwable $e) {
-                // Non-critical — log but don't fail the webhook
-                \Illuminate\Support\Facades\Log::warning("[IdentityWebhook] Failed to grant id_verified badge: " . $e->getMessage());
-            }
-
-            // Send verification passed notification + email
-            try {
-                NotificationDispatcher::dispatchVerificationPassed($sessionUserId);
-                NotificationDispatcher::dispatchVerificationCompletedToAdmins($sessionUserId, 'passed');
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning("[IdentityWebhook] Failed to dispatch passed notification: " . $e->getMessage());
-            }
-        } elseif ($status === 'failed') {
-            // Send verification failed notification + email
-            try {
-                $failureReason = $result['failure_reason'] ?? '';
-                NotificationDispatcher::dispatchVerificationFailed($sessionUserId, $failureReason);
-                NotificationDispatcher::dispatchVerificationCompletedToAdmins($sessionUserId, 'failed');
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning("[IdentityWebhook] Failed to dispatch failed notification: " . $e->getMessage());
+                // An error makes the provider send the event again
+                \Illuminate\Support\Facades\Log::error("[IdentityWebhook] Could not read session details from '{$providerSlug}': " . $e->getMessage());
+                return $this->respondWithError(ApiErrorCodes::SERVER_INTERNAL_ERROR, 'Webhook processing failed', null, 500);
             }
         }
+
+        $status = $this->orchestrationService->handleVerificationResult((int) $session['id'], $status, $result);
 
         // Always return 200 to the webhook provider
         return $this->respondWithData(['received' => true, 'status' => $status]);

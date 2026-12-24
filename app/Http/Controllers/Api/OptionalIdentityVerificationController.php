@@ -10,8 +10,7 @@ use App\Support\MinimumAge;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use App\Core\TenantContext;
-use App\I18n\LocaleContext;
+use App\Services\Identity\RegistrationOrchestrationService;
 use App\Services\Identity\IdentityProviderRegistry;
 use App\Services\Identity\IdentityVerificationSessionService;
 use App\Services\Identity\IdentityVerificationEventService;
@@ -95,57 +94,10 @@ class OptionalIdentityVerificationController extends BaseApiController
                     $stripeStatus = $provider->getSessionStatus($providerSessionId);
                     $mappedStatus = $stripeStatus['status'] ?? null;
 
-                    if ($mappedStatus === 'passed' && $latestSession['status'] !== 'passed') {
-                        // Verify name and DOB match the user's profile
-                        $mismatch = self::checkNameDobMismatch($userId, $tenantId, $stripeStatus);
-
-                        if ($mismatch) {
-                            // Document verified but details don't match profile
-                            IdentityVerificationSessionService::updateStatus(
-                                (int) $latestSession['id'], 'failed', null, null, $mismatch
-                            );
-                            $latestSession['status'] = 'failed';
-                            $latestSession['failure_reason'] = $mismatch;
-
-                            try {
-                                NotificationDispatcher::dispatchVerificationFailed($userId, $mismatch);
-                                NotificationDispatcher::dispatchVerificationCompletedToAdmins($userId, 'failed');
-                            } catch (\Throwable $e) {
-                                Log::warning('[IdentityVerification] mismatch notification failed: ' . $e->getMessage());
-                            }
-                        } else {
-                            IdentityVerificationSessionService::updateStatus(
-                                (int) $latestSession['id'], 'passed', null, null, null
-                            );
-                            $latestSession['status'] = 'passed';
-
-                            if (!$hasIdBadge) {
-                                self::grantIdVerifiedBadge($userId, $tenantId);
-                                $hasIdBadge = true;
-                            }
-
-                            try {
-                                NotificationDispatcher::dispatchVerificationPassed($userId);
-                                NotificationDispatcher::dispatchVerificationCompletedToAdmins($userId, 'passed');
-                            } catch (\Throwable $e) {
-                                Log::warning('[IdentityVerification] passed notification failed: ' . $e->getMessage());
-                            }
-                        }
-                    } elseif ($mappedStatus === 'failed') {
-                        $failureReason = $stripeStatus['failure_reason'] ?? 'Verification failed';
-                        IdentityVerificationSessionService::updateStatus(
-                            (int) $latestSession['id'], 'failed', null, null,
-                            $failureReason
-                        );
-                        $latestSession['status'] = 'failed';
-                        $latestSession['failure_reason'] = $failureReason;
-
-                        try {
-                            NotificationDispatcher::dispatchVerificationFailed($userId, $failureReason);
-                            NotificationDispatcher::dispatchVerificationCompletedToAdmins($userId, 'failed');
-                        } catch (\Throwable $e) {
-                            Log::warning('[IdentityVerification] failed notification failed: ' . $e->getMessage());
-                        }
+                    if (in_array($mappedStatus, ['passed', 'failed'], true)) {
+                        $status = RegistrationOrchestrationService::handleVerificationResult((int) $latestSession['id'], $mappedStatus, $stripeStatus);
+                        $latestSession = IdentityVerificationSessionService::getById((int) $latestSession['id']) ?? $latestSession;
+                        $hasIdBadge = $hasIdBadge || $status === 'passed';
                     }
                 } catch (\Throwable $e) {
                     Log::warning('Stripe Identity status check failed', ['error' => $e->getMessage()]);
@@ -386,98 +338,5 @@ class OptionalIdentityVerificationController extends BaseApiController
             Log::error('Identity verification failed to start', ['user' => $userId, 'error' => $e->getMessage()]);
             return $this->respondWithError('SERVER_INTERNAL_ERROR', __('api_controllers_2.identity.start_failed'), null, 503);
         }
-    }
-
-    /**
-     * Auto-grant the id_verified badge when verification passes.
-     */
-    public static function grantIdVerifiedBadge(int $userId, int $tenantId): void
-    {
-        $badgeService = app(MemberVerificationBadgeService::class);
-
-        if (TenantContext::getId() !== $tenantId) {
-            TenantContext::setById($tenantId);
-        }
-
-        $badgeService->grantBadge(
-            $userId, 'id_verified', $userId,
-            'Automatically granted via Stripe Identity verification',
-            null
-        );
-
-        Log::info("ID Verified badge granted to user {$userId} in tenant {$tenantId}");
-    }
-
-    /**
-     * Compare the document's name and birth date with the profile, and check the minimum age.
-     * Every path that accepts a passed verification must call this first.
-     * Returns the reason to refuse it, or null if everything matches.
-     */
-    public static function checkNameDobMismatch(int $userId, int $tenantId, array $stripeStatus): ?string
-    {
-        $user = DB::table('users')
-            ->where('id', $userId)
-            ->where('tenant_id', $tenantId)
-            ->first(['first_name', 'last_name', 'date_of_birth', 'preferred_language']);
-
-        if (!$user) {
-            return __('api_controllers_2.identity.user_not_found');
-        }
-
-        $mismatches = [];
-
-        // Compare first name (case-insensitive)
-        $docFirstName = $stripeStatus['verified_first_name'] ?? null;
-        if ($docFirstName && $user->first_name) {
-            if (mb_strtolower(trim($docFirstName)) !== mb_strtolower(trim($user->first_name))) {
-                $mismatches[] = 'first name';
-            }
-        }
-
-        // Compare last name (case-insensitive)
-        $docLastName = $stripeStatus['verified_last_name'] ?? null;
-        if ($docLastName && $user->last_name) {
-            if (mb_strtolower(trim($docLastName)) !== mb_strtolower(trim($user->last_name))) {
-                $mismatches[] = 'last name';
-            }
-        }
-
-        // Compare DOB
-        $docDob = $stripeStatus['verified_dob'] ?? null;
-        // Stripe returns DOB as { year, month, day }
-        if (is_array($docDob)) {
-            $docDobStr = sprintf('%04d-%02d-%02d', $docDob['year'] ?? 0, $docDob['month'] ?? 0, $docDob['day'] ?? 0);
-        } else {
-            $docDobStr = (string) $docDob;
-        }
-        if ($docDob && $user->date_of_birth) {
-            $userDobStr = date('Y-m-d', strtotime($user->date_of_birth));
-
-            if ($docDobStr !== $userDobStr) {
-                $mismatches[] = 'date of birth';
-            }
-        }
-
-        if (!empty($mismatches)) {
-            $fields = implode(' and ', $mismatches);
-            Log::warning("Identity verification name/DOB mismatch for user {$userId}", [
-                'mismatched_fields' => $mismatches,
-                'doc_first_name' => $docFirstName,
-                'doc_last_name' => $docLastName,
-                'profile_first_name' => $user->first_name,
-                'profile_last_name' => $user->last_name,
-            ]);
-            return "The {$fields} on your ID document does not match your profile. Please update your profile details and try again.";
-        }
-
-        // The profile date can be edited or cleared while a check is running
-        $dateOfBirth = $user->date_of_birth ?: $docDobStr;
-        if (! MinimumAge::isMetBy($dateOfBirth)) {
-            return LocaleContext::withLocale($user, fn () => $dateOfBirth
-                ? __('api_controllers_2.identity.must_be_18')
-                : __('api_controllers_2.identity.provide_dob_first'));
-        }
-
-        return null; // All matches
     }
 }

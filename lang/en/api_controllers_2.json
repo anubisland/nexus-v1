@@ -81,6 +81,8 @@
   "identity.dob_invalid": "Please enter a valid date of birth.",
   "identity.dob_must_be_past": "Date of birth must be in the past.",
   "identity.must_be_18": "You must be at least 18 years old.",
+  "identity.document_unreadable": "We could not read the name and date of birth on your ID document. Please try again or contact your community's administrator.",
+  "identity.document_mismatch": "The name or date of birth on your ID document does not match your profile. Please update your profile and try again.",
   "identity.no_fee_required": "No fee required.",
   "identity.payment_failed": "Unable to process payment. Please try again.",
   "identity.user_not_found": "User not found.",

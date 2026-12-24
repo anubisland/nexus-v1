@@ -225,6 +225,7 @@ credentialed API calls against our users. They were removed from
   value shows up as broken localhost links rather than silently sending users
   to someone else's server.
 - `WEBAUTHN_RP_ID=elwazir.org` for passkeys; `SANCTUM_STATEFUL_DOMAINS=app.elwazir.org`.
+- `STRIPE_IDENTITY_SECRET_KEY` (only if you offer the "ID verified" badge): a **restricted** Stripe key that can write Identity sessions and read their sensitive results, limited to the server's IP. With a normal key the check cannot read the birth date and nobody passes. Veriff, Jumio, Onfido and iDenfy do not return the document's details yet, so results from them are refused.
 - `ADMIN_EMAIL` receives billing-upgrade requests; if unset they are logged, not sent.
 - `TENANT_BASE_DOMAIN`: suffix for self-service tenant subdomains. Leave **empty** until wildcard DNS is in place — every `tenants.domain` value is trusted for CORS and redirects.
 - `APP_UPDATE_URL`: Android APK self-update; empty = no update offered.

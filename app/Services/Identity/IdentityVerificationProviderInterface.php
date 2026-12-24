@@ -62,6 +62,10 @@ interface IdentityVerificationProviderInterface
      * - 'risk_score'    => ?float
      * - 'failure_reason' => ?string
      *
+     * A passed result is accepted only with the details read from the document:
+     * - 'verified_first_name', 'verified_last_name' => string
+     * - 'verified_dob' => string (YYYY-MM-DD) or array{year, month, day}
+     *
      * @param string $providerSessionId External session ID
      * @return array Status data
      */

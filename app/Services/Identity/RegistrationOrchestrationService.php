@@ -167,22 +167,47 @@ class RegistrationOrchestrationService
     }
 
     /**
-     * Handle a verification result (from webhook or polling).
+     * Handle a verification result. The webhook, the status page and the hourly job all end here.
+     *
+     * A 'passed' result must carry the document's details (see getSessionStatus()):
+     * it becomes 'failed' unless they belong to this member and show an adult.
      *
      * @param int    $sessionId     identity_verification_sessions.id
      * @param string $status        'passed', 'failed', 'processing', 'expired'
      * @param array  $result        Normalized result from provider
+     * @return string The status that was recorded
      */
-    public static function handleVerificationResult(int $sessionId, string $status, array $result): void
+    public static function handleVerificationResult(int $sessionId, string $status, array $result): string
     {
         $session = IdentityVerificationSessionService::getById($sessionId);
         if (!$session) {
             \Illuminate\Support\Facades\Log::warning("[RegistrationOrchestrationService] Session {$sessionId} not found");
-            return;
+            return $status;
         }
 
         $tenantId = (int) $session['tenant_id'];
         $userId = (int) $session['user_id'];
+
+        if (TenantContext::getId() !== $tenantId) {
+            TenantContext::setById($tenantId);
+        }
+
+        if ($status === 'passed') {
+            $refusal = IdentityDocumentCheck::refusalReason($userId, $tenantId, $result);
+            if ($refusal !== null) {
+                $status = 'failed';
+                $result = array_merge($result, ['status' => 'failed', 'decision' => 'declined', 'failure_reason' => $refusal]);
+            } else {
+                // Before the session is closed, so that an error here is retried
+                app(\App\Services\MemberVerificationBadgeService::class)->grantBadge(
+                    $userId, 'id_verified', $userId,
+                    'Automatically granted after identity verification'
+                );
+            }
+        }
+
+        // The document's details are not kept in the session or the event log
+        unset($result['verified_first_name'], $result['verified_last_name'], $result['verified_dob']);
 
         // Update session
         IdentityVerificationSessionService::updateStatus(
@@ -215,14 +240,40 @@ class RegistrationOrchestrationService
         // Apply post-verification action
         if (in_array($status, ['passed', 'failed'], true)) {
             self::applyPostVerificationAction($userId, $tenantId, $status);
+            self::notifyResult($userId, $status, (string) ($result['failure_reason'] ?? ''));
+        }
+
+        return $status;
+    }
+
+    private static function notifyResult(int $userId, string $status, string $failureReason): void
+    {
+        try {
+            if ($status === 'passed') {
+                \App\Services\NotificationDispatcher::dispatchVerificationPassed($userId);
+            } else {
+                \App\Services\NotificationDispatcher::dispatchVerificationFailed($userId, $failureReason);
+            }
+            \App\Services\NotificationDispatcher::dispatchVerificationCompletedToAdmins($userId, $status);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[RegistrationOrchestrationService] result notification failed: ' . $e->getMessage());
         }
     }
 
     /**
      * Apply the post-verification action based on tenant policy.
      */
-    public static function applyPostVerificationAction(int $userId, int $tenantId, string $verificationStatus): void
+    private static function applyPostVerificationAction(int $userId, int $tenantId, string $verificationStatus): void
     {
+        // 'pending' means verification is a condition of signing up. A member who only asked
+        // for the optional badge keeps the account when the document is refused.
+        if ($verificationStatus === 'failed') {
+            $current = DB::table('users')->where('id', $userId)->where('tenant_id', $tenantId)->value('verification_status');
+            if ($current !== 'pending') {
+                return;
+            }
+        }
+
         $policy = RegistrationPolicyService::getEffectivePolicy($tenantId);
 
         // Update user verification status
@@ -233,13 +284,7 @@ class RegistrationOrchestrationService
             [$dbStatus, $completedAt, $userId, $tenantId]
         );
 
-        // Notify admins of verification result (both pass and fail)
-        \App\Services\NotificationDispatcher::dispatchVerificationCompletedToAdmins($userId, $verificationStatus);
-
         if ($verificationStatus === 'passed') {
-            // Send verification passed email
-            \App\Services\NotificationDispatcher::dispatchVerificationPassed($userId);
-
             switch ($policy['post_verification']) {
                 case 'activate':
                     // Auto-activate the user
@@ -278,20 +323,13 @@ class RegistrationOrchestrationService
                     break;
             }
         } else {
-            // Verification failed — send email notification
-            $failureReason = '';
-            $session = IdentityVerificationSessionService::getLatestForUser($tenantId, $userId);
-            if ($session) {
-                $failureReason = $session['failure_reason'] ?? '';
-            }
-            \App\Services\NotificationDispatcher::dispatchVerificationFailed($userId, $failureReason);
-
             if ($policy['post_verification'] === 'reject_on_fail') {
                 DB::statement(
                     "UPDATE users SET status = 'inactive' WHERE id = ? AND tenant_id = ?",
                     [$userId, $tenantId]
                 );
-            } elseif ($policy['fallback_mode'] !== 'none') {
+            } elseif ($policy['fallback_mode'] === 'admin_review') {
+                // 'native_registration' activates the account, so it is only for an unavailable provider
                 self::triggerFallback($userId, $tenantId, 'verification_failed');
             }
         }

@@ -9,10 +9,9 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Core\TenantContext;
-use App\Http\Controllers\Api\OptionalIdentityVerificationController;
+use App\Services\Identity\RegistrationOrchestrationService;
 use App\Services\Identity\IdentityProviderRegistry;
 use App\Services\Identity\IdentityVerificationSessionService;
-use App\Services\MemberVerificationBadgeService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -25,9 +24,8 @@ use Illuminate\Support\Facades\Log;
  * who pay and close the tab can get stuck in 'pending'/'processing' forever.
  *
  * This command polls Stripe directly for any session that hasn't been
- * touched in the last N minutes and applies the same status transitions
- * (and side effects: name/DOB match, badge grant) that the in-app poll
- * and webhook handler do.
+ * touched in the last N minutes and handles the result the same way as
+ * the in-app poll and the webhook.
  *
  * Scheduled hourly via bootstrap/app.php.
  */
@@ -75,48 +73,11 @@ class PollStuckIdentityVerifications extends Command
                 $stripeStatus = $provider->getSessionStatus($providerSessId);
                 $mapped       = $stripeStatus['status'] ?? null;
 
-                if ($mapped === 'passed' && $prevStatus !== 'passed') {
-                    // Mirror the in-app poll: check name/DOB match before granting badge.
-                    $mismatch = OptionalIdentityVerificationController::checkNameDobMismatch($userId, $tenantId, $stripeStatus);
-
-                    if ($mismatch) {
-                        IdentityVerificationSessionService::updateStatus(
-                            $sessionId, 'failed', null, null, (string) $mismatch
-                        );
-                        $updated++;
-                        Log::info('[poll-stuck] session failed (name/DOB mismatch)', [
-                            'session_id' => $sessionId, 'tenant_id' => $tenantId, 'user_id' => $userId,
-                        ]);
-                    } else {
-                        IdentityVerificationSessionService::updateStatus(
-                            $sessionId, 'passed', null, null, null
-                        );
-
-                        // Grant badge (idempotent inside helper).
-                        $badgeService = app(MemberVerificationBadgeService::class);
-                        $badges       = $badgeService->getUserBadges($userId);
-                        $hasIdBadge   = collect($badges)->contains(fn($b) => ($b['badge_type'] ?? null) === 'id_verified');
-                        if (!$hasIdBadge) {
-                            OptionalIdentityVerificationController::grantIdVerifiedBadge($userId, $tenantId);
-                        }
-
-                        $updated++;
-                        Log::info('[poll-stuck] session passed', [
-                            'session_id' => $sessionId, 'tenant_id' => $tenantId, 'user_id' => $userId,
-                        ]);
-                    }
-                } elseif ($mapped === 'failed') {
-                    IdentityVerificationSessionService::updateStatus(
-                        $sessionId,
-                        'failed',
-                        null,
-                        null,
-                        (string) ($stripeStatus['failure_reason'] ?? 'Verification failed')
-                    );
+                if ($mapped === 'passed' || $mapped === 'failed') {
+                    $final = RegistrationOrchestrationService::handleVerificationResult($sessionId, $mapped, $stripeStatus);
                     $updated++;
-                    Log::info('[poll-stuck] session failed', [
+                    Log::info('[poll-stuck] session ' . $final, [
                         'session_id' => $sessionId, 'tenant_id' => $tenantId, 'user_id' => $userId,
-                        'reason' => $stripeStatus['failure_reason'] ?? null,
                     ]);
                 } elseif ($mapped === 'cancelled' && $prevStatus !== 'cancelled') {
                     IdentityVerificationSessionService::updateStatus(
