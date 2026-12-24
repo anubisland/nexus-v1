@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Core\TenantContext;
+use App\I18n\LocaleContext;
 use App\Services\Identity\IdentityProviderRegistry;
 use App\Services\Identity\IdentityVerificationSessionService;
 use App\Services\Identity\IdentityVerificationEventService;
@@ -395,7 +396,7 @@ class OptionalIdentityVerificationController extends BaseApiController
         $badgeService = app(MemberVerificationBadgeService::class);
 
         if (TenantContext::getId() !== $tenantId) {
-            TenantContext::set($tenantId);
+            TenantContext::setById($tenantId);
         }
 
         $badgeService->grantBadge(
@@ -408,18 +409,19 @@ class OptionalIdentityVerificationController extends BaseApiController
     }
 
     /**
-     * Compare Stripe's verified_outputs (name/DOB from document) against the user's profile.
-     * Returns a mismatch reason string, or null if everything matches.
+     * Compare the document's name and birth date with the profile, and check the minimum age.
+     * Every path that accepts a passed verification must call this first.
+     * Returns the reason to refuse it, or null if everything matches.
      */
-    private static function checkNameDobMismatch(int $userId, int $tenantId, array $stripeStatus): ?string
+    public static function checkNameDobMismatch(int $userId, int $tenantId, array $stripeStatus): ?string
     {
         $user = DB::table('users')
             ->where('id', $userId)
             ->where('tenant_id', $tenantId)
-            ->first(['first_name', 'last_name', 'date_of_birth']);
+            ->first(['first_name', 'last_name', 'date_of_birth', 'preferred_language']);
 
         if (!$user) {
-            return null; // Can't check — allow through
+            return __('api_controllers_2.identity.user_not_found');
         }
 
         $mismatches = [];
@@ -442,13 +444,13 @@ class OptionalIdentityVerificationController extends BaseApiController
 
         // Compare DOB
         $docDob = $stripeStatus['verified_dob'] ?? null;
+        // Stripe returns DOB as { year, month, day }
+        if (is_array($docDob)) {
+            $docDobStr = sprintf('%04d-%02d-%02d', $docDob['year'] ?? 0, $docDob['month'] ?? 0, $docDob['day'] ?? 0);
+        } else {
+            $docDobStr = (string) $docDob;
+        }
         if ($docDob && $user->date_of_birth) {
-            // Stripe returns DOB as { year, month, day }
-            if (is_array($docDob)) {
-                $docDobStr = sprintf('%04d-%02d-%02d', $docDob['year'] ?? 0, $docDob['month'] ?? 0, $docDob['day'] ?? 0);
-            } else {
-                $docDobStr = (string) $docDob;
-            }
             $userDobStr = date('Y-m-d', strtotime($user->date_of_birth));
 
             if ($docDobStr !== $userDobStr) {
@@ -466,6 +468,14 @@ class OptionalIdentityVerificationController extends BaseApiController
                 'profile_last_name' => $user->last_name,
             ]);
             return "The {$fields} on your ID document does not match your profile. Please update your profile details and try again.";
+        }
+
+        // The profile date can be edited or cleared while a check is running
+        $dateOfBirth = $user->date_of_birth ?: $docDobStr;
+        if (! MinimumAge::isMetBy($dateOfBirth)) {
+            return LocaleContext::withLocale($user, fn () => $dateOfBirth
+                ? __('api_controllers_2.identity.must_be_18')
+                : __('api_controllers_2.identity.provide_dob_first'));
         }
 
         return null; // All matches

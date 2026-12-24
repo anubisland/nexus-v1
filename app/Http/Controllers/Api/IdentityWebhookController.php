@@ -118,6 +118,31 @@ class IdentityWebhookController extends BaseApiController
         // Route to orchestration service
         $status = $result['status'] ?? 'processing';
 
+        $sessionUserId   = (int) $session['user_id'];
+        $sessionTenantId = (int) $session['tenant_id'];
+
+        // Ensure TenantContext is set for the profile check and email sending
+        if (TenantContext::getId() !== $sessionTenantId) {
+            TenantContext::setById($sessionTenantId);
+        }
+
+        // The event says only that the document is genuine, not that it belongs to this member
+        if ($status === 'passed') {
+            try {
+                $details = $provider->getSessionStatus($providerSessionId);
+            } catch (\Throwable $e) {
+                // An error makes the provider send the event again
+                \Illuminate\Support\Facades\Log::warning("[IdentityWebhook] Could not read session details from '{$providerSlug}': " . $e->getMessage());
+                return $this->respondWithError(ApiErrorCodes::SERVER_INTERNAL_ERROR, 'Webhook processing failed', null, 500);
+            }
+
+            $mismatch = OptionalIdentityVerificationController::checkNameDobMismatch($sessionUserId, $sessionTenantId, $details);
+            if ($mismatch !== null) {
+                $status = 'failed';
+                $result = array_merge($result, ['status' => 'failed', 'decision' => 'declined', 'failure_reason' => $mismatch]);
+            }
+        }
+
         // Idempotency check: skip if this session already has this terminal status
         $currentStatus = $session['status'] ?? '';
         $isTerminal = in_array($currentStatus, ['passed', 'failed', 'expired', 'cancelled'], true);
@@ -131,14 +156,6 @@ class IdentityWebhookController extends BaseApiController
             $status,
             $result
         );
-
-        $sessionUserId   = (int) $session['user_id'];
-        $sessionTenantId = (int) $session['tenant_id'];
-
-        // Ensure TenantContext is set for email sending
-        if (TenantContext::getId() !== $sessionTenantId) {
-            TenantContext::set($sessionTenantId);
-        }
 
         // Auto-grant ID Verified badge when verification passes
         if ($status === 'passed') {

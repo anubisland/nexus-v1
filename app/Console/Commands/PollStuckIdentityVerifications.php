@@ -77,11 +77,7 @@ class PollStuckIdentityVerifications extends Command
 
                 if ($mapped === 'passed' && $prevStatus !== 'passed') {
                     // Mirror the in-app poll: check name/DOB match before granting badge.
-                    $mismatch = self::invokePrivate(
-                        OptionalIdentityVerificationController::class,
-                        'checkNameDobMismatch',
-                        [$userId, $tenantId, $stripeStatus]
-                    );
+                    $mismatch = OptionalIdentityVerificationController::checkNameDobMismatch($userId, $tenantId, $stripeStatus);
 
                     if ($mismatch) {
                         IdentityVerificationSessionService::updateStatus(
@@ -158,17 +154,5 @@ class PollStuckIdentityVerifications extends Command
         $this->info("[{$now}] Polled {$polled} sessions, {$updated} updated, {$errors} errors");
 
         return self::SUCCESS;
-    }
-
-    /**
-     * Invoke a private/protected static method on a class via reflection.
-     * Needed because OptionalIdentityVerificationController::checkNameDobMismatch
-     * is private but we need to apply the exact same matching logic here.
-     */
-    private static function invokePrivate(string $class, string $method, array $args): mixed
-    {
-        $ref = new \ReflectionMethod($class, $method);
-        $ref->setAccessible(true);
-        return $ref->invoke(null, ...$args);
     }
 }
