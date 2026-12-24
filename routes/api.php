@@ -1845,7 +1845,6 @@ Route::put('/v2/admin/volunteering/expenses/{id}', [\App\Http\Controllers\Api\Vo
 Route::get('/v2/admin/volunteering/expenses/export', [\App\Http\Controllers\Api\VolunteerExpenseController::class, 'exportExpenses']);
 Route::get('/v2/admin/volunteering/expenses/policies', [\App\Http\Controllers\Api\VolunteerExpenseController::class, 'getExpensePolicies']);
 Route::put('/v2/admin/volunteering/expenses/policies', [\App\Http\Controllers\Api\VolunteerExpenseController::class, 'updateExpensePolicy']);
-Route::get('/v2/admin/volunteering/guardian-consents', [\App\Http\Controllers\Api\VolunteerCommunityController::class, 'adminGuardianConsents']);
 Route::get('/v2/admin/volunteering/training', [\App\Http\Controllers\Api\VolunteerWellbeingController::class, 'adminTraining']);
 Route::put('/v2/admin/volunteering/training/{id}/verify', [\App\Http\Controllers\Api\VolunteerWellbeingController::class, 'verifyTraining']);
 Route::put('/v2/admin/volunteering/training/{id}/reject', [\App\Http\Controllers\Api\VolunteerWellbeingController::class, 'rejectTraining']);
@@ -2541,10 +2540,6 @@ Route::delete('/v2/volunteering/recurring-patterns/{id}', [\App\Http\Controllers
 Route::get('/v2/volunteering/expenses', [\App\Http\Controllers\Api\VolunteerExpenseController::class, 'myExpenses']);
 Route::post('/v2/volunteering/expenses', [\App\Http\Controllers\Api\VolunteerExpenseController::class, 'submitExpense']);
 Route::get('/v2/volunteering/expenses/{id}', [\App\Http\Controllers\Api\VolunteerExpenseController::class, 'getExpense']);
-Route::get('/v2/volunteering/guardian-consents', [\App\Http\Controllers\Api\VolunteerCommunityController::class, 'myGuardianConsents']);
-Route::post('/v2/volunteering/guardian-consents', [\App\Http\Controllers\Api\VolunteerCommunityController::class, 'requestGuardianConsent']);
-Route::get('/v2/volunteering/guardian-consents/verify/{token}', [\App\Http\Controllers\Api\VolunteerCommunityController::class, 'verifyGuardianConsent'])->withoutMiddleware('auth:sanctum');
-Route::delete('/v2/volunteering/guardian-consents/{id}', [\App\Http\Controllers\Api\VolunteerCommunityController::class, 'withdrawGuardianConsent']);
 Route::get('/v2/volunteering/training', [\App\Http\Controllers\Api\VolunteerWellbeingController::class, 'myTraining']);
 Route::post('/v2/volunteering/training', [\App\Http\Controllers\Api\VolunteerWellbeingController::class, 'recordTraining']);
 Route::post('/v2/volunteering/incidents', [\App\Http\Controllers\Api\VolunteerWellbeingController::class, 'reportIncident']);

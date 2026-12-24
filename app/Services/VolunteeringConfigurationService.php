@@ -79,7 +79,6 @@ class VolunteeringConfigurationService
     // =========================================================================
 
     public const CONFIG_BURNOUT_DETECTION = 'volunteering.burnout_detection';
-    public const CONFIG_GUARDIAN_CONSENT_REQUIRED = 'volunteering.guardian_consent_required';
 
     // =========================================================================
     // Features
@@ -131,7 +130,6 @@ class VolunteeringConfigurationService
         self::CONFIG_EXPENSE_MAX_AMOUNT           => 500,
         // Wellbeing & Safety
         self::CONFIG_BURNOUT_DETECTION            => true,
-        self::CONFIG_GUARDIAN_CONSENT_REQUIRED     => false,
         // Features
         self::CONFIG_ENABLE_QR_CHECKIN            => true,
         self::CONFIG_ENABLE_RECURRING_SHIFTS      => true,

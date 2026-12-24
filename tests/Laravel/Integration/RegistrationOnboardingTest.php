@@ -57,6 +57,7 @@ class RegistrationOnboardingTest extends TestCase
             'email'                 => 'jane.doe@example.com',
             'password'              => 'SecurePass123!',
             'password_confirmation' => 'SecurePass123!',
+            'terms_accepted'        => true,
         ]);
 
         // Registration may return 201 (created) or 200
@@ -90,6 +91,7 @@ class RegistrationOnboardingTest extends TestCase
             'email'                 => 'existing@example.com',
             'password'              => 'SecurePass123!',
             'password_confirmation' => 'SecurePass123!',
+            'terms_accepted'        => true,
         ]);
 
         // Should be rejected (400, 409, or 422)
@@ -103,6 +105,7 @@ class RegistrationOnboardingTest extends TestCase
             'email'                 => 'weak@example.com',
             'password'              => '123',
             'password_confirmation' => '123',
+            'terms_accepted'        => true,
         ]);
 
         // Should be rejected for weak password
@@ -365,6 +368,7 @@ class RegistrationOnboardingTest extends TestCase
             'email'                 => 'journey@example.com',
             'password'              => 'StrongPass456!',
             'password_confirmation' => 'StrongPass456!',
+            'terms_accepted'        => true,
         ]);
 
         if ($registerResponse->getStatusCode() === 422 || $registerResponse->getStatusCode() === 400) {
@@ -429,6 +433,7 @@ class RegistrationOnboardingTest extends TestCase
             'email'                 => 'noname@example.com',
             'password'              => 'SecurePass123!',
             'password_confirmation' => 'SecurePass123!',
+            'terms_accepted'        => true,
         ]);
 
         $this->assertContains($response->getStatusCode(), [400, 422]);

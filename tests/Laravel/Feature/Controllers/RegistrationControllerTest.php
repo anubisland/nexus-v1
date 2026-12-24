@@ -57,6 +57,7 @@ class RegistrationControllerTest extends TestCase
             'email' => 'newuser-' . uniqid() . '@example.com',
             'password' => 'StrongPassword123!',
             'password_confirmation' => 'StrongPassword123!',
+            'terms_accepted' => true,
         ]);
 
         $this->assertContains($response->getStatusCode(), [200, 201]);

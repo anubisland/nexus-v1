@@ -1287,9 +1287,6 @@ export const adminVolunteering = {
   updateGivingDay: (id: number, data: Record<string, unknown>) => api.put(`/v2/admin/volunteering/giving-days/${id}`, data),
   exportDonations: () => api.get('/v2/admin/volunteering/donations/export'),
 
-  // Guardian Consents
-  getGuardianConsents: () => api.get('/v2/admin/volunteering/guardian-consents'),
-
   // Community Projects
   getCommunityProjects: () => api.get('/v2/admin/volunteering/community-projects'),
   reviewCommunityProject: (id: number, data: { status: string; review_notes?: string }) =>

@@ -145,7 +145,6 @@ const VolunteerTraining = lazy(() => import('./modules/volunteering/VolunteerTra
 const VolunteerSafeguarding = lazy(() => import('./modules/volunteering/VolunteerSafeguarding'));
 const VolunteerHoursAudit = lazy(() => import('./modules/volunteering/VolunteerHoursAudit'));
 const VolunteerGivingDays = lazy(() => import('./modules/volunteering/VolunteerGivingDays'));
-const VolunteerConsents = lazy(() => import('./modules/volunteering/VolunteerConsents'));
 const VolunteerProjects = lazy(() => import('./modules/volunteering/VolunteerProjects'));
 const VolunteerConfig = lazy(() => import('./modules/volunteering/VolunteerConfig'));
 const CaringCommunityAdmin = lazy(() => import('./modules/caring-community/CaringCommunityAdmin'));
@@ -611,7 +610,6 @@ export function AdminRoutes() {
       <Route path="volunteering/safeguarding" element={<Lazy><VolunteerSafeguarding /></Lazy>} />
       <Route path="volunteering/hours" element={<Lazy><VolunteerHoursAudit /></Lazy>} />
       <Route path="volunteering/giving-days" element={<Lazy><VolunteerGivingDays /></Lazy>} />
-      <Route path="volunteering/consents" element={<Lazy><VolunteerConsents /></Lazy>} />
       <Route path="volunteering/projects" element={<Lazy><VolunteerProjects /></Lazy>} />
       <Route path="volunteering/config" element={<Lazy><VolunteerConfig /></Lazy>} />
       {/* ─── CARING COMMUNITY (feature-gated) ─── */}

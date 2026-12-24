@@ -6,6 +6,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\MinimumAge;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -202,10 +203,8 @@ class OptionalIdentityVerificationController extends BaseApiController
             return $this->respondWithError('VALIDATION_INVALID_FORMAT', __('api_controllers_2.identity.dob_must_be_past'), 'date_of_birth', 422);
         }
 
-        // Must be at least 16 years old
-        $age = (int) date_diff(date_create($dob), date_create('today'))->y;
-        if ($age < 16) {
-            return $this->respondWithError('VALIDATION_INVALID_FORMAT', __('api_controllers_2.identity.must_be_16'), 'date_of_birth', 422);
+        if (! MinimumAge::isMetBy($dob)) {
+            return $this->respondWithError('VALIDATION_INVALID_FORMAT', __('api_controllers_2.identity.must_be_18'), 'date_of_birth', 422);
         }
 
         DB::table('users')

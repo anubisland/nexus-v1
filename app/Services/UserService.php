@@ -15,6 +15,7 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Scopes\TenantScope;
 use App\Services\OnboardingConfigService;
+use App\Support\MinimumAge;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -323,6 +324,10 @@ class UserService
         // profile_type: must be 'individual' or 'organisation'
         if (isset($data['profile_type']) && !in_array($data['profile_type'], ['individual', 'organisation'], true)) {
             self::$errors[] = ['code' => 'VALIDATION_ERROR', 'message' => 'Profile type must be individual or organisation', 'field' => 'profile_type'];
+        }
+
+        if (! empty($data['date_of_birth']) && ! MinimumAge::isMetBy($data['date_of_birth'])) {
+            self::$errors[] = ['code' => 'VALIDATION_ERROR', 'message' => __('api_controllers_2.identity.must_be_18'), 'field' => 'date_of_birth'];
         }
 
         // phone: optional, if provided must be valid (7+ digits after stripping non-digits)

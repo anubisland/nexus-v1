@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use Illuminate\Routing\Controller;
+use App\Exceptions\SignUpRequiredException;
 use App\Services\Auth\SocialAuthService;
 use App\Core\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -131,7 +132,8 @@ class SocialAuthController extends Controller
             Log::warning('[SocialAuth] callback failed: ' . $e->getMessage());
             $params = http_build_query([
                 'error' => 'oauth_failed', // i18n-ignore: machine-readable code, not user-facing text
-                'message' => __('api.oauth_failed'), // detail stays in the log, never sent to the client
+                // Other detail stays in the log, never sent to the client
+                'message' => $e instanceof SignUpRequiredException ? __('api.oauth_sign_up_first') : __('api.oauth_failed'),
                 'provider' => $provider,
             ]);
             return redirect($frontend . '/auth/oauth/callback?' . $params);

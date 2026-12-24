@@ -97,6 +97,7 @@ class OnboardingRegressionTest extends TestCase
             'email' => 'regression-test-' . uniqid() . '@example.com',
             'password' => 'SecurePass123!',
             'password_confirmation' => 'SecurePass123!',
+            'terms_accepted' => true,
         ]);
 
         // Should succeed or reject for policy reasons — NOT 500

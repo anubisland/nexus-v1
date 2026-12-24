@@ -650,7 +650,6 @@ return [
     'swap_needs_admin_approval'            => 'تم قبول التبديل لكنه يتطلب موافقة المشرف',
     'member_added_to_group_reservation'    => 'تمت إضافة العضو إلى حجز المجموعة',
     'recurring_pattern_deactivated'        => 'تم إيقاف نمط التكرار',
-    'guardian_consent_granted'             => 'تم منح موافقة ولي الأمر بنجاح.',
     'emergency_alert_sent'                 => 'تم إرسال تنبيه الطوارئ',
     'application_approved'                 => 'تمت الموافقة على الطلب',
     'application_declined'                 => 'تم رفض الطلب',
@@ -1195,8 +1194,6 @@ return [
     'vol_project_update_forbidden'         => 'لا يمكن تحديث هذا المشروع',
     'vol_giving_day_not_found'             => 'لم يتم العثور على يوم العطاء',
     'vol_invalid_reminder_type'            => 'قيمة reminder_type غير صالحة. يجب أن تكون إحدى: :types',
-    'vol_consent_invalid_token'            => 'رمز الموافقة غير صالح أو منتهي الصلاحية',
-    'vol_consent_not_found'                => 'لم يتم العثور على الموافقة',
 
     // ============================================
     // USER-FACING — FEDERATION (additional)
@@ -1994,4 +1991,6 @@ return [
     'data_export_rate_limit' => 'يمكنك طلب 5 نسخ من بياناتك يوميًا. حاول مرة أخرى غدًا.',
     'data_export_build_failed' => 'تعذّر تجهيز بياناتك. يرجى المحاولة مرة أخرى.',
     'generic_error' => 'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
+    'reg_terms_required' => 'يرجى الموافقة على الشروط وتأكيد أن عمرك 18 سنة أو أكثر.',
+    'oauth_sign_up_first' => 'لا يوجد حساب مرتبط بهذا الدخول بعد. يرجى إنشاء حساب أولًا.',
 ];

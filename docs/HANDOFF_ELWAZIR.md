@@ -243,7 +243,7 @@ At handoff: ~35 files in `app/`, ~32 in `react-frontend/src`, 28 in `scripts/`,
 style **fallbacks** — harmless once `.env` is complete, but should be replaced
 with config values. Notable ones:
 - `app/Core/Mailer.php` — SMTP EHLO fallback host.
-- Link fallbacks still defaulting upstream: `SitemapService`, `BlogService`, `VolunteerCertificateService`, `VolunteerCheckInService`, `GuardianConsentService`, `MarketplacePaymentService`, `StripeSubscriptionService`, `TenantProvisioningMailer`, `Mail/AppreciationReceived`, `Mail/VereinCrossInvitationReceived`, `JobFeedController`, `AdminEmailController`, `AdminConfigController`. Harmless while `.env` is complete; replace with `TenantContext::getFrontendUrl()` or config.
+- Link fallbacks still defaulting upstream: `SitemapService`, `BlogService`, `VolunteerCertificateService`, `VolunteerCheckInService`, `MarketplacePaymentService`, `StripeSubscriptionService`, `TenantProvisioningMailer`, `Mail/AppreciationReceived`, `Mail/VereinCrossInvitationReceived`, `JobFeedController`, `AdminEmailController`, `AdminConfigController`. Harmless while `.env` is complete; replace with `TenantContext::getFrontendUrl()` or config.
 - CI: `e2e-tests.yml` / `lighthouse.yml` fall back to localhost when variables are unset and will fail or audit an API-less build — add a guard step or set the variables (§6).
 - `scripts/safe-deploy.sh`, `maintenance.sh`, `backup-production-db.sh`,
   `migrate-production.sh`, `purge-cloudflare-cache.sh` — upstream SSH host,

@@ -389,7 +389,6 @@ const FEATURE_MODULES: ModuleDefinition[] = [
       { key: 'volunteering.expense_max_amount', label: 'Max Expense Amount', description: 'Maximum amount per expense claim', type: 'number', defaultValue: 500, category: 'Expenses', min: 1, max: 10000 },
       // Wellbeing & Safety
       { key: 'volunteering.burnout_detection', label: 'Burnout Detection', description: 'Enable burnout risk scoring and recommendations', type: 'boolean', defaultValue: true, category: 'Wellbeing & Safety' },
-      { key: 'volunteering.guardian_consent_required', label: 'Guardian Consent Required', description: 'Require guardian consent for minor volunteers', type: 'boolean', defaultValue: false, category: 'Wellbeing & Safety' },
       // Features
       { key: 'volunteering.enable_qr_checkin', label: 'QR Code Check-in', description: 'Enable QR code check-in/out for shifts', type: 'boolean', defaultValue: true, category: 'Features' },
       { key: 'volunteering.enable_recurring_shifts', label: 'Recurring Shifts', description: 'Allow creation of recurring shift patterns', type: 'boolean', defaultValue: true, category: 'Features' },

@@ -71,6 +71,7 @@ class RegistrationServiceTest extends TestCase
             'last_name' => 'Doe',
             'email' => 'existing@example.com',
             'password' => 'Password123!',
+            'terms_accepted' => true,
         ], $this->testTenantId);
 
         $this->assertArrayHasKey('error', $result);

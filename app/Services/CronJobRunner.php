@@ -1029,10 +1029,6 @@ class CronJobRunner
                 $taskNum++;
                 echo "\n[{$taskNum}] Volunteer expiry warnings...\n";
                 echo $this->runSubTask('volunteer-expiry-warnings', fn() => $this->volunteerExpiryWarningsInternal());
-
-                $taskNum++;
-                echo "\n[{$taskNum}] Guardian consent expiry...\n";
-                echo $this->runSubTask('volunteer-expire-consents', fn() => $this->volunteerExpireConsentsInternal());
             }
 
             if ($hour === 6 && $minute === 0) {
@@ -2653,23 +2649,6 @@ class CronJobRunner
         }
     }
 
-    /**
-     * Expire old guardian consents past their expiry date. Schedule: daily.
-     */
-    public function volunteerExpireConsents()
-    {
-        $this->checkAccess();
-        $this->startJob('volunteer_expire_consents');
-        try {
-            $expired = \App\Services\GuardianConsentService::expireOldConsents();
-            $this->logJob('success', "Expired {$expired} consents");
-            echo json_encode(['success' => true, 'consents_expired' => $expired]);
-        } catch (\Throwable $e) {
-            $this->logJob('error', $e->getMessage());
-            echo json_encode(['success' => false, 'error' => $e->getMessage()]);
-        }
-    }
-
     // ─── Outbound Webhook Retry Cron ────────────────────────────────────
 
     /**
@@ -2747,19 +2726,6 @@ class CronJobRunner
                 echo "   [{$slug}] Expiry warning error: {$e->getMessage()}\n";
             }
         });
-    }
-
-    private function volunteerExpireConsentsInternal(): void
-    {
-        // Guardian consent expiry is not tenant-scoped (runs across all tenants in one query)
-        try {
-            $expired = \App\Services\GuardianConsentService::expireOldConsents();
-            if ($expired > 0) {
-                echo "   Expired {$expired} guardian consents.\n";
-            }
-        } catch (\Throwable $e) {
-            echo "   Consent expiry error: {$e->getMessage()}\n";
-        }
     }
 
     private function retryFailedWebhooksInternal(): void

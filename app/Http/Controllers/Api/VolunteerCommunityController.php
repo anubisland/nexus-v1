@@ -16,7 +16,6 @@ use App\Services\RecurringShiftService;
 use App\Services\VolunteerFormService;
 use App\Services\CommunityProjectService;
 use App\Services\VolunteerDonationService;
-use App\Services\GuardianConsentService;
 use App\Services\WebhookDispatchService;
 use App\Services\VolunteerReminderService;
 use App\Core\TenantContext;
@@ -24,7 +23,7 @@ use App\Core\TenantContext;
 /**
  * VolunteerCommunityController -- Swaps, waitlist, group reservations, recurring shifts,
  * custom fields, accessibility, community projects, donations, giving days, webhooks,
- * reminders, and guardian consents.
+ * and reminders.
  */
 class VolunteerCommunityController extends BaseApiController
 {
@@ -38,7 +37,6 @@ class VolunteerCommunityController extends BaseApiController
         private readonly VolunteerFormService $volunteerFormService,
         private readonly CommunityProjectService $communityProjectService,
         private readonly VolunteerDonationService $volunteerDonationService,
-        private readonly GuardianConsentService $guardianConsentService,
         private readonly WebhookDispatchService $webhookDispatchService,
         private readonly VolunteerReminderService $volunteerReminderService,
     ) {}
@@ -854,79 +852,5 @@ class VolunteerCommunityController extends BaseApiController
 
         $result = $this->volunteerReminderService->updateSetting($type, $data);
         return $this->respondWithData(['success' => $result]);
-    }
-
-    // ========================================
-    // GUARDIAN CONSENTS
-    // ========================================
-
-    public function myGuardianConsents(): JsonResponse
-    {
-        $this->ensureFeature();
-        $userId = $this->getUserId();
-        $this->rateLimit('vol_guardian_consents', 30, 60);
-
-        $consents = $this->guardianConsentService->getConsentsForMinor($userId);
-        return $this->respondWithData($consents);
-    }
-
-    public function requestGuardianConsent(): JsonResponse
-    {
-        $this->ensureFeature();
-        $userId = $this->getUserId();
-        $this->rateLimit('vol_guardian_consent_request', 5, 60);
-
-        $data = $this->getAllInput();
-        $opportunityId = isset($data['opportunity_id']) ? (int) $data['opportunity_id'] : null;
-
-        try {
-            $result = $this->guardianConsentService->requestConsent($userId, $data, $opportunityId);
-            return $this->respondWithData($result, null, 201);
-        } catch (\InvalidArgumentException $e) {
-            return $this->respondWithError('VALIDATION_ERROR', $e->getMessage(), null, 422);
-        }
-    }
-
-    /** Public endpoint -- no auth required */
-    public function verifyGuardianConsent($token): JsonResponse
-    {
-        $this->rateLimit('guardian_consent_verify', 10, 300);
-
-        $ip = request()->ip() ?? '0.0.0.0';
-        $result = $this->guardianConsentService->grantConsent($token, $ip);
-
-        if (!$result) {
-            return $this->respondWithError('INVALID_TOKEN', __('api.vol_consent_invalid_token'), null, 400);
-        }
-
-        return $this->respondWithData(['success' => true, 'message' => __('api_controllers_2.volunteer_community.guardian_consent_granted')]);
-    }
-
-    public function withdrawGuardianConsent($id): JsonResponse
-    {
-        $this->ensureFeature();
-        $userId = $this->getUserId();
-        $this->rateLimit('vol_guardian_consent_withdraw', 10, 60);
-
-        $result = $this->guardianConsentService->withdrawConsent((int) $id, $userId);
-        if (!$result) {
-            return $this->respondWithError('NOT_FOUND', __('api.vol_consent_not_found'), null, 404);
-        }
-
-        return $this->respondWithData(['success' => true]);
-    }
-
-    public function adminGuardianConsents(): JsonResponse
-    {
-        $this->ensureFeature();
-        $this->requireAdmin();
-
-        $filters = [
-            'status' => $this->query('status'),
-            'search' => $this->query('search'),
-        ];
-
-        $consents = $this->guardianConsentService->getConsentsForAdmin($filters);
-        return $this->respondWithData($consents);
     }
 }

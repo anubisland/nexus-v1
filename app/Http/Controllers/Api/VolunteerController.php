@@ -39,7 +39,7 @@ use Illuminate\Support\Facades\DB;
  *  - VolunteerCertificateController (certificates, credentials)
  *  - VolunteerWellbeingController (wellbeing, emergency alerts, safeguarding, training, incidents)
  *  - VolunteerCommunityController (swaps, waitlist, group reservations, recurring, custom fields,
- *    accessibility, community projects, donations, giving days, webhooks, reminders, guardian consents)
+ *    accessibility, community projects, donations, giving days, webhooks, reminders)
  */
 class VolunteerController extends BaseApiController
 {

@@ -51,6 +51,10 @@ class RegistrationService
             $errors = $validator->errors()->first();
             return ['error' => $errors];
         }
+        // The sign-up form's checkbox covers the terms and being 18 or older.
+        if (! filter_var($data['terms_accepted'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            return ['error' => __('api.reg_terms_required')];
+        }
 
         $mode = RegistrationPolicyService::getEffectivePolicy($tenantId)['registration_mode'];
         if ($mode === 'closed') {

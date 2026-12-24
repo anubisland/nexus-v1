@@ -27,7 +27,7 @@ class NewUserCallbackTest extends TestCase
         $providerUserId = 'g_' . uniqid();
 
         $providerUser = new StubSocialiteUser($providerUserId, $email, 'Ada Lovelace');
-        $result = $service->findOrCreateFromOauth('google', $providerUser, $this->testTenantId);
+        $result = $service->findOrCreateFromOauth('google', $providerUser, $this->testTenantId, isSignUp: true);
 
         $this->assertTrue($result['is_new']);
         $this->assertNotNull($result['user']);
@@ -40,6 +40,18 @@ class NewUserCallbackTest extends TestCase
         );
         $this->assertNotNull($row);
         $this->assertSame((int) $result['user']->id, (int) $row->user_id);
+    }
+
+    public function test_login_page_does_not_create_an_account(): void
+    {
+        $email = 'oauth_login_' . uniqid() . '@example.com';
+
+        try {
+            app(SocialAuthService::class)->findOrCreateFromOauth('google', new StubSocialiteUser('g_' . uniqid(), $email, 'Ada Lovelace'), $this->testTenantId);
+            $this->fail('An account was created.');
+        } catch (\App\Exceptions\SignUpRequiredException) {
+            $this->assertFalse(DB::table('users')->where('email', $email)->exists());
+        }
     }
 }
 

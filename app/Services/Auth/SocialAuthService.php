@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace App\Services\Auth;
 
+use App\Exceptions\SignUpRequiredException;
 use App\Models\User;
 use App\Services\Identity\RegistrationPolicyService;
 use App\Services\TenantSettingsService;
@@ -111,7 +112,7 @@ class SocialAuthService
             return ['user' => $user, 'is_new' => false, 'tenant_id' => (int) $user->tenant_id];
         }
 
-        $result = $this->findOrCreateFromOauth($provider, $providerUser, $tenantId);
+        $result = $this->findOrCreateFromOauth($provider, $providerUser, $tenantId, $intent === 'register');
         return $result;
     }
 
@@ -133,7 +134,7 @@ class SocialAuthService
         }
     }
 
-    public function findOrCreateFromOauth(string $provider, $providerUser, int $tenantId): array
+    public function findOrCreateFromOauth(string $provider, $providerUser, int $tenantId, bool $isSignUp = false): array
     {
         $providerUserId = (string) $providerUser->getId();
         $providerEmail = $providerUser->getEmail();
@@ -184,6 +185,10 @@ class SocialAuthService
         // 3. Create new user.
         if (! $providerEmail) {
             throw new \RuntimeException('OAuth provider did not return an email address. Cannot create account.');
+        }
+        // Only the sign-up page asks people to accept the terms and confirm they are 18 or older.
+        if (! $isSignUp) {
+            throw new SignUpRequiredException('No account for this social login yet.');
         }
         // This path signs the person straight in, so it cannot wait for an invite code or an approval.
         if (RegistrationPolicyService::getEffectivePolicy($tenantId)['registration_mode'] !== 'open') {

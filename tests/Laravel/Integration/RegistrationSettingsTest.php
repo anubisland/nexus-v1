@@ -9,8 +9,11 @@ use App\Models\User;
 use App\Services\Auth\SocialAuthService;
 use App\Services\Identity\RegistrationPolicyService;
 use App\Services\TenantSettingsService;
+use App\Services\UserService;
+use App\Support\MinimumAge;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
 use Tests\Laravel\TestCase;
 
 /** The sign-up settings an administrator saves must decide who can join. */
@@ -36,7 +39,7 @@ class RegistrationSettingsTest extends TestCase
     {
         return $this->apiPost('/v2/auth/register', array_filter([
             'first_name' => 'Sara', 'last_name' => 'Ali', 'email' => $email,
-            'password' => 'SecurePass123!', 'invite_code' => $inviteCode,
+            'password' => 'SecurePass123!', 'invite_code' => $inviteCode, 'terms_accepted' => true,
         ]));
     }
 
@@ -59,6 +62,28 @@ class RegistrationSettingsTest extends TestCase
         $this->apiGet('/v2/auth/registration-info')->assertOk()->assertJsonPath('data.registration_mode', 'closed');
     }
 
+    public function test_sign_up_needs_the_terms_and_age_confirmation(): void
+    {
+        $this->apiPost('/v2/auth/register', [
+            'first_name' => 'Sara', 'last_name' => 'Ali', 'email' => 'young@example.org', 'password' => 'SecurePass123!',
+        ])->assertStatus(422)->assertSee(__('api.reg_terms_required'));
+        $this->assertFalse($this->userExists('young@example.org'));
+    }
+
+    public function test_a_birth_date_under_18_is_refused(): void
+    {
+        $this->assertTrue(MinimumAge::isMetBy(now()->subYears(18)->toDateString()));
+        foreach ([now()->subYears(18)->addDay()->toDateString(), now()->addYear()->toDateString(), 'not a date', ['2000-01-01']] as $date) {
+            $this->assertFalse(MinimumAge::isMetBy($date));
+        }
+        $this->assertFalse(UserService::validateProfileUpdate(['date_of_birth' => now()->subYears(17)->toDateString()]));
+        $this->assertTrue(UserService::validateProfileUpdate(['date_of_birth' => '1990-05-01']));
+
+        Sanctum::actingAs(User::factory()->forTenant($this->testTenantId)->create(), ['*']);
+        $this->apiPost('/v2/identity/save-dob', ['date_of_birth' => now()->subYears(17)->toDateString()])->assertStatus(422);
+        $this->apiPost('/v2/identity/save-dob', ['date_of_birth' => '1990-05-01'])->assertOk();
+    }
+
     public function test_an_invite_code_lets_in_one_person_only(): void
     {
         $this->setting('registration_mode', 'invite_only');
@@ -71,7 +96,7 @@ class RegistrationSettingsTest extends TestCase
         // Three requests at most: sign-up is limited to three per five minutes
         $this->apiPost('/v2/auth/register', [
             'first_name' => 'Sara', 'last_name' => 'Ali', 'email' => 'none@example.org',
-            'password' => 'SecurePass123!', 'invite_code' => ['GOODCODE'],
+            'password' => 'SecurePass123!', 'invite_code' => ['GOODCODE'], 'terms_accepted' => true,
         ])->assertStatus(422);
         $this->signUp('one@example.org', 'goodcode')->assertStatus(201);
         $this->signUp('two@example.org', 'GOODCODE')->assertStatus(422);
@@ -123,7 +148,7 @@ class RegistrationSettingsTest extends TestCase
         };
 
         try {
-            app(SocialAuthService::class)->findOrCreateFromOauth('google', $provider, $this->testTenantId);
+            app(SocialAuthService::class)->findOrCreateFromOauth('google', $provider, $this->testTenantId, isSignUp: true);
             $this->fail('An account was created.');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('does not accept new accounts', $e->getMessage());

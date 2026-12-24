@@ -650,7 +650,6 @@ return [
     'swap_needs_admin_approval'            => 'Swap accepted but requires admin approval',
     'member_added_to_group_reservation'    => 'Member added to group reservation',
     'recurring_pattern_deactivated'        => 'Recurring pattern deactivated',
-    'guardian_consent_granted'             => 'Guardian consent has been granted successfully.',
     'emergency_alert_sent'                 => 'Emergency alert sent',
     'application_approved'                 => 'Application approved',
     'application_declined'                 => 'Application declined',
@@ -1195,8 +1194,6 @@ return [
     'vol_project_update_forbidden'         => 'Cannot update this project',
     'vol_giving_day_not_found'             => 'Giving day not found',
     'vol_invalid_reminder_type'            => 'Invalid reminder_type. Must be one of: :types',
-    'vol_consent_invalid_token'            => 'Consent token is invalid or expired',
-    'vol_consent_not_found'                => 'Consent not found',
 
     // ============================================
     // USER-FACING — FEDERATION (additional)
@@ -1994,4 +1991,6 @@ return [
     'data_export_rate_limit' => 'You can request 5 exports per day. Please try again tomorrow.',
     'data_export_build_failed' => 'We could not prepare your data. Please try again.',
     'generic_error' => 'Something went wrong. Please try again.',
+    'reg_terms_required' => 'Please accept the terms and confirm that you are 18 or older.',
+    'oauth_sign_up_first' => 'There is no account for this sign-in yet. Please sign up first.',
 ];

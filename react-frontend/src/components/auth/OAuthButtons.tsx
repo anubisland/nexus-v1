@@ -5,7 +5,9 @@
 
 import { useEffect, useState } from 'react';
 import { Button } from '@heroui/react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { useTenant } from '@/contexts';
 import { GoogleIcon } from '@/components/icons/GoogleIcon';
 import { AppleIcon } from '@/components/icons/AppleIcon';
 import { FacebookIcon } from '@/components/icons/FacebookIcon';
@@ -35,6 +37,8 @@ const PROVIDERS: ReadonlyArray<{ id: Provider; Icon: typeof GoogleIcon; key: str
 
 export function OAuthButtons({ intent = 'login', enabledProviders, tenantId }: OAuthButtonsProps) {
   const { t } = useTranslation('common');
+  const { t: tAuth } = useTranslation('auth');
+  const { tenantPath } = useTenant();
 
   // If parent didn't pass enabledProviders, ask the backend which providers are enabled.
   // Backend returns [] when OAUTH_ENABLED is off — buttons hide entirely.
@@ -100,6 +104,18 @@ export function OAuthButtons({ intent = 'login', enabledProviders, tenantId }: O
           {t(key)}
         </Button>
       ))}
+      {intent === 'register' && (
+        <p className="text-xs text-theme-muted">
+          <Trans
+            i18nKey="register.oauth_terms"
+            t={tAuth}
+            components={{
+              termsLink: <Link to={tenantPath('/terms')} className="text-indigo-600 dark:text-indigo-400 hover:underline" />,
+              privacyLink: <Link to={tenantPath('/privacy')} className="text-indigo-600 dark:text-indigo-400 hover:underline" />,
+            }}
+          />
+        </p>
+      )}
       <div className="relative flex items-center my-2">
         <div className="flex-grow border-t border-[var(--border-default)]" />
         <span className="flex-shrink mx-3 text-xs text-theme-subtle">
