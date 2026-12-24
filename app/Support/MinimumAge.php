@@ -15,14 +15,15 @@ final class MinimumAge
 
     public static function isMetBy(mixed $dateOfBirth): bool
     {
-        if (! is_string($dateOfBirth)) {
+        // Exactly YYYY-MM-DD: the database stores the text as sent and would read
+        // "2010-01-01 -20 years" differently from PHP.
+        if (! is_string($dateOfBirth) || ! preg_match('/^\d{4}-\d{2}-\d{2}\z/', $dateOfBirth)) {
             return false;
         }
+        [$year, $month, $day] = array_map(intval(...), explode('-', $dateOfBirth));
 
-        try {
-            return Carbon::parse($dateOfBirth)->lte(now()->subYears(self::YEARS));
-        } catch (\Throwable) {
-            return false;
-        }
+        return $year >= 1900
+            && checkdate($month, $day, $year)
+            && Carbon::create($year, $month, $day)->lte(now()->subYears(self::YEARS));
     }
 }

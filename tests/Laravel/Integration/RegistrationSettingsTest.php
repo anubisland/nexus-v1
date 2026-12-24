@@ -73,13 +73,17 @@ class RegistrationSettingsTest extends TestCase
     public function test_a_birth_date_under_18_is_refused(): void
     {
         $this->assertTrue(MinimumAge::isMetBy(now()->subYears(18)->toDateString()));
-        foreach ([now()->subYears(18)->addDay()->toDateString(), now()->addYear()->toDateString(), 'not a date', ['2000-01-01']] as $date) {
+        foreach ([now()->subYears(18)->addDay()->toDateString(), now()->addYear()->toDateString(), 'not a date', '2010-01-01 00:00:00 -20 years', '30 years ago', '1990-02-31', ['2000-01-01']] as $date) {
             $this->assertFalse(MinimumAge::isMetBy($date));
         }
         $this->assertFalse(UserService::validateProfileUpdate(['date_of_birth' => now()->subYears(17)->toDateString()]));
         $this->assertTrue(UserService::validateProfileUpdate(['date_of_birth' => '1990-05-01']));
 
-        Sanctum::actingAs(User::factory()->forTenant($this->testTenantId)->create(), ['*']);
+        $member = User::factory()->forTenant($this->testTenantId)->create();
+        Sanctum::actingAs($member, ['*']);
+        $this->apiPut('/v2/users/me', ['date_of_birth' => '2010-01-01 00:00:00 -20 years']);
+        $this->assertNull(DB::table('users')->where('id', $member->id)->value('date_of_birth'));
+        $this->apiPost('/v2/identity/save-dob', ['date_of_birth' => ['2000-01-01']])->assertStatus(422);
         $this->apiPost('/v2/identity/save-dob', ['date_of_birth' => now()->subYears(17)->toDateString()])->assertStatus(422);
         $this->apiPost('/v2/identity/save-dob', ['date_of_birth' => '1990-05-01'])->assertOk();
     }

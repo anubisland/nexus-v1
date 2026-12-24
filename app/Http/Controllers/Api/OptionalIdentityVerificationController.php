@@ -193,6 +193,10 @@ class OptionalIdentityVerificationController extends BaseApiController
             return $this->respondWithError('VALIDATION_REQUIRED_FIELD', __('api_controllers_2.identity.dob_required'), 'date_of_birth', 422);
         }
 
+        if (! is_string($dobRaw)) {
+            return $this->respondWithError('VALIDATION_INVALID_FORMAT', __('api_controllers_2.identity.dob_invalid'), 'date_of_birth', 422);
+        }
+
         $dob = date('Y-m-d', strtotime($dobRaw));
         if (!$dob || $dob === '1970-01-01') {
             return $this->respondWithError('VALIDATION_INVALID_FORMAT', __('api_controllers_2.identity.dob_invalid'), 'date_of_birth', 422);
@@ -296,6 +300,9 @@ class OptionalIdentityVerificationController extends BaseApiController
         // Prerequisite: DOB must exist
         if (empty($user->date_of_birth)) {
             return $this->respondWithError('DOB_REQUIRED', __('api_controllers_2.identity.provide_dob_first'), null, 422);
+        }
+        if (! MinimumAge::isMetBy($user->date_of_birth)) {
+            return $this->respondWithError('VALIDATION_INVALID_FORMAT', __('api_controllers_2.identity.must_be_18'), 'date_of_birth', 422);
         }
 
         // Prerequisite: Payment must be completed (if fee > 0)
