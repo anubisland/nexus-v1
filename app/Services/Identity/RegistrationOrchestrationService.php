@@ -266,6 +266,8 @@ class RegistrationOrchestrationService
             'failed' => IdentityVerificationEventService::EVENT_VERIFICATION_FAILED,
             'processing' => IdentityVerificationEventService::EVENT_VERIFICATION_PROCESSING,
             'expired' => IdentityVerificationEventService::EVENT_VERIFICATION_EXPIRED,
+            'cancelled' => IdentityVerificationEventService::EVENT_VERIFICATION_CANCELLED,
+            'started' => IdentityVerificationEventService::EVENT_VERIFICATION_STARTED,
         ];
         $eventType = $eventMap[$status] ?? IdentityVerificationEventService::EVENT_VERIFICATION_PROCESSING;
 
